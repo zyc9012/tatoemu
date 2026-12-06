@@ -91,7 +91,7 @@ u32 SoundCPU::step(u32 cycles) {
             while (m_timerAccumulator >= m_timerPeriod) {
                 m_timerAccumulator -= m_timerPeriod;
                 m_z80.setIRQHold();
-                m_z80.setIRQLine(0xFF, Z80::AssertLine);
+                m_z80.setIRQLine(0xFF, Z80::ASSERT_LINE);
             }
         }
 
@@ -103,11 +103,11 @@ u32 SoundCPU::step(u32 cycles) {
 }
 
 void SoundCPU::irq(bool state) {
-    m_z80.setIRQLine(0, state ? Z80::AssertLine : Z80::ClearLine);
+    m_z80.setIRQLine(0, state ? Z80::ASSERT_LINE : Z80::CLEAR_LINE);
 }
 
 void SoundCPU::nmi() {
-    m_z80.setIRQLine(Z80::InputLineNmi, Z80::AssertLine);
+    m_z80.setIRQLine(Z80::INPUT_LINE_NMI, Z80::ASSERT_LINE);
 }
 
 template <typename Visit>

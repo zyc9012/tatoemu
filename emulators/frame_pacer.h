@@ -24,14 +24,14 @@ public:
 
         // Both sides of the queue move in lumps, so the backlog ripples a couple of
         // frames however well we pace; only the drift under it is worth reacting to.
-        m_filtered = m_filtered < 0.0 ? queued : m_filtered + (queued - m_filtered) * kSmoothing;
+        m_filtered = m_filtered < 0.0 ? queued : m_filtered + (queued - m_filtered) * SMOOTHING;
 
         const double error = (m_filtered - m_target) / m_target;
 
         // Proportional alone can only hold a correction by sitting off target, which
         // parks cores needing ~1% a whole frame low and underruns them.
-        m_bias = std::clamp(m_bias - error * kIntegral, -kMaxTrim, kMaxTrim);
-        m_speed = std::clamp(1.0 + m_bias - error * kGain, 1.0 - kMaxTrim, 1.0 + kMaxTrim);
+        m_bias = std::clamp(m_bias - error * INTEGRAL, -MAX_TRIM, MAX_TRIM);
+        m_speed = std::clamp(1.0 + m_bias - error * GAIN, 1.0 - MAX_TRIM, 1.0 + MAX_TRIM);
     }
 
 protected:
@@ -44,10 +44,10 @@ protected:
     double m_speed = 1.0;
 
 private:
-    static constexpr double kGain = 0.04;
-    static constexpr double kMaxTrim = 0.02;
-    static constexpr double kIntegral = 0.0003;
-    static constexpr double kSmoothing = 0.05;
+    static constexpr double GAIN = 0.04;
+    static constexpr double MAX_TRIM = 0.02;
+    static constexpr double INTEGRAL = 0.0003;
+    static constexpr double SMOOTHING = 0.05;
 
     int m_target = 0;
     double m_bias = 0.0;
@@ -61,7 +61,7 @@ private:
 // is the timing reference.
 class BlockingFramePacer : public AudioDriftTrim {
 public:
-    static constexpr int kVSyncInterval = 0;
+    static constexpr int VSYNC_INTERVAL = 0;
 
     void reset(double now) {
         resetTrim();
@@ -107,13 +107,13 @@ private:
 // keeps emulation at the correct speed on high refresh-rate displays, where the
 // host calls us far more than 60 times a second.
 //
-// kVSyncInterval must stay at 1: SDL's Emscripten backend reroutes the whole main
+// VSYNC_INTERVAL must stay at 1: SDL's Emscripten backend reroutes the whole main
 // loop to setTimeout(0) when VSync is disabled, and Blink suspends timer tasks for
 // the duration of a touch gesture (~100ms), so a setTimeout-driven loop freezes on
 // every tap. requestAnimationFrame is exempt from that deferral.
 class AccumulatingFramePacer : public AudioDriftTrim {
 public:
-    static constexpr int kVSyncInterval = 1;
+    static constexpr int VSYNC_INTERVAL = 1;
 
     void reset(double now) {
         m_lastPoll = now;

@@ -21,9 +21,9 @@ using s32 = int32_t;
 class Z80 {
 public:
     // Interrupt line constants
-    static constexpr int InputLineNmi = 1;
-    static constexpr int ClearLine = 0;
-    static constexpr int AssertLine = 1;
+    static constexpr int INPUT_LINE_NMI = 1;
+    static constexpr int CLEAR_LINE = 0;
+    static constexpr int ASSERT_LINE = 1;
 
     // F register flag bits.  The Z80 flag byte layout is: S Z Y H X P/V N C
     //   Bit 7 (SF) — Sign: set when result is negative (bit 7 of result)

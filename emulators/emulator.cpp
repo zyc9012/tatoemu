@@ -313,7 +313,7 @@ bool Emulator::initialize() {
         return false;
     }
 
-    SDL_SetRenderVSync(m_renderer, FramePacer::kVSyncInterval);
+    SDL_SetRenderVSync(m_renderer, FramePacer::VSYNC_INTERVAL);
 
     // Create texture for framebuffer
     m_texture = SDL_CreateTexture(

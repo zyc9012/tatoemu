@@ -10,15 +10,15 @@
 
 namespace {
 
-constexpr float kGlyph      = SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;  // 8x8
-constexpr float kLineHeight = kGlyph + 2.0f;
-constexpr float kPadding    = 6.0f;
-constexpr int   kTargetCols = 80;
-constexpr int   kCandidateCols = 22;    // width of the live candidate pane
-constexpr size_t kMaxScrollback = 512;
+constexpr float  GLYPH_SIZE     = SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;  // 8x8
+constexpr float  LINE_HEIGHT    = GLYPH_SIZE + 2.0f;
+constexpr float  PADDING        = 6.0f;
+constexpr int    TARGET_COLS    = 80;
+constexpr int    CANDIDATE_COLS = 22;    // width of the live candidate pane
+constexpr size_t MAX_SCROLLBACK = 512;
 
 // Console occupies this fraction of the window height.
-constexpr float kHeightFraction = 0.55f;
+constexpr float HEIGHT_FRACTION = 0.55f;
 
 } // namespace
 
@@ -69,7 +69,7 @@ CheatConsole::CheatConsole(CheatEngine& engine, MemSearcher& searcher)
 
 void CheatConsole::pushLine(std::string line) {
     m_lines.push_back(std::move(line));
-    while (m_lines.size() > kMaxScrollback) m_lines.pop_front();
+    while (m_lines.size() > MAX_SCROLLBACK) m_lines.pop_front();
     m_scroll = 0;
 }
 
@@ -250,13 +250,13 @@ void CheatConsole::render(SDL_Renderer* renderer) {
     SDL_GetRenderOutputSize(renderer, &outW, &outH);
     if (outW <= 0 || outH <= 0) return;
 
-    // Scale the 8x8 font up so the console shows roughly kTargetCols columns.
+    // Scale the 8x8 font up so the console shows roughly TARGET_COLS columns.
     const float scale = std::max(1.0f, SDL_floorf(static_cast<float>(outW) /
-                                                  (kTargetCols * kGlyph)));
+                                                  (TARGET_COLS * GLYPH_SIZE)));
     SDL_SetRenderScale(renderer, scale, scale);
 
     const float w = static_cast<float>(outW) / scale;
-    const float h = SDL_floorf(static_cast<float>(outH) / scale * kHeightFraction);
+    const float h = SDL_floorf(static_cast<float>(outH) / scale * HEIGHT_FRACTION);
 
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, 8, 12, 20, 225);
@@ -266,15 +266,15 @@ void CheatConsole::render(SDL_Renderer* renderer) {
     SDL_RenderLine(renderer, 0.0f, h, w, h);
 
     const bool showPane = m_searcher.isInitialized();
-    const float paneX   = w - kPadding - kCandidateCols * kGlyph;
-    const float textW   = (showPane ? paneX - kPadding * 2.0f : w - kPadding * 2.0f);
-    const size_t maxCols = static_cast<size_t>(std::max(1.0f, textW / kGlyph));
+    const float paneX   = w - PADDING - CANDIDATE_COLS * GLYPH_SIZE;
+    const float textW   = (showPane ? paneX - PADDING * 2.0f : w - PADDING * 2.0f);
+    const size_t maxCols = static_cast<size_t>(std::max(1.0f, textW / GLYPH_SIZE));
 
     // Input line sits at the bottom of the panel.
-    const float inputY = h - kPadding - kGlyph;
+    const float inputY = h - PADDING - GLYPH_SIZE;
 
     // Scrollback fills upward from just above the input line.
-    const int rows = static_cast<int>((inputY - kPadding * 2.0f) / kLineHeight);
+    const int rows = static_cast<int>((inputY - PADDING * 2.0f) / LINE_HEIGHT);
     const int total = static_cast<int>(m_lines.size());
     m_scroll = std::clamp(m_scroll, 0, std::max(0, total - rows));
 
@@ -283,8 +283,8 @@ void CheatConsole::render(SDL_Renderer* renderer) {
         const int index = total - 1 - m_scroll - row;
         if (index < 0) break;
         const std::string& line = m_lines[static_cast<size_t>(index)];
-        const float y = inputY - kPadding - (row + 1) * kLineHeight;
-        SDL_RenderDebugText(renderer, kPadding, y,
+        const float y = inputY - PADDING - (row + 1) * LINE_HEIGHT;
+        SDL_RenderDebugText(renderer, PADDING, y,
                             line.size() <= maxCols ? line.c_str()
                                                    : line.substr(0, maxCols).c_str());
     }
@@ -293,9 +293,9 @@ void CheatConsole::render(SDL_Renderer* renderer) {
 
     // Prompt, entered text, and a blinking block cursor.
     SDL_SetRenderDrawColor(renderer, 120, 220, 140, 255);
-    SDL_RenderDebugText(renderer, kPadding, inputY, ">");
+    SDL_RenderDebugText(renderer, PADDING, inputY, ">");
 
-    const float textX = kPadding + 2.0f * kGlyph;
+    const float textX = PADDING + 2.0f * GLYPH_SIZE;
     // Keep the caret on screen on long lines.
     const size_t firstCol = (m_cursor >= maxCols) ? m_cursor - maxCols + 1 : 0;
     SDL_SetRenderDrawColor(renderer, 235, 240, 245, 255);
@@ -303,7 +303,7 @@ void CheatConsole::render(SDL_Renderer* renderer) {
                         m_input.substr(firstCol, maxCols).c_str());
 
     if ((SDL_GetTicks() / 400) % 2 == 0) {
-        SDL_FRect caret{textX + (m_cursor - firstCol) * kGlyph, inputY, kGlyph, kGlyph};
+        SDL_FRect caret{textX + (m_cursor - firstCol) * GLYPH_SIZE, inputY, GLYPH_SIZE, GLYPH_SIZE};
         SDL_SetRenderDrawColor(renderer, 235, 240, 245, 160);
         SDL_RenderFillRect(renderer, &caret);
     }
@@ -315,28 +315,28 @@ void CheatConsole::renderCandidatePane(SDL_Renderer* renderer, float x, float h)
     const auto& candidates = m_searcher.candidates();
 
     SDL_SetRenderDrawColor(renderer, 90, 170, 255, 120);
-    SDL_RenderLine(renderer, x - kPadding, kPadding, x - kPadding, h - kPadding);
+    SDL_RenderLine(renderer, x - PADDING, PADDING, x - PADDING, h - PADDING);
 
     char buf[64];
     SDL_SetRenderDrawColor(renderer, 90, 170, 255, 255);
     SDL_snprintf(buf, sizeof(buf), "%zu candidate(s)", candidates.size());
-    SDL_RenderDebugText(renderer, x, kPadding, buf);
+    SDL_RenderDebugText(renderer, x, PADDING, buf);
 
     // Values are re-read every frame, so the pane tracks memory live.
-    const int rows = static_cast<int>((h - kPadding * 3.0f - kLineHeight) / kLineHeight);
+    const int rows = static_cast<int>((h - PADDING * 3.0f - LINE_HEIGHT) / LINE_HEIGHT);
     const int shown = std::min<int>(rows, static_cast<int>(candidates.size()));
     SDL_SetRenderDrawColor(renderer, 205, 215, 225, 255);
     for (int i = 0; i < shown; ++i) {
         SDL_snprintf(buf, sizeof(buf), "%08X %u",
                      candidates[static_cast<size_t>(i)],
                      m_searcher.readCurrent(candidates[static_cast<size_t>(i)]));
-        SDL_RenderDebugText(renderer, x, kPadding + (i + 2) * kLineHeight, buf);
+        SDL_RenderDebugText(renderer, x, PADDING + (i + 2) * LINE_HEIGHT, buf);
     }
     if (shown < static_cast<int>(candidates.size())) {
         SDL_SetRenderDrawColor(renderer, 130, 140, 150, 255);
         SDL_snprintf(buf, sizeof(buf), "... %zu more",
                      candidates.size() - static_cast<size_t>(shown));
-        SDL_RenderDebugText(renderer, x, kPadding + (shown + 2) * kLineHeight, buf);
+        SDL_RenderDebugText(renderer, x, PADDING + (shown + 2) * LINE_HEIGHT, buf);
     }
 }
 
@@ -363,7 +363,7 @@ void CheatConsole::dispatch(const std::string& line) {
 // ─── commands ─────────────────────────────────────────────────────────────────
 
 void CheatConsole::cmdHelp() {
-    static const char* const kHelp[] = {
+    static const char* const helpLines[] = {
         "reset [u8|u16|u32]                  Start a new memory search (default u16)",
         "search eq|ne <value>                Keep candidates (not) equal to value",
         "search gt|lt                        Compare against the previous snapshot",
@@ -378,7 +378,7 @@ void CheatConsole::cmdHelp() {
         "",
         "PgUp/PgDn or wheel scrolls, Up/Down recalls history, Esc closes.",
     };
-    for (const char* line : kHelp) pushLine(line);
+    for (const char* line : helpLines) pushLine(line);
 }
 
 void CheatConsole::cmdReset(const std::vector<std::string>& args) {

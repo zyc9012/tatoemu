@@ -36,7 +36,7 @@ enum class Mode : u32 {
     System = 0xF,   // Privileged user mode
 };
 
-static constexpr u32 kNumModes = 16;
+static constexpr u32 NUM_MODES = 16;
 
 // ============================================================================
 // Physical register indices — 37 unique 32-bit registers
@@ -61,7 +61,7 @@ enum Reg : int {
     // UND-banked
     R13_UND, R14_UND, SPSR_UND,
 
-    kRegCount
+    REG_COUNT
 };
 
 // ============================================================================
@@ -157,7 +157,7 @@ public:
 
     // --- State serialization ---
     struct State {
-        u32 regs[kRegCount];
+        u32 regs[REG_COUNT];
         u8  pendingIRQ, pendingFiq, pendingAbtD, pendingAbtP, pendingUnd, pendingSwi;
         int totalCycles;
     };
@@ -169,7 +169,7 @@ public:
 private:
     // --- Register bank mapping ---
     // Maps (mode, logical_index) → physical register index
-    static const int s_regBank[kNumModes][18];
+    static const int s_regBank[NUM_MODES][18];
 
     // --- Internal helpers ---
     int  modeIndex() const { return static_cast<int>(m_regs[CPSR] & 0xF); }
@@ -244,7 +244,7 @@ private:
     bool evalCondition(u32 cond);
 
     // --- State ---
-    u32 m_regs[kRegCount] = {};
+    u32 m_regs[REG_COUNT] = {};
 
     // Pending exception flags
     u8 m_pendingIRQ  = 0;

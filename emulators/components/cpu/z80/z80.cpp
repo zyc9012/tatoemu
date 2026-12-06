@@ -242,8 +242,8 @@ void Z80::init() {
 void Z80::reset() {
     // Preserve handler pointers - only reset CPU state
     State clean{};
-    clean.nmiState = ClearLine;
-    clean.irqState = ClearLine;
+    clean.nmiState = CLEAR_LINE;
+    clean.irqState = CLEAR_LINE;
     clean.ix.w.l = 0xffff;
     clean.iy.w.l = 0xffff;
     clean.vector = 0xff;
@@ -1376,7 +1376,7 @@ int Z80::execute(int cycles) {
 
     do {
         // Check for IRQs before each instruction
-        if (m_s.irqState != ClearLine && m_s.iff1 && !m_s.afterEi)
+        if (m_s.irqState != CLEAR_LINE && m_s.iff1 && !m_s.afterEi)
             takeInterrupt();
         m_s.afterEi = 0;
 
@@ -1400,8 +1400,8 @@ int Z80::execute(int cycles) {
 // --- IRQ line handling ---
 
 void Z80::setIRQLine(int irqLine, int state) {
-    if (irqLine == InputLineNmi) {
-        if (m_s.nmiState == ClearLine && state != ClearLine)
+    if (irqLine == INPUT_LINE_NMI) {
+        if (m_s.nmiState == CLEAR_LINE && state != CLEAR_LINE)
             m_s.nmiPending = 1;
         m_s.nmiState = state;
     } else {
