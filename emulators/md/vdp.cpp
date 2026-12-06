@@ -278,7 +278,7 @@ u16 VDP::readHVCounter() const {
     if (m_cpu) {
         const u32 now = m_cpu->getFrameCycles();
         if (now > m_lineStartCycle) elapsed = now - m_lineStartCycle;
-        if (elapsed > m_lineCycles) elapsed = m_lineCycles;
+        if (elapsed > m_cyclesPerScanline) elapsed = m_cyclesPerScanline;
     }
 
     // Counting is not contiguous: the hardware skips a block of values partway
@@ -287,7 +287,7 @@ u16 VDP::readHVCounter() const {
     const u32 lastBeforeJump = isH40() ? 0xB6u : 0x93u;
     const u32 firstAfterJump = isH40() ? 0xE4u : 0xE9u;
 
-    u32 index = (elapsed * total) / m_lineCycles;
+    u32 index = (elapsed * total) / m_cyclesPerScanline;
     if (index >= total) index = total - 1;
 
     const u32 h = (index <= lastBeforeJump) ? index

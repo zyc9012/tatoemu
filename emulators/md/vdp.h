@@ -64,7 +64,7 @@ public:
     // particular counter value sees it advance.
     void setLineWindow(u32 startCycle, u32 cycles) {
         m_lineStartCycle = startCycle;
-        m_lineCycles = cycles ? cycles : 1;
+        m_cyclesPerScanline = cycles ? cycles : 1;
     }
 
     u8* getVRAM() { return m_vram.data(); }
@@ -134,7 +134,7 @@ private:
     bool m_oddFrame = false;
 
     u32 m_lineStartCycle = 0;
-    u32 m_lineCycles = 1;
+    u32 m_cyclesPerScanline = 1;
 
     // --- rendering scratch ---
     // Each entry: bit 6 = priority, bits 5-0 = palette<<4 | colour index.
