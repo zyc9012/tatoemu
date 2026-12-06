@@ -88,7 +88,7 @@ public:
     Z80();
     ~Z80();
 
-    void init();
+    void initialize();
     void reset();
     int execute(int cycles);
 

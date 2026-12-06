@@ -135,7 +135,7 @@ const u8 Z80::s_ccEx[256] = {
 
 Z80::Z80() {
     s_instanceCount++;
-    init();
+    initialize();
 }
 
 Z80::~Z80() {
@@ -148,7 +148,7 @@ Z80::~Z80() {
     }
 }
 
-void Z80::init() {
+void Z80::initialize() {
     // Wire up the per-instance cycle table pointers to the static arrays
     m_cc[TableOp] = s_ccOp;
     m_cc[TableCb] = s_ccCb;
