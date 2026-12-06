@@ -55,6 +55,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     // Port registers (indexed by port address)
     std::array<u8, 0x200> m_portRegisters;
     

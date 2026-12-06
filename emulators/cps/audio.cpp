@@ -223,10 +223,15 @@ void Audio::endFrame(double gameSpeed) {
     flushMixBuffer();
 }
 
+template <typename Visit>
+void Audio::visitState(Visit visit) {
+    visit(m_sampleRate);
+    visit(m_volume);
+    visit(m_ym2151RegSelect);
+}
+
 void Audio::saveState(Buffer* buf) {
-    buffer_write(buf, &m_sampleRate, sizeof(m_sampleRate));
-    buffer_write(buf, &m_volume, sizeof(m_volume));
-    buffer_write(buf, &m_ym2151RegSelect, sizeof(m_ym2151RegSelect));
+    visitState(StateWriter{buf});
 
     if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
         m_ym2151.saveState(buf);
@@ -237,9 +242,7 @@ void Audio::saveState(Buffer* buf) {
 }
 
 void Audio::loadState(Buffer* buf) {
-    buffer_read(buf, &m_sampleRate, sizeof(m_sampleRate));
-    buffer_read(buf, &m_volume, sizeof(m_volume));
-    buffer_read(buf, &m_ym2151RegSelect, sizeof(m_ym2151RegSelect));
+    visitState(StateReader{buf});
 
     if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
         m_ym2151.loadState(buf);

@@ -246,12 +246,17 @@ u8 Controller::readPort(u16 port) const {
     return value;
 }
 
+template <typename Visit>
+void Controller::visitState(Visit visit) {
+    visit(m_portRegisters);
+}
+
 void Controller::saveState(Buffer* buf) {
-    buffer_write(buf, m_portRegisters.data(), m_portRegisters.size());
+    visitState(StateWriter{buf});
 }
 
 void Controller::loadState(Buffer* buf) {
-    buffer_read(buf, m_portRegisters.data(), m_portRegisters.size());
+    visitState(StateReader{buf});
 }
 
 } // namespace cps

@@ -46,6 +46,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     SoundCPU* m_soundCpu;
     CPU* m_cpu;
     Memory* m_memory;
