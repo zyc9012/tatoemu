@@ -85,6 +85,8 @@ public:
     u16 getGameId() const { return m_gameId; }
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     CPU* m_cpu;
     Video* m_video;
     

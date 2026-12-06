@@ -76,30 +76,21 @@ void SoundCPU::nmi() {
     m_z80.setIrqLine(Z80::InputLineNmi, Z80::ClearLine);
 }
 
-void SoundCPU::saveState(Buffer* buf) {
-    size_t ctxSize = Z80::contextSize();
-    buffer_write(buf, &ctxSize, sizeof(ctxSize));
-
-    Z80::State state;
-    m_z80.getContext(&state);
-    buffer_write(buf, &state, ctxSize);
-    buffer_write(buf, &m_cycles, sizeof(m_cycles));
-}
-
-void SoundCPU::loadState(Buffer* buf) {
-    size_t ctxSize;
-    buffer_read(buf, &ctxSize, sizeof(ctxSize));
-
-    if (ctxSize != Z80::contextSize()) {
+template <typename Visit>
+void SoundCPU::visitState(Visit visit) {
+    if (!m_z80.visitContext(visit)) {
         log_error("Error: Saved Z80 context size mismatch");
         return;
     }
+    visit(m_cycles);
+}
 
-    Z80::State state;
-    buffer_read(buf, &state, ctxSize);
-    m_z80.setContext(&state);
+void SoundCPU::saveState(Buffer* buf) {
+    visitState(StateWriter{buf});
+}
 
-    buffer_read(buf, &m_cycles, sizeof(m_cycles));
+void SoundCPU::loadState(Buffer* buf) {
+    visitState(StateReader{buf});
 }
 
 } // namespace neogeo

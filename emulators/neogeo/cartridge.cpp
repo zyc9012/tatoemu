@@ -305,12 +305,17 @@ u8 Cartridge::readZoomROM8(u32 address) const {
     return m_zoomRom[address];
 }
 
+template <typename Visit>
+void Cartridge::visitState(Visit visit) {
+    visit(m_biosVectorTableActive);
+}
+
 void Cartridge::saveState(Buffer* buf) {
-    buffer_write(buf, &m_biosVectorTableActive, sizeof(m_biosVectorTableActive));
+    visitState(StateWriter{buf});
 }
 
 void Cartridge::loadState(Buffer* buf) {
-    buffer_read(buf, &m_biosVectorTableActive, sizeof(m_biosVectorTableActive));
+    visitState(StateReader{buf});
 }
 
 // Decode text ROM: reorganize 32-byte tiles for text layer rendering

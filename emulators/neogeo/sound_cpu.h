@@ -38,6 +38,8 @@ public:
     void loadState(Buffer* buf);
 
 protected:
+    template <typename Visit> void visitState(Visit visit);
+
     Memory* m_memory;
     Audio* m_audio;
     Z80 m_z80;

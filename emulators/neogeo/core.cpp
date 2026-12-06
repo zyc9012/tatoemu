@@ -136,7 +136,7 @@ bool Core::saveState(const fs::path& filename) {
     Buffer buf = {};
     
     // Save all component states
-    buffer_write(&buf, &m_watchdogTimer, sizeof(m_watchdogTimer));
+    StateWriter{&buf}(m_watchdogTimer);
     m_cpu->saveState(&buf);
     m_soundCpu->saveState(&buf);
     m_audio->saveState(&buf);
@@ -154,7 +154,7 @@ bool Core::loadState(const fs::path& filename) {
     buffer_load_from_file(&buf, filename);
     
     // Load all component states
-    buffer_read(&buf, &m_watchdogTimer, sizeof(m_watchdogTimer));
+    StateReader{&buf}(m_watchdogTimer);
     m_cpu->loadState(&buf);
     m_soundCpu->loadState(&buf);
     m_audio->loadState(&buf);

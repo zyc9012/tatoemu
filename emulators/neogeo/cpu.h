@@ -32,6 +32,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     Memory* m_memory;
     u32 m_cycles;
     bool m_executing;

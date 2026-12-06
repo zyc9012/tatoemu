@@ -1,8 +1,8 @@
 #include "cpu.h"
 #include "memory.h"
-#include <vector>
 #include "../components/cpu/m68k/m68k.h"
 #include "../components/cpu/m68k/m68kcb.h"
+#include "../components/cpu/m68k/m68k_state.h"
 
 namespace neogeo {
 
@@ -109,46 +109,21 @@ void CPU::irq(u8 level) {
     m68k_set_irq(level);
 }
 
+template <typename Visit>
+void CPU::visitState(Visit visit) {
+    if (!visitM68kContext(visit)) {
+        log_error("Error: Saved 68000 context size mismatch");
+        return;
+    }
+    visit(m_cycles);
+}
+
 void CPU::saveState(Buffer* buf) {
-    // Save Musashi CPU context
-    unsigned int contextSize = m68k_context_size();
-    unsigned int contextSizeNoPointers = m68k_context_size_no_pointers();
-    std::vector<char> context(contextSize);
-    m68k_get_context(context.data());
-    
-    buffer_write(buf, &contextSizeNoPointers, sizeof(contextSizeNoPointers));
-    buffer_write(buf, context.data(), contextSizeNoPointers);
-    buffer_write(buf, &m_cycles, sizeof(m_cycles));
+    visitState(StateWriter{buf});
 }
 
 void CPU::loadState(Buffer* buf) {
-    // Load Musashi CPU context
-    unsigned int contextSizeNoPointers;
-    unsigned int contextSize = m68k_context_size();
-    buffer_read(buf, &contextSizeNoPointers, sizeof(contextSizeNoPointers));
-
-    if (contextSizeNoPointers != m68k_context_size_no_pointers()) {
-        log_error("Error: Saved CPU context size mismatch");
-        return;
-    }
-    
-    // Load saved context (without pointers)
-    std::vector<char> savedContext(contextSizeNoPointers);
-    buffer_read(buf, savedContext.data(), contextSizeNoPointers);
-
-    // Get current context
-    std::vector<char> currentContext(contextSize);
-    m68k_get_context(currentContext.data());
-
-    // Copy saved context to current context, only copy the non-pointer portion
-    memcpy(currentContext.data(), savedContext.data(), contextSizeNoPointers);
-
-    // Set current context back
-    m68k_set_context(currentContext.data());
-    
-    buffer_read(buf, &m_cycles, sizeof(m_cycles));
-    
-    // Ensure memory pointer is set
+    visitState(StateReader{buf});
     g_memory = m_memory;
 }
 
