@@ -10,11 +10,11 @@ CPU::CPU()
     SM83::MemoryInterface mem{};
     mem.read = [](u16 addr, void* ctx) -> u8 {
         MMU* mmu = static_cast<CPU*>(ctx)->getMMU();
-        return mmu ? mmu->read(addr) : 0xFF;
+        return mmu ? mmu->read8(addr) : 0xFF;
     };
     mem.write = [](u16 addr, u8 val, void* ctx) {
         MMU* mmu = static_cast<CPU*>(ctx)->getMMU();
-        if (mmu) mmu->write(addr, val);
+        if (mmu) mmu->write8(addr, val);
     };
     mem.stop = [](void* ctx) {
         auto* cpu = static_cast<CPU*>(ctx);
@@ -69,8 +69,8 @@ u32 CPU::step(u32 cycles) {
 
 void CPU::requestInterrupt(u8 interrupt) {
     // Set the corresponding bit in the IF register (0xFF0F) via the bus.
-    u8 ifReg = m_mmu->read(0xFF0F);
-    m_mmu->write(0xFF0F, ifReg | interrupt);
+    u8 ifReg = m_mmu->read8(0xFF0F);
+    m_mmu->write8(0xFF0F, ifReg | interrupt);
 }
 
 template <typename Visit>

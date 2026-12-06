@@ -26,8 +26,8 @@ public:
     void setAPU(APU* apu);
     void setBootrom(Bootrom* bootrom);
 
-    u8 read(u16 address) const;
-    void write(u16 address, u8 value);
+    u8 read8(u16 address) const;
+    void write8(u16 address, u8 value);
     
     void setGBCMode(bool enabled);
 

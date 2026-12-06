@@ -92,7 +92,7 @@ void MMU::performSpeedSwitch() {
     }
 }
 
-u8 MMU::read(u16 address) const {
+u8 MMU::read8(u16 address) const {
     // ROM (0x0000 - 0x7FFF) and Cartridge RAM (0xA000 - 0xBFFF)
     if (address < 0x8000 || (address >= 0xA000 && address < 0xC000)) {
         // Check if bootrom should be accessed instead of cartridge ROM
@@ -160,7 +160,7 @@ u8 MMU::read(u16 address) const {
     }
 }
 
-void MMU::write(u16 address, u8 value) {
+void MMU::write8(u16 address, u8 value) {
     // ROM (0x0000 - 0x7FFF) and Cartridge RAM (0xA000 - 0xBFFF)
     if (address < 0x8000 || (address >= 0xA000 && address < 0xC000)) {
         m_cartridge->write(address, value);

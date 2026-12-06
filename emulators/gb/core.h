@@ -51,8 +51,8 @@ private:
     // ICheatMemory adapter — 8-bit bus; multi-byte ops are little-endian.
     struct CheatMemory : ICheatMemory {
         gb::MMU* mmu = nullptr;
-        u8   peek8 (u32 a) override { return mmu->read(static_cast<u16>(a)); }
-        void poke8 (u32 a, u8  v) override { mmu->write(static_cast<u16>(a), v); }
+        u8   peek8 (u32 a) override { return mmu->read8(static_cast<u16>(a)); }
+        void poke8 (u32 a, u8  v) override { mmu->write8(static_cast<u16>(a), v); }
         std::vector<MemRegion> getSearchRegions() const override {
             return {
                 { 0xC000, 0x2000 },  // Work RAM (8 KB, covers DMG + GBC bank 0+1)

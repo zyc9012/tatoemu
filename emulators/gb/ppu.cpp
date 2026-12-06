@@ -710,7 +710,7 @@ void PPU::performHDMA() {
     if (m_hdmaRemaining > 0) {
         // Transfer 16 bytes
         for (u8 i = 0; i < 0x10; i++) {
-            u8 data = m_mmu->read(m_hdmaSource);
+            u8 data = m_mmu->read8(m_hdmaSource);
             writeVRAM(m_hdmaDest, data);
             m_hdmaSource++;
             m_hdmaDest++;
@@ -738,7 +738,7 @@ void PPU::performGDMA() {
     u16 length = m_hdmaRemaining * 0x10;
     
     for (u16 i = 0; i < length; i++) {
-        u8 data = m_mmu->read(m_hdmaSource);
+        u8 data = m_mmu->read8(m_hdmaSource);
         writeVRAM(m_hdmaDest, data);
         m_hdmaSource++;
         m_hdmaDest++;
@@ -882,7 +882,7 @@ void PPU::writeRegister(u16 address, u8 value) {
             m_dma = value;
             u16 source = value << 8;
             for (u16 i = 0; i < 0xA0; i++) {
-                writeOAM(0xFE00 + i, m_mmu->read(source + i));
+                writeOAM(0xFE00 + i, m_mmu->read8(source + i));
             }
             
             // Calculate DMA cycle cost adjusted for double speed
