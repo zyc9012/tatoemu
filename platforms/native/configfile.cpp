@@ -5,6 +5,7 @@
 #include "gb/config.h"
 #include "cps/config.h"
 #include "gba/config.h"
+#include "md/config.h"
 #include "neogeo/config.h"
 #include "inih/ini.h"
 #include <algorithm>
@@ -132,6 +133,20 @@ static void createDefaultIni(const fs::path& iniPath) {
     fprintf(out, "Down=%s\n", SDL_GetKeyName(gba::Config::Key::DpadDown));
     fprintf(out, "Left=%s\n", SDL_GetKeyName(gba::Config::Key::DpadLeft));
     fprintf(out, "Right=%s\n", SDL_GetKeyName(gba::Config::Key::DpadRight));
+    fprintf(out, "\n");
+    fprintf(out, "[MD]\n");
+    fprintf(out, "A=%s\n", SDL_GetKeyName(md::Config::Key::ButtonA));
+    fprintf(out, "B=%s\n", SDL_GetKeyName(md::Config::Key::ButtonB));
+    fprintf(out, "C=%s\n", SDL_GetKeyName(md::Config::Key::ButtonC));
+    fprintf(out, "X=%s\n", SDL_GetKeyName(md::Config::Key::ButtonX));
+    fprintf(out, "Y=%s\n", SDL_GetKeyName(md::Config::Key::ButtonY));
+    fprintf(out, "Z=%s\n", SDL_GetKeyName(md::Config::Key::ButtonZ));
+    fprintf(out, "Start=%s\n", SDL_GetKeyName(md::Config::Key::Start));
+    fprintf(out, "Mode=%s\n", SDL_GetKeyName(md::Config::Key::Mode));
+    fprintf(out, "Up=%s\n", SDL_GetKeyName(md::Config::Key::DpadUp));
+    fprintf(out, "Down=%s\n", SDL_GetKeyName(md::Config::Key::DpadDown));
+    fprintf(out, "Left=%s\n", SDL_GetKeyName(md::Config::Key::DpadLeft));
+    fprintf(out, "Right=%s\n", SDL_GetKeyName(md::Config::Key::DpadRight));
     fprintf(out, "\n");
     fprintf(out, "[CPS]\n");
     fprintf(out, "P1_Up=%s\n", SDL_GetKeyName(cps::Config::Key::P1_Up));
@@ -278,6 +293,19 @@ static int configHandler(void* /*user*/, const char* section, const char* name, 
         else if (key == "Down") set_key(gba::Config::Key::DpadDown);
         else if (key == "Left") set_key(gba::Config::Key::DpadLeft);
         else if (key == "Right") set_key(gba::Config::Key::DpadRight);
+    } else if (sec == "MD") {
+        if (key == "A") set_key(md::Config::Key::ButtonA);
+        else if (key == "B") set_key(md::Config::Key::ButtonB);
+        else if (key == "C") set_key(md::Config::Key::ButtonC);
+        else if (key == "X") set_key(md::Config::Key::ButtonX);
+        else if (key == "Y") set_key(md::Config::Key::ButtonY);
+        else if (key == "Z") set_key(md::Config::Key::ButtonZ);
+        else if (key == "Start") set_key(md::Config::Key::Start);
+        else if (key == "Mode") set_key(md::Config::Key::Mode);
+        else if (key == "Up") set_key(md::Config::Key::DpadUp);
+        else if (key == "Down") set_key(md::Config::Key::DpadDown);
+        else if (key == "Left") set_key(md::Config::Key::DpadLeft);
+        else if (key == "Right") set_key(md::Config::Key::DpadRight);
     } else if (sec == "CPS") {
         if (key == "P1_Up") set_key(cps::Config::Key::P1_Up);
         else if (key == "P1_Down") set_key(cps::Config::Key::P1_Down);
