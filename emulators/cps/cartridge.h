@@ -29,7 +29,7 @@ public:
     // ROM access (for 68000 CPU - program ROMs)
     u8 readROM8(u32 address);
     u16 readROM16(u32 address);
-    u32 getProgramROMSize() const { return m_programRomSize; }
+    u32 getProgramROMSize() const { return m_programROMSize; }
     
     // Encrypted ROM access (for data reads in CPS2 - exception vectors should use this)
     u8 readEncryptedROM8(u32 address);
@@ -37,20 +37,20 @@ public:
     
     // Graphics ROM access (for Video)
     u8 readGraphicsROM8(u32 address) const;
-    u32 getGraphicsROMSize() const { return static_cast<u32>(m_graphicsRom.size()); }
+    u32 getGraphicsROMSize() const { return static_cast<u32>(m_graphicsROM.size()); }
     
     // Decoded graphics ROM access (for Video)
-    const u8* getDecodedGraphicsROM() const { return m_decodedGraphicsRom.data(); }
-    u32 getDecodedGraphicsROMSize() const { return static_cast<u32>(m_decodedGraphicsRom.size()); }
+    const u8* getDecodedGraphicsROM() const { return m_decodedGraphicsROM.data(); }
+    u32 getDecodedGraphicsROMSize() const { return static_cast<u32>(m_decodedGraphicsROM.size()); }
     
     // Sound ROM access (for Z80 sound CPU)
     u8 readSoundROM8(u32 address) const;
     u8 readEncryptedSoundROM8(u32 address) const;
-    u32 getSoundROMSize() const { return static_cast<u32>(m_soundProgramRom.size()); }
+    u32 getSoundROMSize() const { return static_cast<u32>(m_soundProgramROM.size()); }
     
     // Sound sample data access
-    const u8* getSoundSample() const { return m_soundSampleRom.data(); }
-    u32 getSoundSampleSize() const { return static_cast<u32>(m_soundSampleRom.size()); }
+    const u8* getSoundSample() const { return m_soundSampleROM.data(); }
+    u32 getSoundSampleSize() const { return static_cast<u32>(m_soundSampleROM.size()); }
     
     // Component connections
     void setCPU(CPU* cpu) { m_cpu = cpu; }
@@ -65,7 +65,7 @@ public:
     
     // Game info access
     const GameInfo* getGameInfo() const { return m_gameInfo; }
-    const std::string& getRomSetName() const { return m_romSetName; }
+    const std::string& getROMSetName() const { return m_romSetName; }
     
     // CPS1-specific board configuration access
     BoardConfig getBoardConfig() const;
@@ -89,18 +89,18 @@ private:
     const GameInfo* m_gameInfo;  // Game database entry
     
     // ROM banks organized by type
-    std::vector<u8> m_programRom;      // 68000 program ROMs
-    std::vector<u8> m_programRomEncrypted;  // Encrypted ROMs (CPS2 only, before decryption)
-    std::vector<u8> m_graphicsRom;     // Graphics/tile ROMs
-    std::vector<u8> m_decodedGraphicsRom;  // Decoded graphics ROM
-    std::vector<u8> m_soundProgramRom; // Z80 sound program ROM
-    std::vector<u8> m_soundProgramRomEncrypted; // Encrypted Z80 sound program ROM (CPS1 QSound only)
-    std::vector<u8> m_soundSampleRom;  // ADPCM sample ROMs (CPS1) or QSound samples (CPS2)
+    std::vector<u8> m_programROM;      // 68000 program ROMs
+    std::vector<u8> m_programROMEncrypted;  // Encrypted ROMs (CPS2 only, before decryption)
+    std::vector<u8> m_graphicsROM;     // Graphics/tile ROMs
+    std::vector<u8> m_decodedGraphicsROM;  // Decoded graphics ROM
+    std::vector<u8> m_soundProgramROM; // Z80 sound program ROM
+    std::vector<u8> m_soundProgramROMEncrypted; // Encrypted Z80 sound program ROM (CPS1 QSound only)
+    std::vector<u8> m_soundSampleROM;  // ADPCM sample ROMs (CPS1) or QSound samples (CPS2)
     
-    u32 m_programRomSize;
-    u32 m_graphicsRomSize;
-    u32 m_soundProgramRomSize;
-    u32 m_soundSampleRomSize;
+    u32 m_programROMSize;
+    u32 m_graphicsROMSize;
+    u32 m_soundProgramROMSize;
+    u32 m_soundSampleROMSize;
     
     // CPS2 decryption key (64-bit key for CPS2 encryption, stored as 4x32-bit)
     // m_decryptKey[0-1] = first 64-bit key, m_decryptKey[2-3] = second 64-bit key
@@ -119,9 +119,9 @@ private:
     void byteswap(std::vector<u8>& rom);
     void interleavedCopy(u8* dest, const u8* src, u32 size);
     u32 calcGraphicsROMSizeFix(const GameInfo* gameInfo);
-    void decodeGraphicsROM(const std::vector<u32>& graphicsRomSizes = {});
-    void decodeGraphicsROMCPS1(const std::vector<u32>& graphicsRomSizes);
-    void decodeGraphicsROMCPS2(const std::vector<u32>& graphicsRomSizes);
+    void decodeGraphicsROM(const std::vector<u32>& graphicsROMSizes = {});
+    void decodeGraphicsROMCPS1(const std::vector<u32>& graphicsROMSizes);
+    void decodeGraphicsROMCPS2(const std::vector<u32>& graphicsROMSizes);
 };
 
 } // namespace cps

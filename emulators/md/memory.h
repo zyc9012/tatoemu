@@ -28,7 +28,7 @@ public:
     void reset();
 
     void setCPU(CPU* cpu) { m_cpu = cpu; }
-    void setSoundCPU(SoundCPU* soundCpu) { m_soundCpu = soundCpu; }
+    void setSoundCPU(SoundCPU* soundCPU) { m_soundCPU = soundCPU; }
     void setVDP(VDP* vdp) { m_vdp = vdp; }
     void setAudio(Audio* audio) { m_audio = audio; }
     void setCartridge(Cartridge* cartridge) { m_cartridge = cartridge; }
@@ -47,7 +47,7 @@ public:
     u8   readZ80(u16 address);
     void writeZ80(u16 address, u8 value);
 
-    u8* getWorkRAM() { return m_workRam.data(); }
+    u8* getWorkRAM() { return m_workRAM.data(); }
 
     void saveState(Buffer* buf);
     void loadState(Buffer* buf);
@@ -61,14 +61,14 @@ private:
     void writeVDPPort(u32 address, u16 value, bool byteAccess, u8 byteValue);
 
     CPU* m_cpu = nullptr;
-    SoundCPU* m_soundCpu = nullptr;
+    SoundCPU* m_soundCPU = nullptr;
     VDP* m_vdp = nullptr;
     Audio* m_audio = nullptr;
     Cartridge* m_cartridge = nullptr;
     Controller* m_controller = nullptr;
 
-    std::array<u8, WORK_RAM_SIZE> m_workRam{};
-    std::array<u8, Z80_RAM_SIZE> m_z80Ram{};
+    std::array<u8, WORK_RAM_SIZE> m_workRAM{};
+    std::array<u8, Z80_RAM_SIZE> m_z80RAM{};
 
     // Base of the Z80's 32 KB window into the 68000 address space.
     u32 m_z80BankBase = 0;

@@ -57,18 +57,18 @@ inline bool parseSystemType(std::string_view s, SystemType& out) {
 }
 
 // Default to Universe BIOS 4.0
-inline u8 BiosIndex = 19;
+inline u8 BIOSIndex = 19;
 
 // Highest selectable 68K BIOS in GameDatabase::s_biosROMs; the entries after it
 // are placeholders and the Z80/text/zoom ROMs.
-inline constexpr u8 MaxBiosIndex = 34;
+inline constexpr u8 MaxBIOSIndex = 34;
 
-// Leaves `out` untouched unless `s` is a whole number between 0 and MaxBiosIndex.
-inline bool parseBiosIndex(std::string_view s, u8& out) {
+// Leaves `out` untouched unless `s` is a whole number between 0 and MaxBIOSIndex.
+inline bool parseBIOSIndex(std::string_view s, u8& out) {
     u32 value = 0;
     const char* end = s.data() + s.size();
     const auto [ptr, ec] = std::from_chars(s.data(), end, value);
-    if (ec != std::errc() || ptr != end || value > MaxBiosIndex) return false;
+    if (ec != std::errc() || ptr != end || value > MaxBIOSIndex) return false;
     out = static_cast<u8>(value);
     return true;
 }

@@ -186,7 +186,7 @@ private:
     std::array<u8, VRAM_SIZE> m_vram;            // 2KB nametable RAM
     std::array<u8, PALETTE_SIZE> m_palette;      // 32-byte palette RAM
     std::array<u8, OAM_SIZE> m_oam;              // 256-byte OAM
-    std::array<u8, OAM_SECONDARY_SIZE> m_secondaryOam;  // 32-byte secondary OAM
+    std::array<u8, OAM_SECONDARY_SIZE> m_secondaryOAM;  // 32-byte secondary OAM
     
     // Sprite rendering
     u8 m_spriteCount;       // Number of sprites on current scanline
@@ -197,7 +197,7 @@ private:
     // Sprite evaluation state
     u8 m_spriteEvalN;       // OAM entry being evaluated
     u8 m_spriteEvalM;       // OAM byte offset within entry
-    u8 m_secondaryOamAddr;  // Write pointer to secondary OAM
+    u8 m_secondaryOAMAddr;  // Write pointer to secondary OAM
     bool m_spriteEvalComplete;
     
     // NMI state

@@ -10,13 +10,13 @@ Mapper074::Mapper074(Cartridge* cartridge)
 
 void Mapper074::reset() {
     Mapper004::reset();
-    std::memset(m_chrRam, 0, sizeof(m_chrRam));
-    std::memset(m_chrRamBank, false, sizeof(m_chrRamBank));
+    std::memset(m_chrRAM, 0, sizeof(m_chrRAM));
+    std::memset(m_chrRAMBank, false, sizeof(m_chrRAMBank));
     std::memset(m_chrBankValue, 0, sizeof(m_chrBankValue));
     updateBanks();
 }
 
-bool Mapper074::isChrRamBank(u8 bank) const {
+bool Mapper074::isCHRRAMBank(u8 bank) const {
     // Banks 0x08-0x09 use CHR RAM
     return bank >= 0x08 && bank <= 0x09;
 }
@@ -63,23 +63,23 @@ void Mapper074::updateBanks() {
             m_chrBankValue[6] = bank5 & 0xFE;
             m_chrBankValue[7] = bank5 | 0x01;
             
-            m_chrRamBank[0] = isChrRamBank(bank0);
-            m_chrRamBank[1] = isChrRamBank(bank1);
-            m_chrRamBank[2] = isChrRamBank(bank2);
-            m_chrRamBank[3] = isChrRamBank(bank3);
-            m_chrRamBank[4] = isChrRamBank(bank4 & 0xFE);
-            m_chrRamBank[5] = isChrRamBank(bank4 | 0x01);
-            m_chrRamBank[6] = isChrRamBank(bank5 & 0xFE);
-            m_chrRamBank[7] = isChrRamBank(bank5 | 0x01);
+            m_chrRAMBank[0] = isCHRRAMBank(bank0);
+            m_chrRAMBank[1] = isCHRRAMBank(bank1);
+            m_chrRAMBank[2] = isCHRRAMBank(bank2);
+            m_chrRAMBank[3] = isCHRRAMBank(bank3);
+            m_chrRAMBank[4] = isCHRRAMBank(bank4 & 0xFE);
+            m_chrRAMBank[5] = isCHRRAMBank(bank4 | 0x01);
+            m_chrRAMBank[6] = isCHRRAMBank(bank5 & 0xFE);
+            m_chrRAMBank[7] = isCHRRAMBank(bank5 | 0x01);
             
-            if (!m_chrRamBank[0]) m_chrBankOffset[0] = (bank0 % chrBanks) * 0x0400;
-            if (!m_chrRamBank[1]) m_chrBankOffset[1] = (bank1 % chrBanks) * 0x0400;
-            if (!m_chrRamBank[2]) m_chrBankOffset[2] = (bank2 % chrBanks) * 0x0400;
-            if (!m_chrRamBank[3]) m_chrBankOffset[3] = (bank3 % chrBanks) * 0x0400;
-            if (!m_chrRamBank[4]) m_chrBankOffset[4] = ((bank4 & 0xFE) % chrBanks) * 0x0400;
-            if (!m_chrRamBank[5]) m_chrBankOffset[5] = ((bank4 | 0x01) % chrBanks) * 0x0400;
-            if (!m_chrRamBank[6]) m_chrBankOffset[6] = ((bank5 & 0xFE) % chrBanks) * 0x0400;
-            if (!m_chrRamBank[7]) m_chrBankOffset[7] = ((bank5 | 0x01) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[0]) m_chrBankOffset[0] = (bank0 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[1]) m_chrBankOffset[1] = (bank1 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[2]) m_chrBankOffset[2] = (bank2 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[3]) m_chrBankOffset[3] = (bank3 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[4]) m_chrBankOffset[4] = ((bank4 & 0xFE) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[5]) m_chrBankOffset[5] = ((bank4 | 0x01) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[6]) m_chrBankOffset[6] = ((bank5 & 0xFE) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[7]) m_chrBankOffset[7] = ((bank5 | 0x01) % chrBanks) * 0x0400;
         } else {
             // R0/R1 at $0000, R2-R5 at $1000
             u8 bank0 = m_bankData[0];
@@ -98,27 +98,27 @@ void Mapper074::updateBanks() {
             m_chrBankValue[6] = bank4;
             m_chrBankValue[7] = bank5;
             
-            m_chrRamBank[0] = isChrRamBank(bank0 & 0xFE);
-            m_chrRamBank[1] = isChrRamBank(bank0 | 0x01);
-            m_chrRamBank[2] = isChrRamBank(bank1 & 0xFE);
-            m_chrRamBank[3] = isChrRamBank(bank1 | 0x01);
-            m_chrRamBank[4] = isChrRamBank(bank2);
-            m_chrRamBank[5] = isChrRamBank(bank3);
-            m_chrRamBank[6] = isChrRamBank(bank4);
-            m_chrRamBank[7] = isChrRamBank(bank5);
+            m_chrRAMBank[0] = isCHRRAMBank(bank0 & 0xFE);
+            m_chrRAMBank[1] = isCHRRAMBank(bank0 | 0x01);
+            m_chrRAMBank[2] = isCHRRAMBank(bank1 & 0xFE);
+            m_chrRAMBank[3] = isCHRRAMBank(bank1 | 0x01);
+            m_chrRAMBank[4] = isCHRRAMBank(bank2);
+            m_chrRAMBank[5] = isCHRRAMBank(bank3);
+            m_chrRAMBank[6] = isCHRRAMBank(bank4);
+            m_chrRAMBank[7] = isCHRRAMBank(bank5);
             
-            if (!m_chrRamBank[0]) m_chrBankOffset[0] = ((bank0 & 0xFE) % chrBanks) * 0x0400;
-            if (!m_chrRamBank[1]) m_chrBankOffset[1] = ((bank0 | 0x01) % chrBanks) * 0x0400;
-            if (!m_chrRamBank[2]) m_chrBankOffset[2] = ((bank1 & 0xFE) % chrBanks) * 0x0400;
-            if (!m_chrRamBank[3]) m_chrBankOffset[3] = ((bank1 | 0x01) % chrBanks) * 0x0400;
-            if (!m_chrRamBank[4]) m_chrBankOffset[4] = (bank2 % chrBanks) * 0x0400;
-            if (!m_chrRamBank[5]) m_chrBankOffset[5] = (bank3 % chrBanks) * 0x0400;
-            if (!m_chrRamBank[6]) m_chrBankOffset[6] = (bank4 % chrBanks) * 0x0400;
-            if (!m_chrRamBank[7]) m_chrBankOffset[7] = (bank5 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[0]) m_chrBankOffset[0] = ((bank0 & 0xFE) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[1]) m_chrBankOffset[1] = ((bank0 | 0x01) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[2]) m_chrBankOffset[2] = ((bank1 & 0xFE) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[3]) m_chrBankOffset[3] = ((bank1 | 0x01) % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[4]) m_chrBankOffset[4] = (bank2 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[5]) m_chrBankOffset[5] = (bank3 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[6]) m_chrBankOffset[6] = (bank4 % chrBanks) * 0x0400;
+            if (!m_chrRAMBank[7]) m_chrBankOffset[7] = (bank5 % chrBanks) * 0x0400;
         }
     } else {
         // No CHR ROM, all banks use CHR RAM
-        std::memset(m_chrRamBank, true, sizeof(m_chrRamBank));
+        std::memset(m_chrRAMBank, true, sizeof(m_chrRAMBank));
         std::memset(m_chrBankValue, 0, sizeof(m_chrBankValue));
     }
 }
@@ -127,13 +127,13 @@ u8 Mapper074::readCHR(u16 address) {
     u8 bank = address / 0x0400;
     u16 offset = address & 0x03FF;
     
-    if (m_chrRamBank[bank]) {
+    if (m_chrRAMBank[bank]) {
         // Use CHR RAM (banks 0x08-0x09 map to 2KB CHR RAM)
         u8 bankValue = m_chrBankValue[bank];
         if (bankValue >= 0x08 && bankValue <= 0x09) {
             u16 ramOffset = ((bankValue - 0x08) * 0x0400) + offset;
-            if (ramOffset < sizeof(m_chrRam)) {
-                return m_chrRam[ramOffset];
+            if (ramOffset < sizeof(m_chrRAM)) {
+                return m_chrRAM[ramOffset];
             }
         }
         return 0;
@@ -147,13 +147,13 @@ void Mapper074::writeCHR(u16 address, u8 value) {
     u8 bank = address / 0x0400;
     u16 offset = address & 0x03FF;
     
-    if (m_chrRamBank[bank]) {
+    if (m_chrRAMBank[bank]) {
         // Write to CHR RAM (banks 0x08-0x09 map to 2KB CHR RAM)
         u8 bankValue = m_chrBankValue[bank];
         if (bankValue >= 0x08 && bankValue <= 0x09) {
             u16 ramOffset = ((bankValue - 0x08) * 0x0400) + offset;
-            if (ramOffset < sizeof(m_chrRam)) {
-                m_chrRam[ramOffset] = value;
+            if (ramOffset < sizeof(m_chrRAM)) {
+                m_chrRAM[ramOffset] = value;
             }
         }
     } else {
@@ -166,9 +166,9 @@ template <typename Visit>
 void Mapper074::visitState(Visit visit) {
     Mapper004::visitState(visit);
     // The CHR RAM this mapper adds on top of MMC3
-    visit(m_chrRamBank);
+    visit(m_chrRAMBank);
     visit(m_chrBankValue);
-    visit(m_chrRam);
+    visit(m_chrRAM);
 }
 
 void Mapper074::saveState(Buffer* buf) {

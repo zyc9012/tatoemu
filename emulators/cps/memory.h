@@ -52,7 +52,7 @@ public:
     
     // Component connections
     void setCPU(CPU* cpu) { m_cpu = cpu; }
-    void setSoundCPU(SoundCPU* soundCpu) { m_soundCpu = soundCpu; }
+    void setSoundCPU(SoundCPU* soundCPU) { m_soundCPU = soundCPU; }
     void setVideo(Video* video) { m_video = video; }
     void setAudio(Audio* audio) { m_audio = audio; }
     void setCartridge(Cartridge* cartridge) { m_cartridge = cartridge; }
@@ -67,19 +67,19 @@ private:
 
     // Component pointers
     CPU* m_cpu;
-    SoundCPU* m_soundCpu;
+    SoundCPU* m_soundCPU;
     Video* m_video;
     Audio* m_audio;
     Cartridge* m_cartridge;
     Controller* m_controller;
     
     // RAM banks (common)
-    std::array<u8, 64 * 1024> m_workRam;      // 0xFF0000-0xFFFFFF (64KB)
-    std::array<u8, 8 * 1024> m_soundRam;      // Z80/QSound RAM (8KB) - CPS1 non-QSound: 0xD000-0xD7FF (2KB), CPS1 QSound & CPS2: 0xC000-0xCFFF (4KB) and 0xF000-0xFFFF (4KB)
+    std::array<u8, 64 * 1024> m_workRAM;      // 0xFF0000-0xFFFFFF (64KB)
+    std::array<u8, 8 * 1024> m_soundRAM;      // Z80/QSound RAM (8KB) - CPS1 non-QSound: 0xD000-0xD7FF (2KB), CPS1 QSound & CPS2: 0xC000-0xCFFF (4KB) and 0xF000-0xFFFF (4KB)
 
     // CPS2-specific RAM banks
-    std::array<u8, 16 * 1024> m_extraRam;     // 0x660000-0x663FFF (16KB, CPS2 only)
-    std::array<u8, 64 * 1024> m_objRam;       // 0x708000-0x717FFF (64KB, CPS2 only)
+    std::array<u8, 16 * 1024> m_extraRAM;     // 0x660000-0x663FFF (16KB, CPS2 only)
+    std::array<u8, 64 * 1024> m_objRAM;       // 0x708000-0x717FFF (64KB, CPS2 only)
     
     // CPS2 registers (0x400000-0x40000F, CPS2 only)
     std::array<u8, 16> m_frgRegs;

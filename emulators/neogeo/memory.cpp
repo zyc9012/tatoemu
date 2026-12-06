@@ -14,7 +14,7 @@ namespace neogeo {
 
 Memory::Memory()
     : m_cpu(nullptr)
-    , m_soundCpu(nullptr)
+    , m_soundCPU(nullptr)
     , m_video(nullptr)
     , m_cartridge(nullptr)
     , m_controller(nullptr)
@@ -25,17 +25,17 @@ Memory::Memory()
     , m_nvramWritable(false)
     , m_paletteBank(0)
     , m_darkenPalette(false)
-    , m_biosTextRomEnabled(false)
+    , m_biosTextROMEnabled(false)
     , m_irqControl(0)
     , m_irqOffset(0)
     , m_targetIRQCycles(0)
     , m_irqAcknowledge(0xFF)
-    , m_programRomBank(0x100000)
+    , m_programROMBank(0x100000)
     , m_z80Bank0(0x02)
     , m_z80Bank1(0x06)
     , m_z80Bank2(0x0E)
     , m_z80Bank3(0x1E)
-    , m_z80BiosRomMapped(false)
+    , m_z80BIOSROMMapped(false)
     , m_memoryHijacker(nullptr) {
     m_nvram.fill(0);
 }
@@ -46,16 +46,16 @@ Memory::~Memory() {
 
 void Memory::reset() {
     // Clear RAM
-    m_workRam.fill(0);
-    m_paletteRam.fill(0);
-    m_z80Ram.fill(0);
+    m_workRAM.fill(0);
+    m_paletteRAM.fill(0);
+    m_z80RAM.fill(0);
     
     // Reset I/O registers
     m_inputSelect = 0;
     m_nvramWritable = false;
     m_paletteBank = 0;
     m_darkenPalette = false;
-    m_biosTextRomEnabled = false;
+    m_biosTextROMEnabled = false;
     
     // Reset video controller registers
     m_irqControl = 0;
@@ -68,17 +68,17 @@ void Memory::reset() {
     m_z80Bank1 = 0x06;  // Bank 1: starts at 0xC000 in Z80 ROM
     m_z80Bank2 = 0x0E;  // Bank 2: starts at 0x38000 in Z80 ROM
     m_z80Bank3 = 0x1E;  // Bank 3: starts at 0x3C000 in Z80 ROM
-    m_z80BiosRomMapped = false;
+    m_z80BIOSROMMapped = false;
     
     // Reset 68K ROM banking (initial bank is 0x100000 for games > 1MB)
-    m_programRomBank = 0x100000;
+    m_programROMBank = 0x100000;
 
     // Save NVRAM before rom filename is updated
     if (m_nvramLoaded) {
         saveNVRAM();
     }
 
-    m_romFilename = m_cartridge->getRomFilename();
+    m_romFilename = m_cartridge->getROMFilename();
 
     // Load after rom filename is updated
     loadNVRAM();
@@ -101,12 +101,12 @@ u8 Memory::read8(u32 address) {
     
     // Work RAM mirror (0x100000-0x1FFFFF) - 64KB mirrored
     if (address >= 0x100000 && address < 0x200000) {
-        return m_workRam[address & 0xFFFF];
+        return m_workRAM[address & 0xFFFF];
     }
     
     // Banked ROM area (0x200000-0x2FFFFF) - for games > 1MB
     if (address >= 0x200000 && address < 0x300000) {
-        u32 romOffset = (address - 0x200000) + m_programRomBank;
+        u32 romOffset = (address - 0x200000) + m_programROMBank;
         return m_cartridge->readProgramROM8(romOffset);
     }
     
@@ -159,7 +159,7 @@ u8 Memory::read8(u32 address) {
     if (address >= 0xC00000 && address <= 0xCFFFFF) {
         if (address <= 0xC003FF) {
             // Vector table area
-            return m_cartridge->readBiosVectorTable8(address);
+            return m_cartridge->readBIOSVectorTable8(address);
         } else {
             // BIOS ROM (mirrors within 0xC00000-0xCFFFFF)
             u32 biosOffset = address & 0x7FFFF;  // BIOS is usually 0x80000 bytes
@@ -213,7 +213,7 @@ void Memory::write8(u32 address, u8 value) {
     
     // Work RAM mirror (0x100000-0x1FFFFF) - 64KB mirrored
     if (address >= 0x100000 && address < 0x200000) {
-        m_workRam[address & 0xFFFF] = value;
+        m_workRAM[address & 0xFFFF] = value;
         return;
     }
     
@@ -225,7 +225,7 @@ void Memory::write8(u32 address, u8 value) {
         if (newBank >= m_cartridge->getProgramROMSize()) {
             newBank = 0x100000;
         }
-        m_programRomBank = newBank;
+        m_programROMBank = newBank;
         return;
     }
     
@@ -391,7 +391,7 @@ u8 Memory::readPalette8(u32 address) {
     
     // Use current palette bank
     u32 bankOffset = m_paletteBank * (PALETTE_RAM_SIZE / 2);
-    u16 paletteEntry = m_paletteRam[bankOffset + (address / 2)];
+    u16 paletteEntry = m_paletteRAM[bankOffset + (address / 2)];
     if (address & 1) {
         return static_cast<u8>(paletteEntry >> 8);
     } else {
@@ -405,7 +405,7 @@ u16 Memory::readPalette16(u32 address) const {
     }
     // Use current palette bank
     u32 bankOffset = m_paletteBank * (PALETTE_RAM_SIZE / 2);
-    return m_paletteRam[bankOffset + (address / 2)];
+    return m_paletteRAM[bankOffset + (address / 2)];
 }
 
 u16 Memory::readPalette16Private(u32 address) {
@@ -422,7 +422,7 @@ void Memory::writePalette8(u32 address, u8 value) {
     
     // Use current palette bank
     u32 bankOffset = m_paletteBank * (PALETTE_RAM_SIZE / 2);
-    u16& paletteEntry = m_paletteRam[bankOffset + (address / 2)];
+    u16& paletteEntry = m_paletteRAM[bankOffset + (address / 2)];
     if (address & 1) {
         paletteEntry = (paletteEntry & 0x00FF) | (static_cast<u16>(value) << 8);
     } else {
@@ -436,7 +436,7 @@ void Memory::writePalette16(u32 address, u16 value) {
     }
     // Use current palette bank
     u32 bankOffset = m_paletteBank * (PALETTE_RAM_SIZE / 2);
-    m_paletteRam[bankOffset + (address / 2)] = value;
+    m_paletteRAM[bankOffset + (address / 2)] = value;
 }
 
 void Memory::writeIO1(u8 offset, u8 value) {
@@ -514,7 +514,7 @@ void Memory::writeIO2(u8 offset, u8 /* value */) {
             
         case 0x03:
             // Select BIOS vector table
-            m_cartridge->setBiosVectorTableActive(true);
+            m_cartridge->setBIOSVectorTableActive(true);
             break;
             
         case 0x0B:
@@ -522,10 +522,10 @@ void Memory::writeIO2(u8 offset, u8 /* value */) {
             // For AES systems, this doesn't enable BIOS text ROM (games use their own text ROM)
             // For MVS systems, this enables BIOS text ROM
             if (Config::System == SystemType::MVS) {
-                m_biosTextRomEnabled = true;
+                m_biosTextROMEnabled = true;
             }
-            if (m_z80BiosRomMapped == false) {
-                m_z80BiosRomMapped = true;
+            if (m_z80BIOSROMMapped == false) {
+                m_z80BIOSROMMapped = true;
             }
             break;
             
@@ -541,14 +541,14 @@ void Memory::writeIO2(u8 offset, u8 /* value */) {
             
         case 0x13:
             // Select game/cartridge vector table
-            m_cartridge->setBiosVectorTableActive(false);
+            m_cartridge->setBIOSVectorTableActive(false);
             break;
             
         case 0x1B:
             // Select game text/Z80 ROM
-            m_biosTextRomEnabled = false;
-            if (m_z80BiosRomMapped == true) {
-                m_z80BiosRomMapped = false;
+            m_biosTextROMEnabled = false;
+            if (m_z80BIOSROMMapped == true) {
+                m_z80BIOSROMMapped = false;
             }
             break;
             
@@ -603,7 +603,7 @@ u8 Memory::readZ80(u32 address) {
     
     // 0x0000-0x7FFF: Z80 BIOS ROM or cartridge ROM
     if (address < 0x8000) {
-        if (m_z80BiosRomMapped) {
+        if (m_z80BIOSROMMapped) {
             return m_cartridge->readBIOSZ808(address);
         } else {
             return m_cartridge->readSoundROM8(address);
@@ -639,7 +639,7 @@ u8 Memory::readZ80(u32 address) {
     }
     
     // 0xF800-0xFFFF: Z80 RAM (2KB)
-    return m_z80Ram[address - 0xF800];
+    return m_z80RAM[address - 0xF800];
 }
 
 void Memory::writeZ80(u32 address, u8 value) {
@@ -651,7 +651,7 @@ void Memory::writeZ80(u32 address, u8 value) {
     }
     
     // 0xF800-0xFFFF: Z80 RAM (2KB)
-    m_z80Ram[address - 0xF800] = value;
+    m_z80RAM[address - 0xF800] = value;
 }
 
 u8 Memory::readZ80IO(u16 port) {
@@ -700,15 +700,15 @@ void Memory::writeZ80IO(u16 port, u8 value) {
 
 template <typename Visit>
 void Memory::visitState(Visit visit) {
-    visit(m_workRam);
+    visit(m_workRAM);
     visit(m_nvram);
-    visit(m_paletteRam);
-    visit(m_z80Ram);
+    visit(m_paletteRAM);
+    visit(m_z80RAM);
     visit(m_inputSelect);
     visit(m_nvramWritable);
     visit(m_paletteBank);
     visit(m_darkenPalette);
-    visit(m_biosTextRomEnabled);
+    visit(m_biosTextROMEnabled);
     visit(m_irqControl);
     visit(m_irqOffset);
     visit(m_targetIRQCycles);
@@ -717,8 +717,8 @@ void Memory::visitState(Visit visit) {
     visit(m_z80Bank1);
     visit(m_z80Bank2);
     visit(m_z80Bank3);
-    visit(m_z80BiosRomMapped);
-    visit(m_programRomBank);
+    visit(m_z80BIOSROMMapped);
+    visit(m_programROMBank);
 }
 
 void Memory::saveState(Buffer* buf) {

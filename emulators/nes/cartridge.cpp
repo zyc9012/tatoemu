@@ -125,12 +125,12 @@ bool Cartridge::load(const fs::path& filename) {
     log_info("  CHR ROM: %d x 8KB", static_cast<int>(m_chrBanks));
     
     // Print RAM sizes
-    size_t prgRamSize = m_prgRam.size();
-    if (prgRamSize > 0) {
-        if (prgRamSize >= 1024) {
-            log_info_nn("  PRG RAM: %dKB", static_cast<int>(prgRamSize / 1024));
+    size_t prgRAMSize = m_prgRAM.size();
+    if (prgRAMSize > 0) {
+        if (prgRAMSize >= 1024) {
+            log_info_nn("  PRG RAM: %dKB", static_cast<int>(prgRAMSize / 1024));
         } else {
-            log_info_nn("  PRG RAM: %d bytes", static_cast<int>(prgRamSize));
+            log_info_nn("  PRG RAM: %d bytes", static_cast<int>(prgRAMSize));
         }
         if (m_hasBattery) {
             log_info_nn(" (battery-backed)");
@@ -140,12 +140,12 @@ bool Cartridge::load(const fs::path& filename) {
     
     // CHR RAM is only allocated if there's no CHR ROM
     if (m_chrBanks == 0) {
-        size_t chrRamSize = m_chrRom.size();
-        if (chrRamSize > 0) {
-            if (chrRamSize >= 1024) {
-                log_info("  CHR RAM: %dKB", static_cast<int>(chrRamSize / 1024));
+        size_t chrRAMSize = m_chrROM.size();
+        if (chrRAMSize > 0) {
+            if (chrRAMSize >= 1024) {
+                log_info("  CHR RAM: %dKB", static_cast<int>(chrRAMSize / 1024));
             } else {
-                log_info("  CHR RAM: %d bytes", static_cast<int>(chrRamSize));
+                log_info("  CHR RAM: %d bytes", static_cast<int>(chrRAMSize));
             }
         }
     }
@@ -293,41 +293,41 @@ bool Cartridge::parseINES(const std::vector<u8>& data) {
     }
     
     // Calculate PRG RAM sizes (NES 2.0)
-    size_t prgRamSize = 0x2000;  // Default 8KB
+    size_t prgRAMSize = 0x2000;  // Default 8KB
     if (m_isNES20) {
         u8 byte10 = data[10];
         // Work RAM (non-battery): lower nibble
-        u8 workRamExp = byte10 & 0x0F;
-        size_t workRamSize = 0;
-        if (workRamExp > 0) {
-            workRamSize = 128 * (static_cast<size_t>(1) << (workRamExp - 1));
+        u8 workRAMExp = byte10 & 0x0F;
+        size_t workRAMSize = 0;
+        if (workRAMExp > 0) {
+            workRAMSize = 128 * (static_cast<size_t>(1) << (workRAMExp - 1));
         }
         // Save RAM (battery): upper nibble
-        u8 saveRamExp = (byte10 & 0xF0) >> 4;
-        size_t saveRamSize = 0;
-        if (saveRamExp > 0) {
-            saveRamSize = 128 * (static_cast<size_t>(1) << (saveRamExp - 1));
+        u8 saveRAMExp = (byte10 & 0xF0) >> 4;
+        size_t saveRAMSize = 0;
+        if (saveRAMExp > 0) {
+            saveRAMSize = 128 * (static_cast<size_t>(1) << (saveRAMExp - 1));
         }
         // Use the larger of the two, or default to 8KB if both are 0
-        prgRamSize = (workRamSize > 0 || saveRamSize > 0) ? 
-                     std::max(workRamSize, saveRamSize) : 0x2000;
+        prgRAMSize = (workRAMSize > 0 || saveRAMSize > 0) ? 
+                     std::max(workRAMSize, saveRAMSize) : 0x2000;
     }
     
     // Calculate CHR RAM sizes (NES 2.0)
-    size_t chrRamSize = 0;
+    size_t chrRAMSize = 0;
     if (m_isNES20) {
         u8 byte11 = data[11];
         // CHR RAM: lower nibble
-        u8 chrRamExp = byte11 & 0x0F;
-        if (chrRamExp > 0) {
-            chrRamSize = 128 * (static_cast<size_t>(1) << (chrRamExp - 1));
+        u8 chrRAMExp = byte11 & 0x0F;
+        if (chrRAMExp > 0) {
+            chrRAMSize = 128 * (static_cast<size_t>(1) << (chrRAMExp - 1));
         }
         // Save CHR RAM: upper nibble (for battery-backed CHR RAM)
-        u8 saveChrRamExp = (byte11 & 0xF0) >> 4;
-        if (saveChrRamExp > 0) {
-            size_t saveChrRamSize = 128 * (static_cast<size_t>(1) << (saveChrRamExp - 1));
-            if (saveChrRamSize > chrRamSize) {
-                chrRamSize = saveChrRamSize;
+        u8 saveCHRRAMExp = (byte11 & 0xF0) >> 4;
+        if (saveCHRRAMExp > 0) {
+            size_t saveCHRRAMSize = 128 * (static_cast<size_t>(1) << (saveCHRRAMExp - 1));
+            if (saveCHRRAMSize > chrRAMSize) {
+                chrRAMSize = saveCHRRAMSize;
             }
         }
     }
@@ -349,7 +349,7 @@ bool Cartridge::parseINES(const std::vector<u8>& data) {
         log_error("PRG ROM data too small");
         return false;
     }
-    m_prgRom.assign(data.begin() + offset, data.begin() + offset + prgSize);
+    m_prgROM.assign(data.begin() + offset, data.begin() + offset + prgSize);
     offset += prgSize;
     
     // CHR ROM (or allocate CHR RAM)
@@ -358,19 +358,19 @@ bool Cartridge::parseINES(const std::vector<u8>& data) {
             log_error("CHR ROM data too small");
             return false;
         }
-        m_chrRom.assign(data.begin() + offset, data.begin() + offset + chrSize);
+        m_chrROM.assign(data.begin() + offset, data.begin() + offset + chrSize);
     } else {
         // Allocate CHR RAM (use NES 2.0 size if specified, otherwise default 8KB)
-        size_t allocatedChrRamSize = (chrRamSize > 0) ? chrRamSize : CHR_ROM_BANK_SIZE;
-        m_chrRom.resize(allocatedChrRamSize, 0);
+        size_t allocatedCHRRAMSize = (chrRAMSize > 0) ? chrRAMSize : CHR_ROM_BANK_SIZE;
+        m_chrROM.resize(allocatedCHRRAMSize, 0);
     }
     
     // Allocate PRG RAM
-    m_prgRam.resize(prgRamSize, 0);
+    m_prgRAM.resize(prgRAMSize, 0);
     
     // Load trainer into PRG RAM at offset 0x1000 ($7000-$71FF in $6000-$7FFF range)
-    if (m_hasTrainer && m_prgRam.size() >= 0x2000 && m_trainer.size() > 0) {
-        std::copy(m_trainer.begin(), m_trainer.end(), m_prgRam.begin() + 0x1000);
+    if (m_hasTrainer && m_prgRAM.size() >= 0x2000 && m_trainer.size() > 0) {
+        std::copy(m_trainer.begin(), m_trainer.end(), m_prgRAM.begin() + 0x1000);
     }
     
     return true;
@@ -448,7 +448,7 @@ void Cartridge::reset() {
     m_mapper->reset();
 }
 
-u32 Cartridge::getCpuCycles() const {
+u32 Cartridge::getCPUCycles() const {
     return m_cpu->getCycles();
 }
 
@@ -505,7 +505,7 @@ bool Cartridge::hasExpansionAudio() const {
 }
 
 void Cartridge::saveBattery() const {
-    if (!m_hasBattery || m_prgRam.empty()) {
+    if (!m_hasBattery || m_prgRAM.empty()) {
         return;
     }
     
@@ -514,14 +514,14 @@ void Cartridge::saveBattery() const {
     
     FILE* file = fopen(savePath.string().c_str(), "wb");
     if (file) {
-        fwrite(m_prgRam.data(), 1, m_prgRam.size(), file);
+        fwrite(m_prgRAM.data(), 1, m_prgRAM.size(), file);
         fclose(file);
         log_info("Battery data saved to: %s", savePath.string().c_str());
     }
 }
 
 void Cartridge::loadBattery() {
-    if (!m_hasBattery || m_prgRam.empty()) {
+    if (!m_hasBattery || m_prgRAM.empty()) {
         return;
     }
     
@@ -530,7 +530,7 @@ void Cartridge::loadBattery() {
     
     FILE* file = fopen(savePath.string().c_str(), "rb");
     if (file) {
-        fread(m_prgRam.data(), 1, m_prgRam.size(), file);
+        fread(m_prgRAM.data(), 1, m_prgRAM.size(), file);
         fclose(file);
         log_info("Battery data loaded from: %s", savePath.string().c_str());
     }
@@ -541,21 +541,21 @@ void Cartridge::visitState(Visit visit) {
     visit(m_mirrorMode);
     
     // PRG RAM, sized by the state rather than by the cartridge
-    u32 prgRamSize = static_cast<u32>(m_prgRam.size());
-    visit(prgRamSize);
+    u32 prgRAMSize = static_cast<u32>(m_prgRAM.size());
+    visit(prgRAMSize);
     if constexpr (Visit::loading) {
-        m_prgRam.resize(prgRamSize);
+        m_prgRAM.resize(prgRAMSize);
     }
-    visit.bytes(m_prgRam.data(), m_prgRam.size());
+    visit.bytes(m_prgRAM.data(), m_prgRAM.size());
     
     // Only CHR RAM belongs in a state; CHR ROM comes from the file
     if (m_chrBanks == 0) {
-        u32 chrSize = static_cast<u32>(m_chrRom.size());
+        u32 chrSize = static_cast<u32>(m_chrROM.size());
         visit(chrSize);
         if constexpr (Visit::loading) {
-            m_chrRom.resize(chrSize);
+            m_chrROM.resize(chrSize);
         }
-        visit.bytes(m_chrRom.data(), m_chrRom.size());
+        visit.bytes(m_chrROM.data(), m_chrROM.size());
     }
 }
 

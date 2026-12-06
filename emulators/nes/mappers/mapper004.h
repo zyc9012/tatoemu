@@ -30,7 +30,7 @@ protected:
         visit(m_irqCounter);
         visit(m_irqEnable);
         visit(m_irqReload);
-        visit(m_prgRamEnable);
+        visit(m_prgRAMEnable);
     }
 
     virtual void updateBanks();
@@ -43,7 +43,7 @@ protected:
     bool m_irqEnable;
     bool m_irqReload;
     
-    bool m_prgRamEnable;
+    bool m_prgRAMEnable;
     
     u32 m_prgBankOffset[4];
     u32 m_chrBankOffset[8];

@@ -158,7 +158,7 @@ public:
     // --- State serialization ---
     struct State {
         u32 regs[kRegCount];
-        u8  pendingIrq, pendingFiq, pendingAbtD, pendingAbtP, pendingUnd, pendingSwi;
+        u8  pendingIRQ, pendingFiq, pendingAbtD, pendingAbtP, pendingUnd, pendingSwi;
         int totalCycles;
     };
 
@@ -247,7 +247,7 @@ private:
     u32 m_regs[kRegCount] = {};
 
     // Pending exception flags
-    u8 m_pendingIrq  = 0;
+    u8 m_pendingIRQ  = 0;
     u8 m_pendingFiq  = 0;
     u8 m_pendingAbtD = 0;
     u8 m_pendingAbtP = 0;

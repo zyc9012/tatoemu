@@ -69,7 +69,7 @@ private:
 
     // Core components
     std::unique_ptr<CPU> m_cpu;
-    std::unique_ptr<SoundCPU> m_soundCpu;
+    std::unique_ptr<SoundCPU> m_soundCPU;
     std::unique_ptr<Video> m_video;
     std::unique_ptr<Audio> m_audio;
     std::unique_ptr<Memory> m_memory;

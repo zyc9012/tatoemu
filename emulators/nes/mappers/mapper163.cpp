@@ -34,9 +34,9 @@ void Mapper163::updateState() {
 u8 Mapper163::cpuRead(u16 address) {
     if (address >= 0x6000 && address < 0x8000) {
         // PRG RAM
-        const auto& prgRam = m_cartridge->getPRGRAM();
-        if (address < 0x6000 + prgRam.size()) {
-            return prgRam[address - 0x6000];
+        const auto& prgRAM = m_cartridge->getPRGRAM();
+        if (address < 0x6000 + prgRAM.size()) {
+            return prgRAM[address - 0x6000];
         }
         return 0;
     }
@@ -78,9 +78,9 @@ u8 Mapper163::cpuRead(u16 address) {
 void Mapper163::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
         // PRG RAM
-        auto& prgRam = m_cartridge->getPRGRAM();
-        if (address < 0x6000 + prgRam.size()) {
-            prgRam[address - 0x6000] = value;
+        auto& prgRAM = m_cartridge->getPRGRAM();
+        if (address < 0x6000 + prgRAM.size()) {
+            prgRAM[address - 0x6000] = value;
         }
         return;
     }

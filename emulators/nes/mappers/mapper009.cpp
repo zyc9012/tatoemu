@@ -12,10 +12,10 @@ void Mapper009::reset() {
     m_prgBank = 0;
     m_leftLatch = 1;
     m_rightLatch = 1;
-    m_leftChrPage[0] = 0;
-    m_leftChrPage[1] = 0;
-    m_rightChrPage[0] = 0;
-    m_rightChrPage[1] = 0;
+    m_leftCHRPage[0] = 0;
+    m_leftCHRPage[1] = 0;
+    m_rightCHRPage[0] = 0;
+    m_rightCHRPage[1] = 0;
     updateBanks();
 }
 
@@ -34,8 +34,8 @@ void Mapper009::updateBanks() {
     
     // CHR: Update based on current latch states
     if (chrBanks > 0) {
-        m_chrBankOffset[0] = (m_leftChrPage[m_leftLatch] % chrBanks) * 0x1000;
-        m_chrBankOffset[1] = (m_rightChrPage[m_rightLatch] % chrBanks) * 0x1000;
+        m_chrBankOffset[0] = (m_leftCHRPage[m_leftLatch] % chrBanks) * 0x1000;
+        m_chrBankOffset[1] = (m_rightCHRPage[m_rightLatch] % chrBanks) * 0x1000;
     }
 }
 
@@ -59,25 +59,25 @@ void Mapper009::cpuWrite(u16 address, u8 value) {
         updateBanks();
     } else if (address >= 0xB000 && address < 0xC000) {
         // Left CHR page 0 ($B000-$BFFF)
-        m_leftChrPage[0] = value & 0x1F;
+        m_leftCHRPage[0] = value & 0x1F;
         if (m_leftLatch == 0) {
             updateBanks();
         }
     } else if (address >= 0xC000 && address < 0xD000) {
         // Left CHR page 1 ($C000-$CFFF)
-        m_leftChrPage[1] = value & 0x1F;
+        m_leftCHRPage[1] = value & 0x1F;
         if (m_leftLatch == 1) {
             updateBanks();
         }
     } else if (address >= 0xD000 && address < 0xE000) {
         // Right CHR page 0 ($D000-$DFFF)
-        m_rightChrPage[0] = value & 0x1F;
+        m_rightCHRPage[0] = value & 0x1F;
         if (m_rightLatch == 0) {
             updateBanks();
         }
     } else if (address >= 0xE000 && address < 0xF000) {
         // Right CHR page 1 ($E000-$EFFF)
-        m_rightChrPage[1] = value & 0x1F;
+        m_rightCHRPage[1] = value & 0x1F;
         if (m_rightLatch == 1) {
             updateBanks();
         }
@@ -144,8 +144,8 @@ template <typename Visit>
 void Mapper009::visitState(Visit visit) {
     Mapper::visitState(visit);
     visit(m_prgBank);
-    visit(m_leftChrPage);
-    visit(m_rightChrPage);
+    visit(m_leftCHRPage);
+    visit(m_rightCHRPage);
     visit(m_leftLatch);
     visit(m_rightLatch);
 }

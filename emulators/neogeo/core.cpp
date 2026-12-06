@@ -13,7 +13,7 @@ bool Core::initialize() {
     // Create core components
     m_cartridge = std::make_unique<Cartridge>();
     m_cpu = std::make_unique<CPU>();
-    m_soundCpu = std::make_unique<SoundCPU>();
+    m_soundCPU = std::make_unique<SoundCPU>();
     m_audio = std::make_unique<Audio>();
     m_video = std::make_unique<Video>();
     m_memory = std::make_unique<Memory>();
@@ -23,10 +23,10 @@ bool Core::initialize() {
 
     // Wire up components
     m_cpu->setMemory(m_memory.get());
-    m_soundCpu->setMemory(m_memory.get());
-    m_soundCpu->setAudio(m_audio.get());
+    m_soundCPU->setMemory(m_memory.get());
+    m_soundCPU->setAudio(m_audio.get());
     
-    m_audio->setSoundCPU(m_soundCpu.get());
+    m_audio->setSoundCPU(m_soundCPU.get());
     m_audio->setCPU(m_cpu.get());
     m_audio->setMemory(m_memory.get());
     m_audio->setCartridge(m_cartridge.get());
@@ -36,7 +36,7 @@ bool Core::initialize() {
     m_video->setMemory(m_memory.get());
     
     m_memory->setCPU(m_cpu.get());
-    m_memory->setSoundCPU(m_soundCpu.get());
+    m_memory->setSoundCPU(m_soundCPU.get());
     m_memory->setVideo(m_video.get());
     m_memory->setCartridge(m_cartridge.get());
     m_memory->setController(m_controller.get());
@@ -61,7 +61,7 @@ void Core::setAudioDevice(::AudioDevice* audioDevice) {
 }
 
 bool Core::loadROM(const fs::path& filename) {
-    if (!m_cartridge->load(filename, Config::BiosIndex)) {
+    if (!m_cartridge->load(filename, Config::BIOSIndex)) {
         return false;
     }
     
@@ -73,7 +73,7 @@ bool Core::loadROM(const fs::path& filename) {
 void Core::reset() {
     m_cartridge->reset();
     m_cpu->reset();
-    m_soundCpu->reset();
+    m_soundCPU->reset();
     m_audio->reset();
     m_video->reset();
     m_memory->reset();
@@ -87,12 +87,12 @@ void Core::update() {
     // Run until we complete a frame
     m_video->newFrame();
 
-    u32 nextCpuCycles = cyclesToNextEvent(m_cpu->frameCycles());
+    u32 nextCPUCycles = cyclesToNextEvent(m_cpu->frameCycles());
 
     while (m_cpu->frameCycles() < CPU_CYCLES_PER_FRAME) {
         // Execute CPU cycles
         u32 oldCycles = m_cpu->frameCycles();
-        u32 cpuCycles = m_cpu->step(nextCpuCycles);
+        u32 cpuCycles = m_cpu->step(nextCPUCycles);
         u32 newCycles = m_cpu->frameCycles();
 
         // Run Video
@@ -111,7 +111,7 @@ void Core::update() {
         }
 
         // Compute step size to land precisely on the next event
-        nextCpuCycles = cyclesToNextEvent(newCycles);
+        nextCPUCycles = cyclesToNextEvent(newCycles);
     }
 
     // Update watchdog timer
@@ -127,7 +127,7 @@ void Core::update() {
     m_upd4990a->update();
     m_audio->endFrame(m_gameSpeed);
     m_cpu->endFrame();
-    m_soundCpu->endFrame();
+    m_soundCPU->endFrame();
     m_memory->endFrame();
     m_upd4990a->endFrame(m_cpu->frameCycles());
 }
@@ -138,7 +138,7 @@ bool Core::saveState(const fs::path& filename) {
     // Save all component states
     StateWriter{&buf}(m_watchdogTimer);
     m_cpu->saveState(&buf);
-    m_soundCpu->saveState(&buf);
+    m_soundCPU->saveState(&buf);
     m_audio->saveState(&buf);
     m_video->saveState(&buf);
     m_memory->saveState(&buf);
@@ -158,7 +158,7 @@ bool Core::loadState(const fs::path& filename) {
     // Load all component states
     StateReader{&buf}(m_watchdogTimer);
     m_cpu->loadState(&buf);
-    m_soundCpu->loadState(&buf);
+    m_soundCPU->loadState(&buf);
     m_audio->loadState(&buf);
     m_video->loadState(&buf);
     m_memory->loadState(&buf);

@@ -58,7 +58,7 @@ private:
     
     // PCM channel
     bool m_pcmReadMode;
-    bool m_pcmIrqEnabled;
+    bool m_pcmIRQEnabled;
     u8 m_pcmOutput;
     
     // Frame counter for envelope/length counter (~240 Hz)
@@ -101,15 +101,15 @@ private:
     void updateCHRBanks();
     u8 readExRAM(u16 address);
     void writeExRAM(u16 address, u8 value);
-    s8 getPRGRamBank(u16 address);  // Returns RAM bank (0-7) or -1 for ROM
+    s8 getPRGRAMBank(u16 address);  // Returns RAM bank (0-7) or -1 for ROM
     bool isInSplitRegion() const;   // Check if nametable address is in split screen region
     
     // PRG mode and banks
     u8 m_prgMode;           // PRG banking mode (0-3)
     u8 m_prgBankRegs[5];    // PRG bank registers
     u32 m_prgBankOffset[4]; // Calculated PRG offsets
-    bool m_prgRamProtect1;
-    bool m_prgRamProtect2;
+    bool m_prgRAMProtect1;
+    bool m_prgRAMProtect2;
     
     // CHR mode and banks
     u8 m_chrMode;           // CHR banking mode (0-3)
@@ -117,7 +117,7 @@ private:
     u16 m_chrBankRegs[12];  // CHR bank registers (extended to 10 bits)
     u32 m_chrBankOffset[8]; // Calculated CHR offsets
     u32 m_chrBgBankOffset[8]; // Calculated CHR offsets for background fetches
-    u16 m_lastChrReg;       // Last written CHR register (0x5120-0x5127 for sprite, 0x5128-0x512B for BG)
+    u16 m_lastCHRReg;       // Last written CHR register (0x5120-0x5127 for sprite, 0x5128-0x512B for BG)
     
     // Nametable mapping
     u8 m_nametableMapping;
@@ -125,8 +125,8 @@ private:
     u8 m_fillModeAttr;
     
     // Extended RAM (1KB)
-    std::array<u8, 1024> m_exRam;
-    u8 m_exRamMode;
+    std::array<u8, 1024> m_exRAM;
+    u8 m_exRAMMode;
     
     // IRQ
     u8 m_irqScanline;
@@ -140,10 +140,10 @@ private:
     u8 m_multiplier;
     
     // Additional RAM (up to 64KB)
-    std::array<u8, 0x10000> m_prgRamExt;
+    std::array<u8, 0x10000> m_prgRAMExt;
 
     // PPU Fetch State
-    u8 m_capturedExRam;
+    u8 m_capturedExRAM;
     
     // Split screen registers ($5200-$5202)
     u8 m_splitMode;

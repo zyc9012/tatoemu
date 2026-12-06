@@ -79,7 +79,7 @@ void Mapper019::cpuWrite(u16 address, u8 value) {
         case 0x8000: case 0x8800: case 0x9000: case 0x9800:
         case 0xA000: case 0xA800: case 0xB000: case 0xB800: {
             u8 bankIndex = static_cast<u8>((address - 0x8000) >> 11);
-            updateChrMapping(bankIndex, value);
+            updateCHRMapping(bankIndex, value);
             break;
         }
         
@@ -170,7 +170,7 @@ void Mapper019::loadState(Buffer* buf) {
     visitState(StateReader{buf});
 }
 
-void Mapper019::updateChrMapping(u8 bankIndex, u8 value) {
+void Mapper019::updateCHRMapping(u8 bankIndex, u8 value) {
     if (bankIndex >= 8) return;
     m_chrBank[bankIndex] = value;
     m_chrUseCiram[bankIndex] = (value >= 0xE0);

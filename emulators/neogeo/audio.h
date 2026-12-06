@@ -29,7 +29,7 @@ public:
     void renderUpTo();
     void endFrame(double gameSpeed);
     
-    void setSoundCPU(SoundCPU* soundCpu);
+    void setSoundCPU(SoundCPU* soundCPU);
     void setCPU(CPU* cpu) { m_cpu = cpu; }
     void setMemory(Memory* memory) { m_memory = memory; }
     void setAudioDevice(::AudioDevice* audioDevice) { m_audioDevice = audioDevice; }
@@ -69,7 +69,7 @@ private:
 
     Ym2610 m_ym2610;
 
-    SoundCPU* m_soundCpu;
+    SoundCPU* m_soundCPU;
     CPU* m_cpu;
     Memory* m_memory;
     Cartridge* m_cartridge;

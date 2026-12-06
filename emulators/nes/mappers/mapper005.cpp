@@ -78,7 +78,7 @@ void MMC5Audio::reset() {
     m_square1.reset();
     m_square2.reset();
     m_pcmReadMode = false;
-    m_pcmIrqEnabled = false;
+    m_pcmIRQEnabled = false;
     m_pcmOutput = 0;
     m_frameCounter = FRAME_COUNTER_PERIOD;  // Initialize to period so first clock happens after one period
     m_oddCycle = false;
@@ -99,7 +99,7 @@ void MMC5Audio::writeRegister(u16 addr, u8 value) {
             // D0: PCM read mode
             // D7: PCM IRQ enable
             m_pcmReadMode = (value & 0x01) != 0;
-            m_pcmIrqEnabled = (value & 0x80) != 0;
+            m_pcmIRQEnabled = (value & 0x80) != 0;
             // TODO: Implement PCM IRQ
             break;
             
@@ -202,7 +202,7 @@ void MMC5Audio::visitState(Visit visit) {
     m_square1.visitState(visit);
     m_square2.visitState(visit);
     visit(m_pcmReadMode);
-    visit(m_pcmIrqEnabled);
+    visit(m_pcmIRQEnabled);
     visit(m_pcmOutput);
     visit(m_frameCounter);
     visit(m_oddCycle);
@@ -227,15 +227,15 @@ Mapper005::Mapper005(Cartridge* cartridge)
 void Mapper005::reset() {
     Mapper::reset();
     m_prgMode = 3;
-    m_prgRamProtect1 = false;
-    m_prgRamProtect2 = false;
+    m_prgRAMProtect1 = false;
+    m_prgRAMProtect2 = false;
     m_chrMode = 0;
     m_chrUpperBits = 0;
-    m_lastChrReg = 0;
+    m_lastCHRReg = 0;
     m_nametableMapping = 0;
     m_fillModeTile = 0;
     m_fillModeAttr = 0;
-    m_exRamMode = 0;
+    m_exRAMMode = 0;
     m_irqScanline = 0;
     m_irqStatus = 0;
     m_irqEnable = false;
@@ -244,7 +244,7 @@ void Mapper005::reset() {
     m_multiplicand = 0;
     m_multiplier = 0;
     
-    m_capturedExRam = 0;
+    m_capturedExRAM = 0;
     m_splitMode = 0;
     m_splitScroll = 0;
     m_splitBank = 0;
@@ -256,8 +256,8 @@ void Mapper005::reset() {
     std::memset(m_prgBankOffset, 0, sizeof(m_prgBankOffset));
     std::memset(m_chrBankOffset, 0, sizeof(m_chrBankOffset));
     std::memset(m_chrBgBankOffset, 0, sizeof(m_chrBgBankOffset));
-    m_exRam.fill(0);
-    m_prgRamExt.fill(0);
+    m_exRAM.fill(0);
+    m_prgRAMExt.fill(0);
     
     m_audio.reset();
     
@@ -437,10 +437,10 @@ void Mapper005::updateCHRBanks() {
     }
 }
 
-s8 Mapper005::getPRGRamBank(u16 address) {
+s8 Mapper005::getPRGRAMBank(u16 address) {
     // Determine which PRG bank register controls this address based on PRG mode
     u8 regIndex;
-    bool isRam;
+    bool isRAM;
     
     if (m_prgMode == 0) {
         // Mode 0: Register 4 ($5117) controls $8000-$FFFF (always ROM)
@@ -449,7 +449,7 @@ s8 Mapper005::getPRGRamBank(u16 address) {
         // Mode 1: Register 2 ($5115) controls $8000-$BFFF, Register 4 ($5117) controls $C000-$FFFF
         if (address < 0xC000) {
             regIndex = 2;
-            isRam = (m_prgBankRegs[2] & 0x80) == 0;
+            isRAM = (m_prgBankRegs[2] & 0x80) == 0;
         } else {
             return -1;  // Register 4 always uses ROM
         }
@@ -457,10 +457,10 @@ s8 Mapper005::getPRGRamBank(u16 address) {
         // Mode 2: Register 2 ($5115) controls $8000-$BFFF, Register 3 ($5116) controls $C000-$DFFF, Register 4 ($5117) controls $E000-$FFFF
         if (address < 0xC000) {
             regIndex = 2;
-            isRam = (m_prgBankRegs[2] & 0x80) == 0;
+            isRAM = (m_prgBankRegs[2] & 0x80) == 0;
         } else if (address < 0xE000) {
             regIndex = 3;
-            isRam = (m_prgBankRegs[3] & 0x80) == 0;
+            isRAM = (m_prgBankRegs[3] & 0x80) == 0;
         } else {
             return -1;  // Register 4 always uses ROM
         }
@@ -469,20 +469,20 @@ s8 Mapper005::getPRGRamBank(u16 address) {
         //         Register 3 ($5116) controls $C000-$DFFF, Register 4 ($5117) controls $E000-$FFFF
         if (address < 0xA000) {
             regIndex = 1;
-            isRam = (m_prgBankRegs[1] & 0x80) == 0;
+            isRAM = (m_prgBankRegs[1] & 0x80) == 0;
         } else if (address < 0xC000) {
             regIndex = 2;
-            isRam = (m_prgBankRegs[2] & 0x80) == 0;
+            isRAM = (m_prgBankRegs[2] & 0x80) == 0;
         } else if (address < 0xE000) {
             regIndex = 3;
-            isRam = (m_prgBankRegs[3] & 0x80) == 0;
+            isRAM = (m_prgBankRegs[3] & 0x80) == 0;
         } else {
             return -1;  // Register 4 always uses ROM
         }
     }
     
     // Return RAM bank if it's RAM, otherwise -1 for ROM
-    if (isRam) {
+    if (isRAM) {
         return m_prgBankRegs[regIndex] & 0x07;  // Lower 3 bits select bank (0-7)
     } else {
         return -1;  // ROM
@@ -490,7 +490,7 @@ s8 Mapper005::getPRGRamBank(u16 address) {
 }
 
 bool Mapper005::isInSplitRegion() const {
-    if ((m_splitMode & 0x80) && m_exRamMode < 2) {
+    if ((m_splitMode & 0x80) && m_exRAMMode < 2) {
         u16 cycle = m_cartridge->getPPU()->getCycle();
         
         // Calculate which screen column is being rendered (0-31)
@@ -540,15 +540,15 @@ u8 Mapper005::cpuRead(u16 address) {
         // PRG RAM
         u8 bank = m_prgBankRegs[0] & 0x07;  // Lower 3 bits select bank (0-7)
         u16 offset = address & 0x1FFF;  // Offset within 8KB bank
-        return m_prgRamExt[(bank * 0x2000) + offset];
+        return m_prgRAMExt[(bank * 0x2000) + offset];
     } else if (address >= 0x8000) {
         // PRG ROM/RAM - Determine if this address maps to RAM or ROM
-        s8 ramBank = getPRGRamBank(address);
+        s8 ramBank = getPRGRAMBank(address);
         
         if (ramBank >= 0) {
             // PRG RAM
             u16 offset = address & 0x1FFF;  // Offset within 8KB bank
-            return m_prgRamExt[(ramBank * 0x2000) + offset];
+            return m_prgRAMExt[(ramBank * 0x2000) + offset];
         } else {
             // PRG ROM
             u8 bank = (address - 0x8000) / 0x2000;
@@ -582,13 +582,13 @@ void Mapper005::cpuWrite(u16 address, u8 value) {
                 updateCHRBanks();
                 break;
             case 0x5102:  // PRG RAM protect 1
-                m_prgRamProtect1 = (value & 0x03) == 0x02;
+                m_prgRAMProtect1 = (value & 0x03) == 0x02;
                 break;
             case 0x5103:  // PRG RAM protect 2
-                m_prgRamProtect2 = (value & 0x03) == 0x01;
+                m_prgRAMProtect2 = (value & 0x03) == 0x01;
                 break;
             case 0x5104:  // Extended RAM mode
-                m_exRamMode = value & 0x03;
+                m_exRAMMode = value & 0x03;
                 break;
             case 0x5105:  // Nametable mapping
                 m_nametableMapping = value;
@@ -625,9 +625,9 @@ void Mapper005::cpuWrite(u16 address, u8 value) {
                 {
                     u16 newValue = value | (m_chrUpperBits << 8);
                     u8 regIndex = address - 0x5120;
-                    if (newValue != m_chrBankRegs[regIndex] || m_lastChrReg != address) {
+                    if (newValue != m_chrBankRegs[regIndex] || m_lastCHRReg != address) {
                         m_chrBankRegs[regIndex] = newValue;
-                        m_lastChrReg = address;
+                        m_lastCHRReg = address;
                         updateCHRBanks();
                     }
                 }
@@ -637,9 +637,9 @@ void Mapper005::cpuWrite(u16 address, u8 value) {
                 {
                     u16 newValue = value | (m_chrUpperBits << 8);
                     u8 regIndex = 8 + (address - 0x5128);
-                    if (newValue != m_chrBankRegs[regIndex] || m_lastChrReg != address) {
+                    if (newValue != m_chrBankRegs[regIndex] || m_lastCHRReg != address) {
                         m_chrBankRegs[regIndex] = newValue;
-                        m_lastChrReg = address;
+                        m_lastCHRReg = address;
                         updateCHRBanks();
                     }
                 }
@@ -681,34 +681,34 @@ void Mapper005::cpuWrite(u16 address, u8 value) {
         writeExRAM(address - 0x5C00, value);
     } else if (address >= 0x6000 && address < 0x8000) {
         // PRG RAM (if write-enabled)
-        if (m_prgRamProtect1 && m_prgRamProtect2) {
+        if (m_prgRAMProtect1 && m_prgRAMProtect2) {
             u8 bank = m_prgBankRegs[0] & 0x07;  // Lower 3 bits select bank (0-7)
             u16 offset = address & 0x1FFF;  // Offset within 8KB bank
-            m_prgRamExt[(bank * 0x2000) + offset] = value;
+            m_prgRAMExt[(bank * 0x2000) + offset] = value;
         }
     } else if (address >= 0x8000) {
         // PRG RAM/ROM writes - Check if this address maps to RAM
-        s8 ramBank = getPRGRamBank(address);
+        s8 ramBank = getPRGRAMBank(address);
         
         // Write to PRG RAM if mapped and write-enabled
-        if (ramBank >= 0 && m_prgRamProtect1 && m_prgRamProtect2) {
+        if (ramBank >= 0 && m_prgRAMProtect1 && m_prgRAMProtect2) {
             u16 offset = address & 0x1FFF;
-            m_prgRamExt[(ramBank * 0x2000) + offset] = value;
+            m_prgRAMExt[(ramBank * 0x2000) + offset] = value;
         }
         // ROM writes are ignored
     }
 }
 
 u8 Mapper005::readExRAM(u16 address) {
-    if (m_exRamMode >= 2) {
-        return m_exRam[address & 0x3FF];
+    if (m_exRAMMode >= 2) {
+        return m_exRAM[address & 0x3FF];
     }
     return 0;  // Mode 0-1 returns open bus
 }
 
 void Mapper005::writeExRAM(u16 address, u8 value) {
-    if (m_exRamMode != 3) {  // Mode 3 is read-only
-        m_exRam[address & 0x3FF] = value;
+    if (m_exRAMMode != 3) {  // Mode 3 is read-only
+        m_exRAM[address & 0x3FF] = value;
     }
 }
 
@@ -726,14 +726,14 @@ u32 Mapper005::mapCHR(u16 address) {
     }
     
     // Handle ExRAM Mode 1 banking (uses captured ExRAM byte for bank selection)
-    if (isBgFetch && m_exRamMode == 1) {
+    if (isBgFetch && m_exRAMMode == 1) {
         // MMC5 ExRAM Mode 1 (Extended Attributes):
         //   7..6 = palette select (AA)
         //   5..0 = 4KB CHR bank select (CCCCCC)
         // Pattern data for the current background tile comes from the 4KB bank
         // selected by bits 0-5 of the *captured* ExRAM byte.
         // Upper bits from $5130 are also used: bits 6-7 of bank come from $5130
-        u32 bankIndex = (m_capturedExRam & 0x3F) | (m_chrUpperBits << 6);
+        u32 bankIndex = (m_capturedExRAM & 0x3F) | (m_chrUpperBits << 6);
         
         return bankIndex * 0x1000 + (address & 0x0FFF);
     }
@@ -746,7 +746,7 @@ u32 Mapper005::mapCHR(u16 address) {
         } else if (ppu->isFetchingSpritePattern()) {
             bankOffset = m_chrBankOffset;
         } else {
-            bankOffset = (m_lastChrReg >= 0x5120 && m_lastChrReg <= 0x5127) ? m_chrBankOffset : m_chrBgBankOffset;
+            bankOffset = (m_lastCHRReg >= 0x5120 && m_lastCHRReg <= 0x5127) ? m_chrBankOffset : m_chrBgBankOffset;
         }
     } else {
         bankOffset = m_chrBankOffset;
@@ -788,17 +788,17 @@ bool Mapper005::readNametable(u16 address, u8& value) {
             // Attribute table fetch
             // Build address using screen column and adjusted vertical tile position
             // Attribute address: 0x23C0 + ((vt & 0x1C) << 1) + ((ht & 0x1C) >> 2)
-            u16 exRamAddr = 0x3C0 | ((lineTile & 0x1C) << 1) | ((screenColumn & 0x1C) >> 2);
-            value = m_exRam[exRamAddr & 0x3FF];
+            u16 exRAMAddr = 0x3C0 | ((lineTile & 0x1C) << 1) | ((screenColumn & 0x1C) >> 2);
+            value = m_exRAM[exRAMAddr & 0x3FF];
             return true;
         } else {
             // Nametable fetch
             // Build address using screen column and adjusted vertical tile position
             // Nametable address: (vt << 5) | ht  (ignoring nametable select)
-            u16 exRamAddr = ((lineTile & 31) << 5) | (screenColumn & 31);
-            value = m_exRam[exRamAddr & 0x3FF];
+            u16 exRAMAddr = ((lineTile & 31) << 5) | (screenColumn & 31);
+            value = m_exRAM[exRAMAddr & 0x3FF];
             // Capture for ExRAM mode 1 if needed
-            m_capturedExRam = value;
+            m_capturedExRAM = value;
             return true;
         }
     }
@@ -807,10 +807,10 @@ bool Mapper005::readNametable(u16 address, u8& value) {
     u8 mode = (m_nametableMapping >> (nt * 2)) & 0x03;
 
     if (isAttribute) {
-        if (m_exRamMode == 1) {
+        if (m_exRAMMode == 1) {
             // ExRAM Mode 1: Use ExRAM for attributes
             // MMC5 provides per-tile palette in bits 6-7 of captured ExRAM.
-            u8 pal = (m_capturedExRam >> 6) & 0x03;
+            u8 pal = (m_capturedExRAM >> 6) & 0x03;
             // Replicate 2 bits to full byte: 00 00 00 00 -> P P P P
             value = (pal << 6) | (pal << 4) | (pal << 2) | pal;
             return true;
@@ -828,7 +828,7 @@ bool Mapper005::readNametable(u16 address, u8& value) {
              value = m_cartridge->readCIRAM(0x400 | (address & 0x03FF));
              return true;
         } else if (mode == 2) { // ExRAM as NT
-             value = m_exRam[address & 0x03FF];
+             value = m_exRAM[address & 0x03FF];
              return true;
         }
         
@@ -837,7 +837,7 @@ bool Mapper005::readNametable(u16 address, u8& value) {
     else {
         // Nametable Fetch
         // Capture ExRAM for next steps
-        m_capturedExRam = m_exRam[address & 0x03FF];
+        m_capturedExRAM = m_exRAM[address & 0x03FF];
         
         switch (mode) {
             case 0: // CIRAM 0
@@ -847,7 +847,7 @@ bool Mapper005::readNametable(u16 address, u8& value) {
                 value = m_cartridge->readCIRAM(0x400 | (address & 0x03FF));
                 return true;
             case 2: // ExRAM as NT
-                value = m_exRam[address & 0x03FF];
+                value = m_exRAM[address & 0x03FF];
                 return true;
             case 3: // Fill Mode
                 value = m_fillModeTile;
@@ -875,7 +875,7 @@ bool Mapper005::writeNametable(u16 address, u8 value) {
             m_cartridge->writeCIRAM(0x400 | (address & 0x03FF), value);
             return true;
         case 2: // ExRAM (1KB)
-            m_exRam[address & 0x03FF] = value;
+            m_exRAM[address & 0x03FF] = value;
             return true;
         case 3: // Fill mode - no backing storage (writes effectively ignored)
         default:
@@ -937,17 +937,17 @@ void Mapper005::visitState(Visit visit) {
     Mapper::visitState(visit);
     visit(m_prgMode);
     visit(m_prgBankRegs);
-    visit(m_prgRamProtect1);
-    visit(m_prgRamProtect2);
+    visit(m_prgRAMProtect1);
+    visit(m_prgRAMProtect2);
     visit(m_chrMode);
     visit(m_chrUpperBits);
     visit(m_chrBankRegs);
-    visit(m_lastChrReg);
+    visit(m_lastCHRReg);
     visit(m_nametableMapping);
     visit(m_fillModeTile);
     visit(m_fillModeAttr);
-    visit(m_exRam);
-    visit(m_exRamMode);
+    visit(m_exRAM);
+    visit(m_exRAMMode);
     visit(m_irqScanline);
     visit(m_irqStatus);
     visit(m_irqEnable);
@@ -955,8 +955,8 @@ void Mapper005::visitState(Visit visit) {
     visit(m_scanlineCounter);
     visit(m_multiplicand);
     visit(m_multiplier);
-    visit(m_prgRamExt);
-    visit(m_capturedExRam);
+    visit(m_prgRAMExt);
+    visit(m_capturedExRAM);
     visit(m_splitMode);
     visit(m_splitScroll);
     visit(m_splitBank);

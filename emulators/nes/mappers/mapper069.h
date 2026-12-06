@@ -24,12 +24,12 @@ private:
     template <typename Visit> void visitState(Visit visit);
 
     void updateBanks();
-    void updateWorkRam();
+    void updateWorkRAM();
     
     u8 m_command;           // Command register ($8000)
     u8 m_chrBanks[8];       // CHR bank registers (commands 0-7)
     u8 m_prgBanks[3];       // PRG bank registers (commands 9-A-B)
-    u8 m_workRamValue;      // Work RAM register (command 8)
+    u8 m_workRAMValue;      // Work RAM register (command 8)
     bool m_irqEnabled;
     bool m_irqCounterEnabled;
     u16 m_irqCounter;
@@ -38,7 +38,7 @@ private:
     u32 m_chrBankOffset[8];
     
     // Work RAM (8KB, can be mapped to $6000-$7FFF)
-    std::vector<u8> m_workRam;
+    std::vector<u8> m_workRAM;
 };
 
 } // namespace nes

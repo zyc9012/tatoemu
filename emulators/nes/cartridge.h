@@ -83,15 +83,15 @@ public:
     bool isNES20() const { return m_isNES20; }
     
     // Raw ROM access (for mappers)
-    std::vector<u8>& getPRG() { return m_prgRom; }
-    std::vector<u8>& getCHR() { return m_chrRom; }
-    std::vector<u8>& getPRGRAM() { return m_prgRam; }
-    const std::vector<u8>& getPRG() const { return m_prgRom; }
-    const std::vector<u8>& getCHR() const { return m_chrRom; }
-    const std::vector<u8>& getPRGRAM() const { return m_prgRam; }
+    std::vector<u8>& getPRG() { return m_prgROM; }
+    std::vector<u8>& getCHR() { return m_chrROM; }
+    std::vector<u8>& getPRGRAM() { return m_prgRAM; }
+    const std::vector<u8>& getPRG() const { return m_prgROM; }
+    const std::vector<u8>& getCHR() const { return m_chrROM; }
+    const std::vector<u8>& getPRGRAM() const { return m_prgRAM; }
     
     // CPU cycle access (for mapper timing)
-    u32 getCpuCycles() const;
+    u32 getCPUCycles() const;
     
     // PPU access (for mappers that need scanline/cycle info)
     PPU* getPPU() const { return m_ppu; }
@@ -119,9 +119,9 @@ private:
     
     std::unique_ptr<Mapper> m_mapper;
     
-    std::vector<u8> m_prgRom;    // PRG ROM
-    std::vector<u8> m_chrRom;    // CHR ROM (or RAM)
-    std::vector<u8> m_prgRam;    // PRG RAM (battery-backed SRAM)
+    std::vector<u8> m_prgROM;    // PRG ROM
+    std::vector<u8> m_chrROM;    // CHR ROM (or RAM)
+    std::vector<u8> m_prgRAM;    // PRG RAM (battery-backed SRAM)
     std::vector<u8> m_trainer;   // Trainer data (512 bytes, mapped at $7000-$71FF)
     
     std::string m_title;

@@ -14,7 +14,7 @@ void Mapper004::reset() {
     m_irqCounter = 0;
     m_irqEnable = false;
     m_irqReload = false;
-    m_prgRamEnable = true;
+    m_prgRAMEnable = true;
     m_bankData[0] = 0;
     m_bankData[1] = 2;
     m_bankData[2] = 4;
@@ -76,7 +76,7 @@ void Mapper004::updateBanks() {
 
 u8 Mapper004::cpuRead(u16 address) {
     if (address >= 0x6000 && address < 0x8000) {
-        if (m_prgRamEnable) {
+        if (m_prgRAMEnable) {
             return m_cartridge->getPRGRAM()[address & 0x1FFF];
         }
         return 0;
@@ -90,7 +90,7 @@ u8 Mapper004::cpuRead(u16 address) {
 
 void Mapper004::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        if (m_prgRamEnable) {
+        if (m_prgRAMEnable) {
             m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
         }
     } else if (address >= 0x8000) {
@@ -118,7 +118,7 @@ void Mapper004::cpuWrite(u16 address, u8 value) {
                 
             case 0xA001:
                 // PRG RAM protect
-                m_prgRamEnable = (value & 0x80) != 0;
+                m_prgRAMEnable = (value & 0x80) != 0;
                 break;
                 
             case 0xC000:

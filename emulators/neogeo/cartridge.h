@@ -31,7 +31,7 @@ public:
     void reset();
     
     const std::string& getTitle() const { return m_title; }
-    const fs::path& getRomFilename() const { return m_romFilename; }
+    const fs::path& getROMFilename() const { return m_romFilename; }
 
     // Game info access
     const GameInfo* getGameInfo() const { return m_gameInfo; }
@@ -39,16 +39,16 @@ public:
     // ROM access (for 68000 CPU - program ROMs)
     u8 readROM8(u32 address);
     u16 readROM16(u32 address);
-    u32 getProgramROMSize() const { return static_cast<u32>(m_programRom.size()); }
+    u32 getProgramROMSize() const { return static_cast<u32>(m_programROM.size()); }
     
     // Graphics ROM access (for Video - sprite ROMs)
     u8 readSpriteROM8(u32 address) const;
-    const u8* getSpriteROMData() const { return m_spriteRom.data(); }
-    u32 getSpriteROMSize() const { return static_cast<u32>(m_spriteRom.size()); }
+    const u8* getSpriteROMData() const { return m_spriteROM.data(); }
+    u32 getSpriteROMSize() const { return static_cast<u32>(m_spriteROM.size()); }
     
     // Text ROM access (for Video)
     u8 readTextROM8(u32 address) const;
-    u32 getTextROMSize() const { return static_cast<u32>(m_textRom.size()); }
+    u32 getTextROMSize() const { return static_cast<u32>(m_textROM.size()); }
     
     // BIOS ROM access
     u8 readBIOS68K8(u32 address) const;
@@ -59,19 +59,19 @@ public:
     // Vector table access
     u8 readVectorTable8(u32 address) const;  // 0x000000-0x0003FF
     void writeVectorTable8(u32 address, u8 value);
-    u8 readBiosVectorTable8(u32 address) const;  // 0xC00000-0xC003FF
-    void setBiosVectorTableActive(bool active);  // Switch between BIOS/cartridge vector table
+    u8 readBIOSVectorTable8(u32 address) const;  // 0xC00000-0xC003FF
+    void setBIOSVectorTableActive(bool active);  // Switch between BIOS/cartridge vector table
     
     // Program ROM access
     u8 readProgramROM8(u32 offset) const;  // Raw ROM access by offset
     
     // Sound ROM access (for Z80 - M ROM)
     u8 readSoundROM8(u32 address) const;
-    u32 getSoundROMSize() const { return static_cast<u32>(m_soundRom.size()); }
+    u32 getSoundROMSize() const { return static_cast<u32>(m_soundROM.size()); }
     
     // ADPCM ROM access (for YM2610 - V ROMs)
-    const u8* getADPCMROM() const { return m_adpcmRom.empty() ? nullptr : m_adpcmRom.data(); }
-    u32 getADPCMROMSize() const { return static_cast<u32>(m_adpcmRom.size()); }
+    const u8* getADPCMROM() const { return m_adpcmROM.empty() ? nullptr : m_adpcmROM.data(); }
+    u32 getADPCMROMSize() const { return static_cast<u32>(m_adpcmROM.size()); }
     
     // Component connections
     void setCPU(CPU* cpu) { m_cpu = cpu; }
@@ -96,37 +96,37 @@ private:
     const GameInfo* m_gameInfo;  // Game database entry
     
     // ROM banks organized by type
-    std::vector<u8> m_programRom;      // 68000 program ROMs (P ROMs)
-    std::vector<u8> m_spriteRom;        // Sprite/graphics ROMs (C ROMs)
-    std::vector<u8> m_textRom;         // Text layer ROM (S ROM)
-    std::vector<u8> m_soundRom;        // Z80 sound program ROM (M ROM)
-    std::vector<u8> m_adpcmRom;        // ADPCM sample ROMs (V ROMs)
+    std::vector<u8> m_programROM;      // 68000 program ROMs (P ROMs)
+    std::vector<u8> m_spriteROM;        // Sprite/graphics ROMs (C ROMs)
+    std::vector<u8> m_textROM;         // Text layer ROM (S ROM)
+    std::vector<u8> m_soundROM;        // Z80 sound program ROM (M ROM)
+    std::vector<u8> m_adpcmROM;        // ADPCM sample ROMs (V ROMs)
     
     // BIOS ROMs
-    std::vector<u8> m_bios68kRom;      // 68000 BIOS ROM (0x80000 bytes)
-    std::vector<u8> m_biosZ80Rom;      // Z80 BIOS ROM (0x20000 bytes)
-    std::vector<u8> m_biosTextRom;     // Text BIOS ROM (0x20000 bytes)
-    std::vector<u8> m_zoomRom;         // Zoom table ROM (0x20000 bytes)
+    std::vector<u8> m_bios68kROM;      // 68000 BIOS ROM (0x80000 bytes)
+    std::vector<u8> m_biosZ80ROM;      // Z80 BIOS ROM (0x20000 bytes)
+    std::vector<u8> m_biosTextROM;     // Text BIOS ROM (0x20000 bytes)
+    std::vector<u8> m_zoomROM;         // Zoom table ROM (0x20000 bytes)
     
     // Vector tables (0x400 bytes each)
-    std::vector<u8> m_hybridBiosVectors;   // BIOS[0x00-0x7F] + Cart[0x80-0x3FF] - used at 0x000000 when BIOS vectors active
+    std::vector<u8> m_hybridBIOSVectors;   // BIOS[0x00-0x7F] + Cart[0x80-0x3FF] - used at 0x000000 when BIOS vectors active
     std::vector<u8> m_hybridCartVectors;   // Cart[0x00-0x7F] + BIOS[0x80-0x3FF] - used at 0xC00000 when BIOS vectors active
     bool m_biosVectorTableActive;          // true = BIOS vectors at 0x000000, false = cartridge vectors
     
-    u32 m_programRomSize;
-    u32 m_spriteRomSize;
-    u32 m_textRomSize;
-    u32 m_soundRomSize;
+    u32 m_programROMSize;
+    u32 m_spriteROMSize;
+    u32 m_textROMSize;
+    u32 m_soundROMSize;
 
     // Game ID
     u16 m_gameId;
     
     // Helper to load ROMs from database
     bool loadROMsFromDatabase(const std::map<std::string, std::vector<u8>>& romFiles);
-    bool loadBIOSROMs(const std::map<std::string, std::vector<u8>>& romFiles, const fs::path& gameRomPath, u32 bios68kIndex);
+    bool loadBIOSROMs(const std::map<std::string, std::vector<u8>>& romFiles, const fs::path& gameROMPath, u32 bios68kIndex);
     
     // ROM decoding functions
-    void calcGraphicsROMSizeFix(const GameInfo* gameInfo, u32& spriteRomsCount, u32& spriteRomSizeFix);
+    void calcGraphicsROMSizeFix(const GameInfo* gameInfo, u32& spriteROMsCount, u32& spriteROMSizeFix);
     void decodeTextROM();
     void decodeSpriteROM();
     void byteswap(std::vector<u8>& rom);
@@ -134,7 +134,7 @@ private:
     void decodeBIOSTextROM();
     void processSWAPCRom();  // SWAPC: swap sprite ROM regions
     void buildVectorTables();  // Build vector table copies
-    void extractTextFromSprites(u32 textRomSize);  // Extract text data from sprite ROMs
+    void extractTextFromSprites(u32 textROMSize);  // Extract text data from sprite ROMs
 
     // Text tile decoding helper (decodes one 32-byte tile)
     static void decodeTextTile(const u8* src, u8* dst);

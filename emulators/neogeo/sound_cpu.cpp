@@ -68,12 +68,12 @@ u32 SoundCPU::step(u32 cycles) {
 }
 
 void SoundCPU::irq(bool state) {
-    m_z80.setIrqLine(0, state ? Z80::AssertLine : Z80::ClearLine);
+    m_z80.setIRQLine(0, state ? Z80::AssertLine : Z80::ClearLine);
 }
 
 void SoundCPU::nmi() {
-    m_z80.setIrqLine(Z80::InputLineNmi, Z80::AssertLine);
-    m_z80.setIrqLine(Z80::InputLineNmi, Z80::ClearLine);
+    m_z80.setIRQLine(Z80::InputLineNmi, Z80::AssertLine);
+    m_z80.setIRQLine(Z80::InputLineNmi, Z80::ClearLine);
 }
 
 template <typename Visit>

@@ -20,9 +20,9 @@ Video::Video()
     , m_spriteFrameSpeed(0)
     , m_spriteFrameTimer(0)
     , m_spriteFrame(0)
-    , m_graphicsRamPointer(0)
-    , m_graphicsRamBank(0)
-    , m_graphicsRamModulo(0)
+    , m_graphicsRAMPointer(0)
+    , m_graphicsRAMBank(0)
+    , m_graphicsRAMModulo(0)
     , m_enableGraphics(true)
     , m_enableSprites(true)
     , m_enableText(true)
@@ -43,22 +43,22 @@ Video::Video()
 {
     // Initialize framebuffer with default size, will be resized when ROM is loaded
     m_frameBuffer.resize(320 * 224, 0);
-    m_graphicsRam.fill(0);
+    m_graphicsRAM.fill(0);
     m_palette.fill(0);
     m_bankLookupAddress.fill(0);
     m_bankLookupShift.fill(0);
 }
 
 void Video::reset() {
-    m_graphicsRam.fill(0);
+    m_graphicsRAM.fill(0);
     m_scanline = 0;
     m_cycles = 0;
     m_spriteFrameSpeed = 0;
     m_spriteFrameTimer = 0;
     m_spriteFrame = 0;
-    m_graphicsRamPointer = 0;
-    m_graphicsRamBank = 0;
-    m_graphicsRamModulo = 0;
+    m_graphicsRAMPointer = 0;
+    m_graphicsRAMBank = 0;
+    m_graphicsRAMModulo = 0;
     m_bankXPos = 0;
     m_bankYPos = 0;
     m_bankXZoom = 0;
@@ -74,9 +74,9 @@ void Video::reset() {
     m_palette.fill(0xFF000000);
 
     // Load zoom ROM (256 bytes * 256 zoom levels = 64KB)
-    m_zoomRom.resize(0x10000);
+    m_zoomROM.resize(0x10000);
     for (u32 i = 0; i < 0x10000; i++) {
-        m_zoomRom[i] = m_cartridge->readZoomROM8(i);
+        m_zoomROM[i] = m_cartridge->readZoomROM8(i);
     }
     
     // Initialize sprite ROM attributes
@@ -90,13 +90,13 @@ void Video::reset() {
 }
 
 void Video::initSpriteROM() {
-    u32 spriteRomSize = m_cartridge->getSpriteROMSize();
-    if (spriteRomSize == 0) {
+    u32 spriteROMSize = m_cartridge->getSpriteROMSize();
+    if (spriteROMSize == 0) {
         return;
     }
     
     // Each tile is 128 bytes (16x16 pixels, 4bpp)
-    u32 numTiles = spriteRomSize / 128;
+    u32 numTiles = spriteROMSize / 128;
     
     // Calculate tile mask (power of 2 - 1)
     m_maxSpriteTile = numTiles;
@@ -128,22 +128,22 @@ void Video::initSpriteROM() {
 }
 
 void Video::initTextROM() {
-    u32 textRomSize = m_cartridge->getTextROMSize();
+    u32 textROMSize = m_cartridge->getTextROMSize();
     
     // Decode text ROM tiles
     // Each tile in ROM is 32 bytes, we decode to 32 bytes (8x8 pixels, 4bpp, 2 pixels per byte)
-    if (textRomSize > 0) {
-        u32 numTiles = std::max(0x1000u, textRomSize / 32);  // At least 4096 tiles
+    if (textROMSize > 0) {
+        u32 numTiles = std::max(0x1000u, textROMSize / 32);  // At least 4096 tiles
         m_decodedText.resize(numTiles * 32, 0);
         m_textTileAttrib.resize(numTiles, 1);
         
         // Copy already-decoded text ROM from cartridge
-        for (u32 i = 0; i < textRomSize; i++) {
+        for (u32 i = 0; i < textROMSize; i++) {
             m_decodedText[i] = m_cartridge->readTextROM8(i);
         }
         
         // Build transparency attributes
-        for (u32 i = 0; i < textRomSize / 32; i++) {
+        for (u32 i = 0; i < textROMSize / 32; i++) {
             bool transparent = true;
             for (u32 j = 0; j < 32; j++) {
                 if (m_decodedText[i * 32 + j] != 0) {
@@ -157,32 +157,32 @@ void Video::initTextROM() {
     
     // Decode BIOS text ROM
     u32 biosTextSize = 0x20000;  // 128KB BIOS text ROM
-    m_decodedTextBios.resize(biosTextSize, 0);
-    m_textTileAttribBios.resize(biosTextSize / 32, 1);
+    m_decodedTextBIOS.resize(biosTextSize, 0);
+    m_textTileAttribBIOS.resize(biosTextSize / 32, 1);
     
     for (u32 i = 0; i < biosTextSize; i++) {
-        m_decodedTextBios[i] = m_cartridge->readBIOSText8(i);
+        m_decodedTextBIOS[i] = m_cartridge->readBIOSText8(i);
     }
     
     // Build BIOS text transparency attributes
     for (u32 i = 0; i < biosTextSize / 32; i++) {
         bool transparent = true;
         for (u32 j = 0; j < 32; j++) {
-            if (m_decodedTextBios[i * 32 + j] != 0) {
+            if (m_decodedTextBIOS[i * 32 + j] != 0) {
                 transparent = false;
                 break;
             }
         }
-        m_textTileAttribBios[i] = transparent ? 1 : 0;
+        m_textTileAttribBIOS[i] = transparent ? 1 : 0;
     }
 }
 
 void Video::initTextBankSwitching() {
-    u32 textRomSize = m_cartridge->getTextROMSize();
+    u32 textROMSize = m_cartridge->getTextROMSize();
     const GameInfo* gameInfo = m_cartridge->getGameInfo();
     
     // Check if text ROM bank switching is needed (text ROM > 256KB)
-    if (textRomSize <= 0x40000) {
+    if (textROMSize <= 0x40000) {
         m_textBankMode = TextBankMode::NONE;
         return;
     }
@@ -419,7 +419,7 @@ void Video::calcSpriteBankLimit() {
     s32 bankYPos = 0;
     s32 bankSize = 0;
 
-    const u8* scb2 = &m_graphicsRam[0x10400];
+    const u8* scb2 = &m_graphicsRAM[0x10400];
 
     for (u32 yLine = 0; yLine < 240; yLine++) {
         u32 yCount = 0;
@@ -468,7 +468,7 @@ void Video::renderSpriteBank(u32 bankIndex) {
     u32 tileDataBase = bankIndex * 0x80;
     
     // Get zoom table for Y zoom
-    const u8* zoomTable = &m_zoomRom[m_bankYZoom * 256];
+    const u8* zoomTable = &m_zoomROM[m_bankYZoom * 256];
     
     // Calculate number of lines to render
     u32 linesTotal = (m_bankSize >= 0x20) ? 0x01FF : ((m_bankSize << 4) - 1);
@@ -699,23 +699,23 @@ void Video::renderText() {
     // - Bits 15-12: Palette (16 palettes of 16 colors)
     // - Bits 11-0: Tile number (4096 tiles)
     
-    const u8* textRom;
+    const u8* textROM;
     const u8* tileAttrib;
-    bool useBios = m_memory->isBIOSTextROMEnabled();
+    bool useBIOS = m_memory->isBIOSTextROMEnabled();
     
     // Check if BIOS text ROM is enabled
-    if (useBios) {
-        textRom = m_decodedTextBios.data();
-        tileAttrib = m_textTileAttribBios.data();
+    if (useBIOS) {
+        textROM = m_decodedTextBIOS.data();
+        tileAttrib = m_textTileAttribBIOS.data();
         
-        if (!textRom || m_decodedTextBios.empty()) {
+        if (!textROM || m_decodedTextBIOS.empty()) {
             return;
         }
     } else {
-        textRom = m_decodedText.data();
+        textROM = m_decodedText.data();
         tileAttrib = m_textTileAttrib.data();
         
-        if (!textRom || m_decodedText.empty()) {
+        if (!textROM || m_decodedText.empty()) {
             return;
         }
     }
@@ -730,7 +730,7 @@ void Video::renderText() {
     u32 maxX = (m_screenWidth == 304) ? 39 : 40;
 
     // Get bank switching mode (cached during initialization)
-    TextBankMode bankMode = useBios ? TextBankMode::NONE : m_textBankMode;
+    TextBankMode bankMode = useBIOS ? TextBankMode::NONE : m_textBankMode;
     
     // Standard bank switching mode
     // This mode uses 0xEA00/0xEB00 to set bank per row rather than per tile
@@ -790,20 +790,20 @@ void Video::renderText() {
             }
             
             // Render tile - rows 2-29 map to screen Y 0-223
-            renderTextTile(x * 8, (y - 2) * 8, tileNum, paletteIdx * 16, textRom, tileAttrib);
+            renderTextTile(x * 8, (y - 2) * 8, tileNum, paletteIdx * 16, textROM, tileAttrib);
         }
     }
 }
 
 void Video::renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, 
-                        const u8* textRom, const u8* /* attrib */) {
-    if (!textRom) {
+                        const u8* textROM, const u8* /* attrib */) {
+    if (!textROM) {
         return;
     }
     
     // Each text tile is 8x8 pixels, 4bpp (32 bytes)
     // Stored as 2 pixels per byte in decoded format
-    const u8* tileData = textRom + tileNum * 32;
+    const u8* tileData = textROM + tileNum * 32;
     u32* palette = &m_palette[paletteOffset];
     
     // Render each pixel of the tile
@@ -885,46 +885,46 @@ void Video::updateSpriteFrame() {
 // The video controller pointer can access both 64KB banks
 // Note: Reads do NOT auto-increment, only writes do
 u16 Video::readVRAM() {
-    u32 fullAddress = m_graphicsRamBank + m_graphicsRamPointer;
+    u32 fullAddress = m_graphicsRAMBank + m_graphicsRAMPointer;
     return readGraphicsRAM16(fullAddress);
 }
 
 void Video::writeVRAM(u16 value) {
-    u32 fullAddress = m_graphicsRamBank + m_graphicsRamPointer;
+    u32 fullAddress = m_graphicsRAMBank + m_graphicsRAMPointer;
 
     writeGraphicsRAM16(fullAddress, value);
-    m_graphicsRamPointer = m_graphicsRamPointer + m_graphicsRamModulo;
+    m_graphicsRAMPointer = m_graphicsRAMPointer + m_graphicsRAMModulo;
 }
 
 // Graphics RAM access
 u8 Video::readGraphicsRAM8(u32 address) {
     address &= 0x1FFFF;  // Wrap to 128KB (0x00000-0x1FFFF)
-    return m_graphicsRam[address];
+    return m_graphicsRAM[address];
 }
 
 u16 Video::readGraphicsRAM16(u32 address) {
     address &= 0x1FFFE;  // Align to 16-bit and wrap to 128KB
     
     // Big endian
-    return (m_graphicsRam[address] << 8) | m_graphicsRam[address + 1];
+    return (m_graphicsRAM[address] << 8) | m_graphicsRAM[address + 1];
 }
 
 void Video::writeGraphicsRAM8(u32 address, u8 value) {
     address &= 0x1FFFF;  // Wrap to 128KB
-    m_graphicsRam[address] = value;
+    m_graphicsRAM[address] = value;
 }
 
 void Video::writeGraphicsRAM16(u32 address, u16 value) {
     address &= 0x1FFFE;  // Align to 16-bit and wrap to 128KB
 
     // Big endian
-    m_graphicsRam[address] = value >> 8;
-    m_graphicsRam[address + 1] = value & 0xFF;
+    m_graphicsRAM[address] = value >> 8;
+    m_graphicsRAM[address + 1] = value & 0xFF;
 }
 
 template <typename Visit>
 void Video::visitState(Visit visit) {
-    visit(m_graphicsRam);
+    visit(m_graphicsRAM);
 
     // Screen dimensions, which differ between games
     visit(m_screenWidth);
@@ -936,9 +936,9 @@ void Video::visitState(Visit visit) {
     visit(m_spriteFrameSpeed);
     visit(m_spriteFrameTimer);
     visit(m_spriteFrame);
-    visit(m_graphicsRamPointer);
-    visit(m_graphicsRamBank);
-    visit(m_graphicsRamModulo);
+    visit(m_graphicsRAMPointer);
+    visit(m_graphicsRAMBank);
+    visit(m_graphicsRAMModulo);
 }
 
 void Video::saveState(Buffer* buf) {

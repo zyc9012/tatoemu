@@ -68,7 +68,7 @@ private:
     } m_cheatMem;
 
     std::unique_ptr<CPU> m_cpu;
-    std::unique_ptr<SoundCPU> m_soundCpu;
+    std::unique_ptr<SoundCPU> m_soundCPU;
     std::unique_ptr<Memory> m_memory;
     std::unique_ptr<VDP> m_vdp;
     std::unique_ptr<Audio> m_audio;
@@ -78,7 +78,7 @@ private:
     double m_gameSpeed = 1.0;
 
     // Z80 interrupt pulse bookkeeping.
-    bool m_z80IrqAsserted = false;
+    bool m_z80IRQAsserted = false;
 };
 
 } // namespace md

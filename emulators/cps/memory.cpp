@@ -55,7 +55,7 @@ namespace cps {
 
 Memory::Memory()
     : m_cpu(nullptr)
-    , m_soundCpu(nullptr)
+    , m_soundCPU(nullptr)
     , m_video(nullptr)
     , m_audio(nullptr)
     , m_cartridge(nullptr)
@@ -77,8 +77,8 @@ u8 Memory::getCPSVersion() const {
 
 void Memory::reset() {
     // Clear RAM
-    m_workRam.fill(0);
-    m_soundRam.fill(0);
+    m_workRAM.fill(0);
+    m_soundRAM.fill(0);
     
     // Reset Z80 bank
     m_z80Bank = 0;
@@ -113,8 +113,8 @@ void Memory::reset() {
 
     // CPS2-specific reset
     m_objectBank = 0;
-    m_extraRam.fill(0);
-    m_objRam.fill(0);
+    m_extraRAM.fill(0);
+    m_objRAM.fill(0);
     m_frgRegs.fill(0);
     m_n664001 = 0;
     m_qscCmd[0] = 0;
@@ -144,7 +144,7 @@ u8 Memory::read8(u32 address) {
     
     // CPS2-specific: Extra RAM (0x660000-0x663FFF)
     if (cpsVer == 2 && address >= 0x660000 && address <= 0x663FFF) {
-        return m_extraRam[address - 0x660000];
+        return m_extraRAM[address - 0x660000];
     }
     
     // CPS2-specific: 0x664001 register
@@ -162,7 +162,7 @@ u8 Memory::read8(u32 address) {
         
         // Mask address to 0x1FFF and divide by 2 to get index
         u32 index = (address & 0x1FFF) >> 1;
-        return m_soundRam[index];
+        return m_soundRAM[index];
     }
     
     // CPS2-specific: Object RAM (0x708000-0x70FFFF with bank switching)
@@ -170,8 +170,8 @@ u8 Memory::read8(u32 address) {
         // Bank switching: addresses 0x708000-0x70FFFF map to 32KB banks
         u32 bankOffset = m_objectBank ? 0x8000 : 0x0000;
         u32 localAddr = (address - 0x708000) + bankOffset;
-        if (localAddr < m_objRam.size()) {
-            return m_objRam[localAddr];
+        if (localAddr < m_objRAM.size()) {
+            return m_objRAM[localAddr];
         }
         return 0;
     }
@@ -192,7 +192,7 @@ u8 Memory::read8(u32 address) {
         if (address >= 0xF18000 && address <= 0xF19FFF) {
             if (address & 1) {
                 u32 ramIndex = (address & 0x1FFF) >> 1;  // 0x000-0x0FFF
-                return m_soundRam[ramIndex];
+                return m_soundRAM[ramIndex];
             } else {
                 return 0xFF;
             }
@@ -201,7 +201,7 @@ u8 Memory::read8(u32 address) {
         } else if (address >= 0xF1E000 && address <= 0xF1FFFF) {
             if (address & 1) {
                 u32 ramIndex = (address & 0x1FFF) >> 1;  // 0x000-0x0FFF
-                return m_soundRam[0x1000 + ramIndex];
+                return m_soundRAM[0x1000 + ramIndex];
             } else {
                 return 0xFF;
             }
@@ -220,7 +220,7 @@ u8 Memory::read8(u32 address) {
 
     // Work RAM (0xFF0000-0xFFFFFF)
     if (address >= 0xFF0000 && address <= 0xFFFFFF) {
-        return m_workRam[address & 0xFFFF];
+        return m_workRAM[address & 0xFFFF];
     }
     
     // Unmapped region
@@ -300,7 +300,7 @@ void Memory::write8(u32 address, u8 value) {
     
     // CPS2-specific: Extra RAM (0x660000-0x663FFF)
     if (cpsVer == 2 && address >= 0x660000 && address <= 0x663FFF) {
-        m_extraRam[address - 0x660000] = value;
+        m_extraRAM[address - 0x660000] = value;
         return;
     }
     
@@ -320,7 +320,7 @@ void Memory::write8(u32 address, u8 value) {
         
         // Mask address to 0x1FFF and divide by 2 to get index
         u32 index = (address & 0x1FFF) >> 1;
-        m_soundRam[index] = value;
+        m_soundRAM[index] = value;
         return;
     }
     
@@ -329,8 +329,8 @@ void Memory::write8(u32 address, u8 value) {
         // Bank switching: addresses 0x708000-0x70FFFF map to 32KB banks
         u32 bankOffset = m_objectBank ? 0x8000 : 0x0000;
         u32 localAddr = (address - 0x708000) + bankOffset;
-        if (localAddr < m_objRam.size()) {
-            m_objRam[localAddr] = value;
+        if (localAddr < m_objRAM.size()) {
+            m_objRAM[localAddr] = value;
         }
         return;
     }
@@ -347,7 +347,7 @@ void Memory::write8(u32 address, u8 value) {
         if (address >= 0xF18000 && address <= 0xF19FFF) {
             if (address & 1) {
                 u32 ramIndex = (address & 0x1FFF) >> 1;  // 0x000-0x0FFF
-                m_soundRam[ramIndex] = value;
+                m_soundRAM[ramIndex] = value;
             }
             return;
         } else if (address == 0xF1C007) {
@@ -356,7 +356,7 @@ void Memory::write8(u32 address, u8 value) {
         } else if (address >= 0xF1E000 && address <= 0xF1FFFF) {
             if (address & 1) {
                 u32 ramIndex = (address & 0x1FFF) >> 1;  // 0x000-0x0FFF
-                m_soundRam[0x1000 + ramIndex] = value;
+                m_soundRAM[0x1000 + ramIndex] = value;
             }
             return;
         }
@@ -370,7 +370,7 @@ void Memory::write8(u32 address, u8 value) {
     
     // Work RAM (0xFF0000-0xFFFFFF)
     if (address >= 0xFF0000 && address <= 0xFFFFFF) {
-        m_workRam[address & 0xFFFF] = value;
+        m_workRAM[address & 0xFFFF] = value;
         return;
     }
 }
@@ -387,7 +387,7 @@ void Memory::write16(u32 address, u16 value) {
         }
         if (address == 0x804040) {
             if ((value & 0x0008) == 0) {
-                m_soundCpu->reset();
+                m_soundCPU->reset();
             }
         }
         
@@ -658,7 +658,7 @@ u8 Memory::readZ80(u32 address) {
         if (isQSound) {
             // CPS1 QSound: Z80 RAM (0xC000-0xCFFF) - 4KB
             if (address >= 0xC000 && address < 0xD000) {
-                return m_soundRam[address - 0xC000];
+                return m_soundRAM[address - 0xC000];
             }
 
             // CPS1 QSound: QSound registers (0xD000-0xEFFF)
@@ -681,8 +681,8 @@ u8 Memory::readZ80(u32 address) {
                 if (address == 0xF00A) {
                     return m_soundFade;
                 }
-                // Regular RAM access (offset 0x1000-0x1FFF in m_soundRam)
-                return m_soundRam[0x1000 + (address - 0xF000)];
+                // Regular RAM access (offset 0x1000-0x1FFF in m_soundRAM)
+                return m_soundRAM[0x1000 + (address - 0xF000)];
             }
         } else {
             // Regular CPS1: ROM fallback for fetches (0xC000-0xCFFF)
@@ -692,7 +692,7 @@ u8 Memory::readZ80(u32 address) {
 
             // Regular CPS1: Z80 RAM (0xD000-0xD7FF) - 2KB
             if (address >= 0xD000 && address < 0xD800) {
-                return m_soundRam[address - 0xD000];
+                return m_soundRAM[address - 0xD000];
             }
 
             // Regular CPS1: ROM fallback for fetches (0xD800-0xEFFF)
@@ -727,7 +727,7 @@ u8 Memory::readZ80(u32 address) {
     } else {
         // CPS2-specific: Z80 RAM (0xC000-0xCFFF)
         if (address >= 0xC000 && address < 0xD000) {
-            return m_soundRam[address - 0xC000];
+            return m_soundRAM[address - 0xC000];
         }
         
         // CPS2: QSound registers (0xD000-0xEFFF)
@@ -753,8 +753,8 @@ u8 Memory::readZ80(u32 address) {
                     return m_soundFade;
                 }
             } else {
-                // Regular RAM access (offset 0x1000-0x1FFF in m_soundRam)
-                return m_soundRam[0x1000 + (address - 0xF000)];
+                // Regular RAM access (offset 0x1000-0x1FFF in m_soundRAM)
+                return m_soundRAM[0x1000 + (address - 0xF000)];
             }
         }
     }
@@ -833,7 +833,7 @@ void Memory::writeZ80(u32 address, u8 value) {
         if (isQSound) {
             // CPS1 QSound: Z80 RAM (0xC000-0xCFFF) - 4KB
             if (address >= 0xC000 && address < 0xD000) {
-                m_soundRam[address - 0xC000] = value;
+                m_soundRAM[address - 0xC000] = value;
                 return;
             }
 
@@ -875,8 +875,8 @@ void Memory::writeZ80(u32 address, u8 value) {
                     m_soundFade = value;
                     return;
                 }
-                // Regular RAM access (offset 0x1000-0x1FFF in m_soundRam)
-                m_soundRam[0x1000 + (address - 0xF000)] = value;
+                // Regular RAM access (offset 0x1000-0x1FFF in m_soundRAM)
+                m_soundRAM[0x1000 + (address - 0xF000)] = value;
                 return;
             }
         } else {
@@ -887,7 +887,7 @@ void Memory::writeZ80(u32 address, u8 value) {
 
             // Regular CPS1: Z80 RAM (0xD000-0xD7FF) - 2KB
             if (address >= 0xD000 && address < 0xD800) {
-                m_soundRam[address - 0xD000] = value;
+                m_soundRAM[address - 0xD000] = value;
                 return;
             }
 
@@ -941,7 +941,7 @@ void Memory::writeZ80(u32 address, u8 value) {
     } else {
         // CPS2: Z80 RAM (0xC000-0xCFFF)
         if (address >= 0xC000 && address < 0xD000) {
-            m_soundRam[address - 0xC000] = value;
+            m_soundRAM[address - 0xC000] = value;
             return;
         }
         
@@ -976,8 +976,8 @@ void Memory::writeZ80(u32 address, u8 value) {
         
         // CPS2: Z80 RAM (0xF000-0xFFFF)
         if (address >= 0xF000 && address <= 0xFFFF) {
-            // Regular RAM access (offset 0x1000-0x1FFF in m_soundRam)
-            m_soundRam[0x1000 + (address - 0xF000)] = value;
+            // Regular RAM access (offset 0x1000-0x1FFF in m_soundRAM)
+            m_soundRAM[0x1000 + (address - 0xF000)] = value;
             return;
         }
     }
@@ -991,8 +991,8 @@ template <typename Visit>
 void Memory::visitState(Visit visit) {
     u8 cpsVer = getCPSVersion();
 
-    visit(m_workRam);
-    visit(m_soundRam);
+    visit(m_workRAM);
+    visit(m_soundRAM);
 
     if (cpsVer == 1) {
         visit(m_protCalc);
@@ -1001,8 +1001,8 @@ void Memory::visitState(Visit visit) {
     }
 
     if (cpsVer == 2) {
-        visit(m_extraRam);
-        visit(m_objRam);
+        visit(m_extraRAM);
+        visit(m_objRAM);
         visit(m_frgRegs);
         visit(m_n664001);
         visit(m_qscCmd);

@@ -8,7 +8,7 @@ Core::Core() = default;
 bool Core::initialize() {
     m_cartridge = std::make_unique<Cartridge>();
     m_cpu = std::make_unique<CPU>();
-    m_soundCpu = std::make_unique<SoundCPU>();
+    m_soundCPU = std::make_unique<SoundCPU>();
     m_memory = std::make_unique<Memory>();
     m_vdp = std::make_unique<VDP>();
     m_audio = std::make_unique<Audio>();
@@ -17,10 +17,10 @@ bool Core::initialize() {
     m_cheatMem.mem = m_memory.get();
 
     m_cpu->setMemory(m_memory.get());
-    m_soundCpu->setMemory(m_memory.get());
+    m_soundCPU->setMemory(m_memory.get());
 
     m_memory->setCPU(m_cpu.get());
-    m_memory->setSoundCPU(m_soundCpu.get());
+    m_memory->setSoundCPU(m_soundCPU.get());
     m_memory->setVDP(m_vdp.get());
     m_memory->setAudio(m_audio.get());
     m_memory->setCartridge(m_cartridge.get());
@@ -64,10 +64,10 @@ void Core::reset() {
     m_vdp->setPAL(m_cartridge->isPAL());
     m_audio->reset();
     m_controller->reset();
-    m_soundCpu->reset();
+    m_soundCPU->reset();
     m_cpu->reset();
 
-    m_z80IrqAsserted = false;
+    m_z80IRQAsserted = false;
 }
 
 void Core::runTo(u32 target68kCycles) {
@@ -81,8 +81,8 @@ void Core::runTo(u32 target68kCycles) {
     // Keep the Z80 at the same point on the master clock as the 68000.
     const u32 z80Target = static_cast<u32>(
         (static_cast<u64>(m_cpu->frameCycles()) * M68K_CLOCK_DIVIDER) / Z80_CLOCK_DIVIDER);
-    if (z80Target > m_soundCpu->frameCycles()) {
-        m_soundCpu->step(z80Target - m_soundCpu->frameCycles());
+    if (z80Target > m_soundCPU->frameCycles()) {
+        m_soundCPU->step(z80Target - m_soundCPU->frameCycles());
     }
 }
 
@@ -106,9 +106,9 @@ void Core::update() {
         m_vdp->setLineWindow(lineStart, lineCycles);
 
         // Clear the previous frame's vertical interrupt pulse to the Z80.
-        if (m_z80IrqAsserted) {
-            m_soundCpu->irq(false);
-            m_z80IrqAsserted = false;
+        if (m_z80IRQAsserted) {
+            m_soundCPU->irq(false);
+            m_z80IRQAsserted = false;
         }
 
         runTo(activeEnd);
@@ -116,8 +116,8 @@ void Core::update() {
         m_vdp->endActiveDisplay(line);
 
         if (m_vdp->consumeVIntEvent()) {
-            m_soundCpu->irq(true);
-            m_z80IrqAsserted = true;
+            m_soundCPU->irq(true);
+            m_z80IRQAsserted = true;
         }
 
         runTo(lineEnd);
@@ -129,22 +129,22 @@ void Core::update() {
 
     // Bring the Z80 exactly up to the frame boundary before rebasing both
     // cycle counters.
-    if (frameCyclesZ80 > m_soundCpu->frameCycles()) {
-        m_soundCpu->step(frameCyclesZ80 - m_soundCpu->frameCycles());
+    if (frameCyclesZ80 > m_soundCPU->frameCycles()) {
+        m_soundCPU->step(frameCyclesZ80 - m_soundCPU->frameCycles());
     }
 
     m_audio->endFrame(m_gameSpeed);
     m_vdp->endFrame();
 
     m_cpu->endFrame(frameCycles68k);
-    m_soundCpu->endFrame(frameCyclesZ80);
+    m_soundCPU->endFrame(frameCyclesZ80);
 }
 
 bool Core::saveState(const fs::path& filename) {
     Buffer buf = {};
 
     m_cpu->saveState(&buf);
-    m_soundCpu->saveState(&buf);
+    m_soundCPU->saveState(&buf);
     m_memory->saveState(&buf);
     m_vdp->saveState(&buf);
     m_audio->saveState(&buf);
@@ -161,7 +161,7 @@ bool Core::loadState(const fs::path& filename) {
     }
 
     m_cpu->loadState(&buf);
-    m_soundCpu->loadState(&buf);
+    m_soundCPU->loadState(&buf);
     m_memory->loadState(&buf);
     m_vdp->loadState(&buf);
     m_audio->loadState(&buf);

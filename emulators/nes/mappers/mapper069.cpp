@@ -7,21 +7,21 @@ namespace nes {
 
 Mapper069::Mapper069(Cartridge* cartridge)
     : Mapper(cartridge)
-    , m_workRam(0x8000, 0) {  // 32KB work RAM
+    , m_workRAM(0x8000, 0) {  // 32KB work RAM
 }
 
 void Mapper069::reset() {
     Mapper::reset();
     m_command = 0;
-    m_workRamValue = 0;
+    m_workRAMValue = 0;
     m_irqEnabled = false;
     m_irqCounterEnabled = false;
     m_irqCounter = 0;
     std::memset(m_chrBanks, 0, sizeof(m_chrBanks));
     std::memset(m_prgBanks, 0, sizeof(m_prgBanks));
-    std::fill(m_workRam.begin(), m_workRam.end(), 0);
+    std::fill(m_workRAM.begin(), m_workRAM.end(), 0);
     updateBanks();
-    updateWorkRam();
+    updateWorkRAM();
 }
 
 void Mapper069::updateBanks() {
@@ -56,30 +56,30 @@ void Mapper069::updateBanks() {
     }
 }
 
-void Mapper069::updateWorkRam() {
+void Mapper069::updateWorkRAM() {
     // Work RAM mapping: $6000-$7FFF
     // Bit 6: Enable work RAM (1 = work RAM, 0 = PRG ROM)
     // Bit 7: When work RAM enabled, access type (1 = ReadWrite, 0 = ReadOnly)
     // Bits 0-5: Page number (0x3F = 6 bits, wraps since we have 32KB = 4 pages of 8KB)
-    // Note: updateWorkRam() is called to update state, actual mapping handled in cpuRead/cpuWrite
-    (void)m_workRamValue;
+    // Note: updateWorkRAM() is called to update state, actual mapping handled in cpuRead/cpuWrite
+    (void)m_workRAMValue;
 }
 
 u8 Mapper069::cpuRead(u16 address) {
     if (address >= 0x6000 && address < 0x8000) {
         // Work RAM area
-        if (m_workRamValue & 0x40) {
+        if (m_workRAMValue & 0x40) {
             // Work RAM enabled
             // Use bits 0-5 for page selection (wraps to 4 pages of 8KB each)
-            u8 page = (m_workRamValue & 0x3F) % 4;  // 32KB total = 4 pages
+            u8 page = (m_workRAMValue & 0x3F) % 4;  // 32KB total = 4 pages
             u16 offset = address & 0x1FFF;
-            return m_workRam[page * 0x2000 + offset];
+            return m_workRAM[page * 0x2000 + offset];
         } else {
             // PRG ROM mapped here
             const auto& prg = m_cartridge->getPRG();
             u32 prgBanks = prg.size() / 0x2000;
             if (prgBanks > 0) {
-                u8 page = (m_workRamValue & 0x3F) % prgBanks;
+                u8 page = (m_workRAMValue & 0x3F) % prgBanks;
                 return prg[page * 0x2000 + (address & 0x1FFF)];
             }
             return 0;
@@ -95,12 +95,12 @@ u8 Mapper069::cpuRead(u16 address) {
 void Mapper069::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
         // Work RAM area
-        if ((m_workRamValue & 0x40) && (m_workRamValue & 0x80)) {
+        if ((m_workRAMValue & 0x40) && (m_workRAMValue & 0x80)) {
             // Work RAM enabled AND bit 7 set = ReadWrite access
             // Use bits 0-5 for page selection (wraps to 4 pages of 8KB each)
-            u8 page = (m_workRamValue & 0x3F) % 4;  // 32KB total = 4 pages
+            u8 page = (m_workRAMValue & 0x3F) % 4;  // 32KB total = 4 pages
             u16 offset = address & 0x1FFF;
-            m_workRam[page * 0x2000 + offset] = value;
+            m_workRAM[page * 0x2000 + offset] = value;
         }
         // If bit 7 is clear, it's read-only (NoAccess), so don't write
     } else if (address >= 0x8000 && address < 0xA000) {
@@ -117,8 +117,8 @@ void Mapper069::cpuWrite(u16 address, u8 value) {
                 
             case 8:
                 // Work RAM register
-                m_workRamValue = value;
-                updateWorkRam();
+                m_workRAMValue = value;
+                updateWorkRAM();
                 break;
                 
             case 9: case 0xA: case 0xB:
@@ -195,20 +195,20 @@ void Mapper069::visitState(Visit visit) {
     visit(m_command);
     visit(m_chrBanks);
     visit(m_prgBanks);
-    visit(m_workRamValue);
+    visit(m_workRAMValue);
     visit(m_irqEnabled);
     visit(m_irqCounterEnabled);
     visit(m_irqCounter);
     
     // Work RAM, sized by the state rather than by the cartridge
-    u32 workRamSize = static_cast<u32>(m_workRam.size());
-    visit(workRamSize);
+    u32 workRAMSize = static_cast<u32>(m_workRAM.size());
+    visit(workRAMSize);
     if constexpr (Visit::loading) {
-        if (workRamSize != m_workRam.size()) {
-            m_workRam.resize(workRamSize);
+        if (workRAMSize != m_workRAM.size()) {
+            m_workRAM.resize(workRAMSize);
         }
     }
-    visit.bytes(m_workRam.data(), workRamSize);
+    visit.bytes(m_workRAM.data(), workRAMSize);
 }
 
 void Mapper069::saveState(Buffer* buf) {
@@ -219,7 +219,7 @@ void Mapper069::loadState(Buffer* buf) {
     visitState(StateReader{buf});
     
     updateBanks();
-    updateWorkRam();
+    updateWorkRAM();
 }
 
 } // namespace nes

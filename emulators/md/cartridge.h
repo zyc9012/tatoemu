@@ -60,7 +60,7 @@ private:
     void parseHeader();
     static void deinterleaveSMD(std::vector<u8>& data);
     // Translate a 68000 address into a linear ROM offset through the bank map.
-    u32 mapRomOffset(u32 address) const;
+    u32 mapROMOffset(u32 address) const;
 
     std::vector<u8> m_rom;
     std::vector<u8> m_sram;
@@ -72,11 +72,11 @@ private:
     bool m_pal = false;
     u8   m_region = 1;
 
-    bool m_hasSram = false;
+    bool m_hasSRAM = false;
     bool m_sramEnabled = false;
     // True when the ROM image extends into the declared SRAM window; SRAM then
     // stays hidden until the game selects it through 0xA130F1.
-    bool m_sramOverlapsRom = false;
+    bool m_sramOverlapsROM = false;
     u32  m_sramStart = 0x200000;
     u32  m_sramEnd   = 0x20FFFF;
     bool m_sramDirty = false;

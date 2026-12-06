@@ -52,7 +52,7 @@ bool looksLikeTitle(const std::string& title) {
 Cartridge::Cartridge() = default;
 
 Cartridge::~Cartridge() {
-    if (m_loaded && m_hasSram) {
+    if (m_loaded && m_hasSRAM) {
         saveBattery();
     }
 }
@@ -167,7 +167,7 @@ bool Cartridge::load(const fs::path& filename) {
     m_savePath = filename;
     m_savePath.replace_extension(".sav");
 
-    if (m_hasSram) {
+    if (m_hasSRAM) {
         u32 sramSize = m_sramEnd - m_sramStart + 1;
         // Clamp to something sane; a few headers contain garbage ranges.
         if (sramSize == 0 || sramSize > 0x10000) sramSize = 0x10000;
@@ -182,7 +182,7 @@ bool Cartridge::load(const fs::path& filename) {
     log_info("  Region: %s (%s)",
              m_region == 0 ? "Japan" : (m_region == 1 ? "USA" : "Europe"),
              m_pal ? "PAL" : "NTSC");
-    log_info("  SRAM: %s", m_hasSram ? "yes" : "no");
+    log_info("  SRAM: %s", m_hasSRAM ? "yes" : "no");
 
     return true;
 }
@@ -229,30 +229,30 @@ void Cartridge::parseHeader() {
         if (end >= start && start >= 0x200000 && end < 0x400000) {
             m_sramStart = start;
             m_sramEnd = end;
-            m_hasSram = true;
+            m_hasSRAM = true;
         }
     }
 
     // Some games with battery saves omit the descriptor but still expect SRAM
     // in the standard window once the ROM is smaller than 2 MB.
-    if (!m_hasSram && m_rom.size() <= 0x200000) {
+    if (!m_hasSRAM && m_rom.size() <= 0x200000) {
         m_sramStart = 0x200000;
         m_sramEnd = 0x203FFF;
-        m_hasSram = false;  // only enabled via the 0xA130F1 control register
+        m_hasSRAM = false;  // only enabled via the 0xA130F1 control register
     }
 
     // A few cartridges (mostly oversized translations) declare SRAM in a
     // window the ROM image itself covers.  Mapping the SRAM there by default
     // would hide real code, so leave ROM visible until 0xA130F1 asks for SRAM.
-    m_sramOverlapsRom = m_hasSram && m_rom.size() > m_sramStart;
+    m_sramOverlapsROM = m_hasSRAM && m_rom.size() > m_sramStart;
 }
 
 void Cartridge::reset() {
     for (u8 i = 0; i < 8; i++) m_banks[i] = i;
-    m_sramEnabled = m_hasSram && !m_sramOverlapsRom;
+    m_sramEnabled = m_hasSRAM && !m_sramOverlapsROM;
 }
 
-u32 Cartridge::mapRomOffset(u32 address) const {
+u32 Cartridge::mapROMOffset(u32 address) const {
     u32 slot = (address >> 19) & 7;
     u32 offset = (static_cast<u32>(m_banks[slot]) * BANK_SIZE) + (address & (BANK_SIZE - 1));
     return offset;
@@ -261,13 +261,13 @@ u32 Cartridge::mapRomOffset(u32 address) const {
 u8 Cartridge::read8(u32 address) const {
     address &= 0x3FFFFF;
 
-    if (m_hasSram && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
+    if (m_hasSRAM && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
         u32 index = address - m_sramStart;
         if (index < m_sram.size()) return m_sram[index];
         return 0xFF;
     }
 
-    u32 offset = mapRomOffset(address);
+    u32 offset = mapROMOffset(address);
     if (offset < m_rom.size()) return m_rom[offset];
     return 0xFF;
 }
@@ -275,14 +275,14 @@ u8 Cartridge::read8(u32 address) const {
 u16 Cartridge::read16(u32 address) const {
     address &= 0x3FFFFE;
 
-    if (m_hasSram && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
+    if (m_hasSRAM && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
         // SRAM sits on one half of the bus; mirror the byte into both halves so
         // word reads behave the way games expect.
         u8 value = read8(address + 1);
         return static_cast<u16>((value << 8) | value);
     }
 
-    u32 offset = mapRomOffset(address);
+    u32 offset = mapROMOffset(address);
     if (offset + 1 < m_rom.size()) {
         return static_cast<u16>((m_rom[offset] << 8) | m_rom[offset + 1]);
     }
@@ -292,7 +292,7 @@ u16 Cartridge::read16(u32 address) const {
 void Cartridge::write8(u32 address, u8 value) {
     address &= 0x3FFFFF;
 
-    if (m_hasSram && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
+    if (m_hasSRAM && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
         u32 index = address - m_sramStart;
         if (index < m_sram.size()) {
             m_sram[index] = value;
@@ -305,7 +305,7 @@ void Cartridge::write8(u32 address, u8 value) {
 void Cartridge::write16(u32 address, u16 value) {
     address &= 0x3FFFFE;
 
-    if (m_hasSram && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
+    if (m_hasSRAM && m_sramEnabled && address >= m_sramStart && address <= m_sramEnd) {
         write8(address + 1, static_cast<u8>(value & 0xFF));
     }
 }
@@ -318,7 +318,7 @@ void Cartridge::writeControl(u32 address, u8 value) {
         // bit 1 is the write-protect flag (ignored here).
         m_sramEnabled = (value & 1) != 0;
         if (m_sramEnabled && m_sram.empty()) {
-            m_hasSram = true;
+            m_hasSRAM = true;
             m_sram.assign(m_sramEnd - m_sramStart + 1, 0xFF);
             loadBattery();
         }
@@ -333,7 +333,7 @@ void Cartridge::writeControl(u32 address, u8 value) {
 }
 
 void Cartridge::saveBattery() {
-    if (!m_hasSram || m_sram.empty() || !m_sramDirty) return;
+    if (!m_hasSRAM || m_sram.empty() || !m_sramDirty) return;
 
     FILE* file = fopen(m_savePath.string().c_str(), "wb");
     if (!file) {

@@ -70,7 +70,7 @@ public:
     
     // Component connections
     void setCPU(CPU* cpu) { m_cpu = cpu; }
-    void setSoundCPU(SoundCPU* soundCpu) { m_soundCpu = soundCpu; }
+    void setSoundCPU(SoundCPU* soundCPU) { m_soundCPU = soundCPU; }
     void setVideo(Video* video) { m_video = video; }
     void setCartridge(Cartridge* cartridge) { m_cartridge = cartridge; }
     void setController(Controller* controller) { m_controller = controller; }
@@ -95,7 +95,7 @@ public:
     bool isPaletteDarkened() const { return m_darkenPalette; }
     
     // Text ROM selection (for Video)
-    bool isBIOSTextROMEnabled() const { return m_biosTextRomEnabled; }
+    bool isBIOSTextROMEnabled() const { return m_biosTextROMEnabled; }
 
     // IRQ control access (for Video)
     u16 getIRQControl() const { return m_irqControl; }
@@ -114,7 +114,7 @@ private:
 
     // Component pointers
     CPU* m_cpu;
-    SoundCPU* m_soundCpu;
+    SoundCPU* m_soundCPU;
     Video* m_video;
     Cartridge* m_cartridge;
     Controller* m_controller;
@@ -126,10 +126,10 @@ private:
     fs::path m_romFilename;
     
     // RAM banks
-    std::array<u8, WORK_RAM_SIZE> m_workRam;      // 0x100000-0x1FFFFF (64KB mirrored)
+    std::array<u8, WORK_RAM_SIZE> m_workRAM;      // 0x100000-0x1FFFFF (64KB mirrored)
     std::array<u8, 0x10000> m_nvram;              // MVS NVRAM 0xD00000-0xDFFFFF (64KB mirrored)
-    std::array<u16, PALETTE_RAM_SIZE> m_paletteRam;  // Two banks of 4096 colors each (8KB per bank)
-    std::array<u8, Z80_RAM_SIZE> m_z80Ram;        // Z80 RAM (0xF800-0xFFFF, 2KB)
+    std::array<u16, PALETTE_RAM_SIZE> m_paletteRAM;  // Two banks of 4096 colors each (8KB per bank)
+    std::array<u8, Z80_RAM_SIZE> m_z80RAM;        // Z80 RAM (0xF800-0xFFFF, 2KB)
 
     bool m_nvramLoaded;        // True if NVRAM has been loaded from file
     
@@ -138,7 +138,7 @@ private:
     bool m_nvramWritable;       // NVRAM write protection
     u8 m_paletteBank;          // Current palette bank (0 or 1)
     bool m_darkenPalette;      // Shadow/darken palette flag
-    bool m_biosTextRomEnabled; // True when BIOS text ROM is enabled
+    bool m_biosTextROMEnabled; // True when BIOS text ROM is enabled
     
     // Video controller registers
     u16 m_irqControl;          // IRQ control register
@@ -147,7 +147,7 @@ private:
     u8 m_irqAcknowledge;       // IRQ acknowledge
     
     // 68K ROM banking (for games > 1MB)
-    u32 m_programRomBank;  // Bank offset for 0x200000-0x2FFFFF area
+    u32 m_programROMBank;  // Bank offset for 0x200000-0x2FFFFF area
     
     // Z80 banking
     // Bank 0: 0x8000-0xBFFF (16KB, bank << 14)
@@ -158,7 +158,7 @@ private:
     u8 m_z80Bank1;  // 5-bit bank number (0-31)
     u8 m_z80Bank2;  // 6-bit bank number (0-63)
     u8 m_z80Bank3;  // 7-bit bank number (0-127)
-    bool m_z80BiosRomMapped;  // True when Z80 BIOS ROM is mapped at 0x0000-0x7FFF
+    bool m_z80BIOSROMMapped;  // True when Z80 BIOS ROM is mapped at 0x0000-0x7FFF
 
     // Memory hijacker
     std::unique_ptr<MemoryHijacker> m_memoryHijacker;

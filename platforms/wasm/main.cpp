@@ -124,9 +124,9 @@ extern "C" {
     }
 
     void setNeoBios(const char* bios) {
-        if (!neogeo::Config::parseBiosIndex(bios, neogeo::Config::BiosIndex)) {
+        if (!neogeo::Config::parseBIOSIndex(bios, neogeo::Config::BIOSIndex)) {
             log_error("Warning: NeoGeo BIOS index should be between 0 and %d, using %d",
-                      static_cast<int>(neogeo::Config::MaxBiosIndex), static_cast<int>(neogeo::Config::BiosIndex));
+                      static_cast<int>(neogeo::Config::MaxBIOSIndex), static_cast<int>(neogeo::Config::BIOSIndex));
         }
     }
 

@@ -16,7 +16,7 @@ void Mapper001::reset() {
     m_chrBank0 = 0;
     m_chrBank1 = 0;
     m_prgBank = 0;
-    m_lastChrReg = 0xA000;
+    m_lastCHRReg = 0xA000;
     updateBanks();
 }
 
@@ -32,7 +32,7 @@ void Mapper001::updateBanks() {
     u8 prgPageSelect = 0;
     if (prgSize == 0x80000) {
         // Use the last written CHR register to determine PRG page
-        u8 extraReg = (m_lastChrReg == 0xC000 && (m_control & 0x10)) ? m_chrBank1 : m_chrBank0;
+        u8 extraReg = (m_lastCHRReg == 0xC000 && (m_control & 0x10)) ? m_chrBank1 : m_chrBank0;
         prgPageSelect = extraReg & 0x10;  // bit 4 of CHR register becomes bit 4 of PRG bank select
     }
 
@@ -87,7 +87,7 @@ void Mapper001::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
         m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
     } else if (address >= 0x8000) {
-        u64 currentCycle = m_cartridge->getCpuCycles();
+        u64 currentCycle = m_cartridge->getCPUCycles();
         
         // Ignore consecutive writes (within 2 cycles) unless it's a reset (bit 7 set)
         // This handles read-modify-write instructions like INC/DEC/ASL/LSR/ROL/ROR
@@ -122,11 +122,11 @@ void Mapper001::cpuWrite(u16 address, u8 value) {
                         break;
                     case 1:  // $A000-$BFFF: CHR bank 0
                         m_chrBank0 = m_shiftRegister & 0x1F;
-                        m_lastChrReg = address;
+                        m_lastCHRReg = address;
                         break;
                     case 2:  // $C000-$DFFF: CHR bank 1
                         m_chrBank1 = m_shiftRegister & 0x1F;
-                        m_lastChrReg = address;
+                        m_lastCHRReg = address;
                         break;
                     case 3:  // $E000-$FFFF: PRG bank
                         m_prgBank = m_shiftRegister & 0x0F;
@@ -178,7 +178,7 @@ void Mapper001::visitState(Visit visit) {
     visit(m_chrBank0);
     visit(m_chrBank1);
     visit(m_prgBank);
-    visit(m_lastChrReg);
+    visit(m_lastCHRReg);
 }
 
 void Mapper001::saveState(Buffer* buf) {

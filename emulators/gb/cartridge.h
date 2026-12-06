@@ -118,8 +118,8 @@ private:
     bool m_isGBCOnly;
     
     // MBC state
-    u8 m_currentRomBank;
-    u8 m_currentRamBank;
+    u8 m_currentROMBank;
+    u8 m_currentRAMBank;
     bool m_ramEnabled;
     u8 m_bankingMode;
     

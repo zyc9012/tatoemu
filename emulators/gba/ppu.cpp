@@ -130,7 +130,7 @@ void PPU::computeObjWindowMask(int y, u16 dispcnt, u8* oam, u8* vram, bool* mask
     for (int x = 0; x < SCREEN_WIDTH; x++) mask[x] = false;
     
     bool objMapping1D = (dispcnt & (1 << 6)) != 0;
-    u8* objVram = &vram[0x10000];
+    u8* objVRAM = &vram[0x10000];
     
     for (int i = 127; i >= 0; i--) {
         u16 attr0 = *reinterpret_cast<u16*>(&oam[i * 8]);
@@ -185,7 +185,7 @@ void PPU::computeObjWindowMask(int y, u16 dispcnt, u8* oam, u8* vram, bool* mask
                 int texX = ((pa * dx + pb * dy) >> 8) + objWidth / 2;
                 int texY = ((pc * dx + pd * dy) >> 8) + objHeight / 2;
                 if (texX < 0 || texX >= objWidth || texY < 0 || texY >= objHeight) continue;
-                u8 ci = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVram);
+                u8 ci = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVRAM);
                 if (ci != 0) mask[screenX] = true;
             }
         } else {
@@ -196,7 +196,7 @@ void PPU::computeObjWindowMask(int y, u16 dispcnt, u8* oam, u8* vram, bool* mask
                 int screenX = objX + sx;
                 if (screenX < 0 || screenX >= SCREEN_WIDTH) continue;
                 int texX = hFlip ? (objWidth - 1 - sx) : sx;
-                u8 ci = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVram);
+                u8 ci = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVRAM);
                 if (ci != 0) mask[screenX] = true;
             }
         }
@@ -658,7 +658,7 @@ void PPU::renderSprites(int y, u16 dispcnt, u8* palette, u8* vram, u8* oam,
     int mode = dispcnt & 7;
     
     // OBJ VRAM starts at 0x10000
-    u8* objVram = &vram[0x10000];
+    u8* objVRAM = &vram[0x10000];
     u8* objPalette = &palette[0x200]; // OBJ palette at 0x200
     
     // OBJ mosaic vertical counter (screen-based)
@@ -762,7 +762,7 @@ void PPU::renderSprites(int y, u16 dispcnt, u8* palette, u8* vram, u8* oam,
                 
                 if (texX < 0 || texX >= objWidth || texY < 0 || texY >= objHeight) continue;
                 
-                u8 colorIndex = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVram);
+                u8 colorIndex = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVRAM);
                 emitObjPixel(screenX, colorIndex);
             }
         } else {
@@ -785,14 +785,14 @@ void PPU::renderSprites(int y, u16 dispcnt, u8* palette, u8* vram, u8* oam,
                 
                 int texX = hFlip ? (objWidth - 1 - lookupSX) : lookupSX;
                 
-                u8 colorIndex = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVram);
+                u8 colorIndex = getObjPixel(tileIndex, texX, texY, objWidth, is8bpp, objMapping1D, objVRAM);
                 emitObjPixel(screenX, colorIndex);
             }
         }
     }
 }
 
-u8 PPU::getObjPixel(int tileIndex, int x, int y, int objWidth, bool is8bpp, bool mapping1D, u8* objVram) {
+u8 PPU::getObjPixel(int tileIndex, int x, int y, int objWidth, bool is8bpp, bool mapping1D, u8* objVRAM) {
     int tileX = x / 8;
     int tileY = y / 8;
     int pixelX = x & 7;
@@ -818,11 +818,11 @@ u8 PPU::getObjPixel(int tileIndex, int x, int y, int objWidth, bool is8bpp, bool
     if (is8bpp) {
         u32 addr = tile * 32 + pixelY * 8 + pixelX;
         if (addr >= 0x8000) return 0; // OBJ VRAM is 32KB
-        return objVram[addr];
+        return objVRAM[addr];
     } else {
         u32 addr = tile * 32 + pixelY * 4 + pixelX / 2;
         if (addr >= 0x8000) return 0;
-        u8 byte = objVram[addr];
+        u8 byte = objVRAM[addr];
         return (pixelX & 1) ? (byte >> 4) : (byte & 0xF);
     }
 }

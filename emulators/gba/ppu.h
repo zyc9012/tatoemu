@@ -99,7 +99,7 @@ private:
     void renderSprites(int y, u16 dispcnt, u8* palette, u8* vram, u8* oam,
                        ScanPixel* top, ScanPixel* bot, bool* objSemiTransparent,
                        const u8* windowFlags, int objMosaicH, int objMosaicV);
-    u8 getObjPixel(int tileIndex, int x, int y, int objWidth, bool is8bpp, bool mapping1D, u8* objVram);
+    u8 getObjPixel(int tileIndex, int x, int y, int objWidth, bool is8bpp, bool mapping1D, u8* objVRAM);
     
     // OBJ window mask (which pixels have OBJ window sprites)
     void computeObjWindowMask(int y, u16 dispcnt, u8* oam, u8* vram, bool* mask);

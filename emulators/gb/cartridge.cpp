@@ -14,8 +14,8 @@ Cartridge::Cartridge()
     , m_mbcType(MBCType::ROM_ONLY)
     , m_isGBC(false)
     , m_isGBCOnly(false)
-    , m_currentRomBank(1)
-    , m_currentRamBank(0)
+    , m_currentROMBank(1)
+    , m_currentRAMBank(0)
     , m_ramEnabled(false)
     , m_bankingMode(0)
     , m_romBankHigh(0)
@@ -46,8 +46,8 @@ void Cartridge::visitState(Visit visit) {
     }
 
     // MBC state
-    visit(m_currentRomBank);
-    visit(m_currentRamBank);
+    visit(m_currentROMBank);
+    visit(m_currentRAMBank);
     visit(m_ramEnabled);
     visit(m_bankingMode);
 
@@ -279,7 +279,7 @@ u8 Cartridge::readMBC1(u16 address) const {
         return m_rom[address];
     } else if (address < 0x8000) {
         // Switchable ROM Bank
-        u32 romAddress = (m_currentRomBank * 0x4000) + (address - 0x4000);
+        u32 romAddress = (m_currentROMBank * 0x4000) + (address - 0x4000);
         if (romAddress < m_rom.size()) {
             return m_rom[romAddress];
         }
@@ -287,7 +287,7 @@ u8 Cartridge::readMBC1(u16 address) const {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM
         if (m_ramEnabled && !m_ram.empty()) {
-            u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+            u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
             if (ramAddress < m_ram.size()) {
                 return m_ram[ramAddress];
             }
@@ -306,12 +306,12 @@ void Cartridge::writeMBC1(u16 address, u8 value) {
         // ROM Bank Number (lower 5 bits)
         u8 bank = value & 0x1F;
         if (bank == 0) bank = 1; // Bank 0 maps to bank 1
-        m_currentRomBank = (m_currentRomBank & 0xE0) | bank;
+        m_currentROMBank = (m_currentROMBank & 0xE0) | bank;
     } else if (address < 0x6000) {
         // RAM Bank Number or Upper bits of ROM Bank Number
         if (m_bankingMode == 0) {
             // ROM Banking Mode
-            m_currentRomBank = (m_currentRomBank & 0x1F) | ((value & 0x03) << 5);
+            m_currentROMBank = (m_currentROMBank & 0x1F) | ((value & 0x03) << 5);
         } else {
             // RAM Banking Mode
             u8 bank = value & 0x03;
@@ -320,7 +320,7 @@ void Cartridge::writeMBC1(u16 address, u8 value) {
                 log_error("Invalid RAM bank requested: 0x%x", bank);
                 bank = (m_ram.size() / 0x2000) - 1;
             }
-            m_currentRamBank = bank;
+            m_currentRAMBank = bank;
         }
     } else if (address < 0x8000) {
         // Banking Mode Select
@@ -328,7 +328,7 @@ void Cartridge::writeMBC1(u16 address, u8 value) {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM
         if (m_ramEnabled && !m_ram.empty()) {
-            u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+            u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
             if (ramAddress < m_ram.size()) {
                 m_ram[ramAddress] = value;
             }
@@ -348,7 +348,7 @@ u8 Cartridge::readMBC1M(u16 address) const {
         return 0xFF;
     } else if (address < 0x8000) {
         // Switchable ROM Bank
-        u32 romAddress = (m_currentRomBank * 0x4000) + (address - 0x4000);
+        u32 romAddress = (m_currentROMBank * 0x4000) + (address - 0x4000);
         if (romAddress < m_rom.size()) {
             return m_rom[romAddress];
         }
@@ -356,7 +356,7 @@ u8 Cartridge::readMBC1M(u16 address) const {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM
         if (m_ramEnabled && !m_ram.empty()) {
-            u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+            u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
             if (ramAddress < m_ram.size()) {
                 return m_ram[ramAddress];
             }
@@ -375,12 +375,12 @@ void Cartridge::writeMBC1M(u16 address, u8 value) {
         // ROM Bank Number (lower 5 bits)
         u8 bank = value & 0x1F;
         if (bank == 0) bank = 1; // Bank 0 maps to bank 1
-        m_currentRomBank = (m_currentRomBank & 0xE0) | bank;
+        m_currentROMBank = (m_currentROMBank & 0xE0) | bank;
     } else if (address < 0x6000) {
         // RAM Bank Number or Upper bits of ROM Bank Number
         if (m_bankingMode == 0) {
             // ROM Banking Mode
-            m_currentRomBank = (m_currentRomBank & 0x1F) | ((value & 0x03) << 5);
+            m_currentROMBank = (m_currentROMBank & 0x1F) | ((value & 0x03) << 5);
         } else {
             // RAM Banking Mode
             u8 bank = value & 0x03;
@@ -389,7 +389,7 @@ void Cartridge::writeMBC1M(u16 address, u8 value) {
                 log_error("Invalid RAM bank requested: 0x%x", bank);
                 bank = (m_ram.size() / 0x2000) - 1;
             }
-            m_currentRamBank = bank;
+            m_currentRAMBank = bank;
             m_romBankHigh = value & 0x03; // Also affects ROM bank 0
         }
     } else if (address < 0x8000) {
@@ -398,7 +398,7 @@ void Cartridge::writeMBC1M(u16 address, u8 value) {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM
         if (m_ramEnabled && !m_ram.empty()) {
-            u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+            u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
             if (ramAddress < m_ram.size()) {
                 m_ram[ramAddress] = value;
             }
@@ -413,7 +413,7 @@ u8 Cartridge::readMBC2(u16 address) const {
         return m_rom[address];
     } else if (address < 0x8000) {
         // Switchable ROM Bank
-        u32 romAddress = (m_currentRomBank * 0x4000) + (address - 0x4000);
+        u32 romAddress = (m_currentROMBank * 0x4000) + (address - 0x4000);
         if (romAddress < m_rom.size()) {
             return m_rom[romAddress];
         }
@@ -442,7 +442,7 @@ void Cartridge::writeMBC2(u16 address, u8 value) {
         if (address & 0x0100) {
             u8 bank = value & 0x0F;
             if (bank == 0) bank = 1; // Bank 0 maps to bank 1
-            m_currentRomBank = bank;
+            m_currentROMBank = bank;
         }
     } else if (address >= 0xA000 && address < 0xC000) {
         // MBC2 RAM (512x4 bits)
@@ -460,7 +460,7 @@ u8 Cartridge::readMBC3(u16 address) const {
         return m_rom[address];
     } else if (address < 0x8000) {
         // Switchable ROM Bank
-        u32 romAddress = (m_currentRomBank * 0x4000) + (address - 0x4000);
+        u32 romAddress = (m_currentROMBank * 0x4000) + (address - 0x4000);
         if (romAddress < m_rom.size()) {
             return m_rom[romAddress];
         }
@@ -468,16 +468,16 @@ u8 Cartridge::readMBC3(u16 address) const {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM or RTC
         if (m_ramEnabled) {
-            if (m_currentRamBank <= 0x03 && !m_ram.empty()) {
+            if (m_currentRAMBank <= 0x03 && !m_ram.empty()) {
                 // RAM banks 0-3
-                u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+                u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
                 if (ramAddress < m_ram.size()) {
                     return m_ram[ramAddress];
                 }
-            } else if (m_currentRamBank >= 0x08 && m_currentRamBank <= 0x0C) {
+            } else if (m_currentRAMBank >= 0x08 && m_currentRAMBank <= 0x0C) {
                 // RTC registers
                 if (m_rtcLatched) {
-                    switch (m_currentRamBank) {
+                    switch (m_currentRAMBank) {
                         case 0x08: return m_rtc.seconds;
                         case 0x09: return m_rtc.minutes;
                         case 0x0A: return m_rtc.hours;
@@ -486,7 +486,7 @@ u8 Cartridge::readMBC3(u16 address) const {
                     }
                 } else {
                     updateRTC();
-                    switch (m_currentRamBank) {
+                    switch (m_currentRAMBank) {
                         case 0x08: return m_rtc.seconds;
                         case 0x09: return m_rtc.minutes;
                         case 0x0A: return m_rtc.hours;
@@ -510,7 +510,7 @@ void Cartridge::writeMBC3(u16 address, u8 value) {
         // ROM Bank Number
         u8 bank = value & 0x7F;
         if (bank == 0) bank = 1; // Bank 0 maps to bank 1
-        m_currentRomBank = bank;
+        m_currentROMBank = bank;
     } else if (address < 0x6000) {
         // RAM Bank Number or RTC Register Select
         u8 bank = value;
@@ -519,7 +519,7 @@ void Cartridge::writeMBC3(u16 address, u8 value) {
             log_error("Invalid RAM bank requested: 0x%x", bank);
             bank = (m_ram.size() / 0x2000) - 1;
         }
-        m_currentRamBank = bank;
+        m_currentRAMBank = bank;
     } else if (address < 0x8000) {
         // RTC Latch
         if (value == 0x00) {
@@ -530,16 +530,16 @@ void Cartridge::writeMBC3(u16 address, u8 value) {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM or RTC
         if (m_ramEnabled) {
-            if (m_currentRamBank <= 0x03 && !m_ram.empty()) {
+            if (m_currentRAMBank <= 0x03 && !m_ram.empty()) {
                 // RAM banks 0-3
-                u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+                u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
                 if (ramAddress < m_ram.size()) {
                     m_ram[ramAddress] = value;
                 }
-            } else if (m_currentRamBank >= 0x08 && m_currentRamBank <= 0x0C) {
+            } else if (m_currentRAMBank >= 0x08 && m_currentRAMBank <= 0x0C) {
                 // RTC registers
                 updateRTC();
-                switch (m_currentRamBank) {
+                switch (m_currentRAMBank) {
                     case 0x08: m_rtc.seconds = value; break;
                     case 0x09: m_rtc.minutes = value; break;
                     case 0x0A: m_rtc.hours = value; break;
@@ -567,7 +567,7 @@ u8 Cartridge::readMBC5(u16 address) const {
         return m_rom[address];
     } else if (address < 0x8000) {
         // Switchable ROM Bank
-        u16 bank = m_currentRomBank | (m_romBankHighBits << 8);
+        u16 bank = m_currentROMBank | (m_romBankHighBits << 8);
         u32 romAddress = (bank * 0x4000) + (address - 0x4000);
         if (romAddress < m_rom.size()) {
             return m_rom[romAddress];
@@ -576,7 +576,7 @@ u8 Cartridge::readMBC5(u16 address) const {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM
         if (m_ramEnabled && !m_ram.empty()) {
-            u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+            u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
             if (ramAddress < m_ram.size()) {
                 return m_ram[ramAddress];
             }
@@ -594,18 +594,18 @@ void Cartridge::writeMBC5(u16 address, u8 value) {
     } else if (address < 0x4000) {
         if (address < 0x3000) {
             // ROM Bank Number (lower 8 bits)
-            m_currentRomBank = value;
+            m_currentROMBank = value;
         } else {
             // ROM Bank Number (upper bit)
             m_romBankHighBits = value & 0x01;
         }
         // Check if bank exceeds ROM size
-        u16 bank = m_currentRomBank | (m_romBankHighBits << 8);
+        u16 bank = m_currentROMBank | (m_romBankHighBits << 8);
         u16 maxBank = (m_rom.size() / 0x4000) - 1;
         if (bank > maxBank) {
             log_error("Invalid ROM bank requested: 0x%x", bank);
             bank = maxBank;
-            m_currentRomBank = bank & 0xFF;
+            m_currentROMBank = bank & 0xFF;
             m_romBankHighBits = (bank >> 8) & 0x01;
         }
     } else if (address < 0x6000) {
@@ -616,11 +616,11 @@ void Cartridge::writeMBC5(u16 address, u8 value) {
             log_error("Invalid RAM bank requested: 0x%x", bank);
             bank = (m_ram.size() / 0x2000) - 1;
         }
-        m_currentRamBank = bank;
+        m_currentRAMBank = bank;
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM
         if (m_ramEnabled && !m_ram.empty()) {
-            u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+            u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
             if (ramAddress < m_ram.size()) {
                 m_ram[ramAddress] = value;
             }
@@ -635,7 +635,7 @@ u8 Cartridge::readMBC7(u16 address) const {
         return m_rom[address];
     } else if (address < 0x8000) {
         // Switchable ROM Bank
-        u32 romAddress = (m_currentRomBank * 0x4000) + (address - 0x4000);
+        u32 romAddress = (m_currentROMBank * 0x4000) + (address - 0x4000);
         if (romAddress < m_rom.size()) {
             return m_rom[romAddress];
         }
@@ -643,13 +643,13 @@ u8 Cartridge::readMBC7(u16 address) const {
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM or Accelerometer
         if (m_ramEnabled) {
-            if (m_currentRamBank <= 0x0F && !m_ram.empty()) {
+            if (m_currentRAMBank <= 0x0F && !m_ram.empty()) {
                 // RAM banks 0-15
-                u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+                u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
                 if (ramAddress < m_ram.size()) {
                     return m_ram[ramAddress];
                 }
-            } else if (m_currentRamBank == 0x10) {
+            } else if (m_currentRAMBank == 0x10) {
                 // Accelerometer register
                 switch (m_accelRegister) {
                     case 0x00: return (m_accelX >> 8) & 0xFF;
@@ -676,7 +676,7 @@ void Cartridge::writeMBC7(u16 address, u8 value) {
         // ROM Bank Number
         u8 bank = value & 0x7F;
         if (bank == 0) bank = 1; // Bank 0 maps to bank 1
-        m_currentRomBank = bank;
+        m_currentROMBank = bank;
     } else if (address < 0x6000) {
         // RAM Bank Number or Accelerometer Register Select
         u8 bank = value;
@@ -685,20 +685,20 @@ void Cartridge::writeMBC7(u16 address, u8 value) {
             log_error("Invalid RAM bank requested: 0x%x", bank);
             bank = (m_ram.size() / 0x2000) - 1;
         }
-        m_currentRamBank = bank;
+        m_currentRAMBank = bank;
         if (value <= 0x05) {
             m_accelRegister = value;
         }
     } else if (address >= 0xA000 && address < 0xC000) {
         // External RAM or Accelerometer
         if (m_ramEnabled) {
-            if (m_currentRamBank <= 0x0F && !m_ram.empty()) {
+            if (m_currentRAMBank <= 0x0F && !m_ram.empty()) {
                 // RAM banks 0-15
-                u32 ramAddress = (m_currentRamBank * 0x2000) + (address - 0xA000);
+                u32 ramAddress = (m_currentRAMBank * 0x2000) + (address - 0xA000);
                 if (ramAddress < m_ram.size()) {
                     m_ram[ramAddress] = value;
                 }
-            } else if (m_currentRamBank == 0x10) {
+            } else if (m_currentRAMBank == 0x10) {
                 // Accelerometer control
                 if (address == 0xA000) {
                     m_accelEnabled = (value & 0x01) != 0;

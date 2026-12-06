@@ -32,7 +32,7 @@ Video::Video()
     , m_cycles(0)
     , m_cyclesPerFrame(0)
     , m_cyclesPerScanline(0)
-    , m_rasterIrqCount(0)
+    , m_rasterIRQCount(0)
     , m_paletteNeedsUpdate(true)
     , m_maxZValue(1)
     , m_maxZMask(0)
@@ -76,7 +76,7 @@ void Video::reset() {
     
     m_scanline = 0;
     m_cycles = 0;
-    m_rasterIrqCount = 0;
+    m_rasterIRQCount = 0;
     m_paletteNeedsUpdate = true;
     
     // Reset scroll offsets
@@ -428,7 +428,7 @@ void Video::step(u32 cycles) {
     if (m_cycles >= m_cyclesPerFrame) {
         m_cycles -= m_cyclesPerFrame;
         m_scanline = 0;
-        m_rasterIrqCount = 0;  // Reset raster IRQ count for next frame
+        m_rasterIRQCount = 0;  // Reset raster IRQ count for next frame
         
         // Reset raster lines for next frame
         for (s32 i = 0; i < MAX_RASTER + 2; i++) {
@@ -449,19 +449,19 @@ void Video::processCPS2RasterInterrupts() {
     u16 irqCtrl = (static_cast<u16>(m_cpsRegs[0x4E]) << 8) | m_cpsRegs[0x4F];
     bool beamSyncEnabled = (irqCtrl & 0x0200) == 0;
     
-    auto processIrq = [this, beamSyncEnabled](u8 irqLineReg) {
+    auto processIRQ = [this, beamSyncEnabled](u8 irqLineReg) {
         u16 irqReg = (static_cast<u16>(m_cpsRegs[irqLineReg]) << 8) | m_cpsRegs[irqLineReg + 1];
-        bool autoIrq = (irqReg & 0x8000) != 0;
+        bool autoIRQ = (irqReg & 0x8000) != 0;
         u32 irqLine = irqReg & 0x01FF;
 
-        if ((autoIrq || beamSyncEnabled) && irqLine < TOTAL_SCANLINES) {
+        if ((autoIRQ || beamSyncEnabled) && irqLine < TOTAL_SCANLINES) {
             // Check if we are on the scanline for this interrupt
             if (m_scanline == irqLine) {
                 // Trigger IRQ (level 4 for raster interrupts)
                 m_cpu->irq(4);
     
                 // Handle auto-IRQ mode
-                if (autoIrq) {
+                if (autoIRQ) {
                     irqLine += 32;
                     m_cpsRegs[irqLineReg] = ((irqLine >> 8) & 0x01) | 0x80;  // Preserve auto-IRQ flag
                     m_cpsRegs[irqLineReg + 1] = irqLine & 0xFF;
@@ -472,14 +472,14 @@ void Video::processCPS2RasterInterrupts() {
             if (m_scanline == irqLine + 1) {
                 // Record raster line for this interrupt zone
                 if (irqLine >= FIRST_VISIBLE_SCANLINE) {
-                    m_rasterIrqCount++;
+                    m_rasterIRQCount++;
                     s32 rasterLine = irqLine - FIRST_VISIBLE_SCANLINE;
                     if (rasterLine < static_cast<s32>(VISIBLE_SCANLINES)) {
-                        setRasterLine(m_rasterIrqCount, rasterLine);
-                        copyRegistersToZone(m_rasterIrqCount);
-                        copyFrgRegistersToZone(m_rasterIrqCount);
+                        setRasterLine(m_rasterIRQCount, rasterLine);
+                        copyRegistersToZone(m_rasterIRQCount);
+                        copyFrgRegistersToZone(m_rasterIRQCount);
                     } else {
-                        setRasterLine(m_rasterIrqCount, 0);
+                        setRasterLine(m_rasterIRQCount, 0);
                     }
                 }
             }
@@ -487,10 +487,10 @@ void Video::processCPS2RasterInterrupts() {
     };
 
     // Process IRQ line 50
-    processIrq(0x50);
+    processIRQ(0x50);
 
     // Process IRQ line 52
-    processIrq(0x52);
+    processIRQ(0x52);
 }
 
 // ============================================================================

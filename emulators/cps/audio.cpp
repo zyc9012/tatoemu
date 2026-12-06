@@ -12,7 +12,7 @@
 namespace cps {
 
 Audio::Audio()
-    : m_soundCpu(nullptr)
+    : m_soundCPU(nullptr)
     , m_cpu(nullptr)
     , m_memory(nullptr)
     , m_cartridge(nullptr)
@@ -29,8 +29,8 @@ Audio::Audio()
 Audio::~Audio() {
 }
 
-void Audio::setSoundCPU(SoundCPU* soundCpu) {
-    m_soundCpu = soundCpu;
+void Audio::setSoundCPU(SoundCPU* soundCPU) {
+    m_soundCPU = soundCPU;
 }
 
 void Audio::setMemory(Memory* memory) {
@@ -46,7 +46,7 @@ void Audio::reset() {
     if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
         // Initialize YM2151
         m_ym2151.init(3579540, m_sampleRate);
-        m_ym2151.setIrqHandler([this](bool asserted) { m_soundCpu->irq(asserted); });
+        m_ym2151.setIrqHandler([this](bool asserted) { m_soundCPU->irq(asserted); });
 
         // Initialize MSM6295
         m_msm6295.init(7576, m_sampleRate);
@@ -190,9 +190,9 @@ void Audio::flushMixBuffer() {
 }
 
 void Audio::runSoundCPUTo(s32 targetZ80Cycle) {
-    s32 remaining = targetZ80Cycle - static_cast<s32>(m_soundCpu->frameCycles());
+    s32 remaining = targetZ80Cycle - static_cast<s32>(m_soundCPU->frameCycles());
     if (remaining > 0) {
-        m_soundCpu->step(static_cast<u32>(remaining));
+        m_soundCPU->step(static_cast<u32>(remaining));
     }
 }
 

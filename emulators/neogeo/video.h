@@ -54,23 +54,23 @@ public:
     void writeGraphicsRAM16(u32 address, u16 value);
     
     // Get Graphics RAM base for direct access by Memory class
-    u8* getGraphicsRAM() { return m_graphicsRam.data(); }
+    u8* getGraphicsRAM() { return m_graphicsRAM.data(); }
     
     // Video controller interface (for auto-increment VRAM access)
     u16 readVRAM();
     void writeVRAM(u16 value);
     void setVRAMPointer(u16 pointer) {
         // Pointer is a word address with bank selection in bit 15
-        m_graphicsRamPointer = pointer << 1;
-        m_graphicsRamBank = (pointer & 0x8000) ? 0x10000 : 0x00000;
+        m_graphicsRAMPointer = pointer << 1;
+        m_graphicsRAMBank = (pointer & 0x8000) ? 0x10000 : 0x00000;
     }
     void setVRAMModulo(s16 modulo) { 
         // Modulo is in words, convert to bytes
-        m_graphicsRamModulo = static_cast<s32>(modulo) << 1; 
+        m_graphicsRAMModulo = static_cast<s32>(modulo) << 1; 
     }
     s16 getVRAMModulo() const { 
         // Convert byte modulo back to word modulo
-        return static_cast<s16>(m_graphicsRamModulo >> 1); 
+        return static_cast<s16>(m_graphicsRAMModulo >> 1); 
     }
     u32 getScanline() const { return m_scanline; }
     u32 cyclesToNextScanline() const { return CPU_CYCLES_PER_SCANLINE - m_cycles; }
@@ -102,15 +102,15 @@ private:
     
     // Graphics RAM (128KB - two 64KB banks)
     // Contains sprite control blocks and text layer
-    std::array<u8, GRAPHICS_RAM_SIZE> m_graphicsRam;
+    std::array<u8, GRAPHICS_RAM_SIZE> m_graphicsRAM;
     
     // Decoded text tiles (up to 4096 8x8 tiles, 32 bytes each decoded)
     std::vector<u8> m_decodedText;
-    std::vector<u8> m_decodedTextBios;
+    std::vector<u8> m_decodedTextBIOS;
     
     // Text tile transparency attributes
     std::vector<u8> m_textTileAttrib;
-    std::vector<u8> m_textTileAttribBios;
+    std::vector<u8> m_textTileAttribBIOS;
     
     // Sprite tile transparency attributes
     std::vector<u8> m_spriteTileAttrib;
@@ -128,9 +128,9 @@ private:
     u8 m_spriteFrame;          // Current sprite animation frame (0-7)
     
     // Video controller state (for auto-increment VRAM access)
-    u16 m_graphicsRamPointer;  // Current VRAM byte address (0x00000-0xFFFF)
-    u32 m_graphicsRamBank;     // Current VRAM bank (0x00000 or 0x10000)
-    s32 m_graphicsRamModulo;   // VRAM modulo in bytes (added to pointer after each access)
+    u16 m_graphicsRAMPointer;  // Current VRAM byte address (0x00000-0xFFFF)
+    u32 m_graphicsRAMBank;     // Current VRAM bank (0x00000 or 0x10000)
+    s32 m_graphicsRAMModulo;   // VRAM modulo in bytes (added to pointer after each access)
     
     // Rendering enable flags
     bool m_enableGraphics;
@@ -149,7 +149,7 @@ private:
     u32 m_maxSpriteTile;
     
     // Zoom ROM (256 bytes * 256 zoom levels)
-    std::vector<u8> m_zoomRom;
+    std::vector<u8> m_zoomROM;
     
     // Screen dimensions
     u32 m_screenWidth;
@@ -185,7 +185,7 @@ private:
                          u32 tileNumber, u32 line, bool flipX, bool flipY, u32 xZoom, u8 transparent);
     
     // Text rendering helpers  
-    void renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, const u8* textRom, const u8* attrib);
+    void renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, const u8* textROM, const u8* attrib);
     
     // Initialize decoded text and sprite attributes
     void initTextROM();

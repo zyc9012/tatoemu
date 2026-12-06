@@ -69,7 +69,7 @@ public:
         s32 cyclesRemaining = 0;       // Counts down as instructions execute
         s32 cyclesBudget = 0;          // Initial cycle count for this execute() call
         int endRun = 0;                // Set to 1 to break out of execute loop early
-        int holdIrq = 0;               // Hold IRQ line for one-shot interrupt
+        int holdIRQ = 0;               // Hold IRQ line for one-shot interrupt
         int vector = 0xff;             // IRQ vector byte(s) placed on data bus
     };
 
@@ -92,8 +92,8 @@ public:
     void reset();
     int execute(int cycles);
 
-    void setIrqLine(int irqLine, int state);  // Assert/clear IRQ or NMI line
-    void setIrqHold() { m_s.holdIrq = 1; }
+    void setIRQLine(int irqLine, int state);  // Assert/clear IRQ or NMI line
+    void setIRQHold() { m_s.holdIRQ = 1; }
     void setVector(int v) { m_s.vector = v; }
 
     void setMemory(const MemoryInterface& mem) { m_mem = mem; }

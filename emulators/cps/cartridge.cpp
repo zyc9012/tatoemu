@@ -19,10 +19,10 @@ Cartridge::Cartridge()
     , m_title("Unknown CPS Game")
     , m_romSetName("")
     , m_gameInfo(nullptr)
-    , m_programRomSize(0)
-    , m_graphicsRomSize(0)
-    , m_soundProgramRomSize(0)
-    , m_soundSampleRomSize(0)
+    , m_programROMSize(0)
+    , m_graphicsROMSize(0)
+    , m_soundProgramROMSize(0)
+    , m_soundSampleROMSize(0)
     , m_decryptKey{0, 0, 0, 0}
     , m_decryptStart(0)
     , m_decryptEnd(0) {
@@ -104,10 +104,10 @@ bool Cartridge::load(const fs::path& filename) {
     
     log_info("%s: %s", (m_cpsVer == 2 ? "Loaded CPS2 ROM: " : "Loaded CPS1 ROM: "), m_title.c_str());
     log_info("  ROM Set: %s", m_romSetName.c_str());
-    log_info("  Program ROM: %d KB", (m_programRomSize / 1024));
-    log_info("  Graphics ROM: %d KB", (m_graphicsRomSize / 1024));
-    log_info("  Sound Program ROM: %d KB", (m_soundProgramRomSize / 1024));
-    log_info("  Sound Sample ROM: %d KB", (m_soundSampleRomSize / 1024));
+    log_info("  Program ROM: %d KB", (m_programROMSize / 1024));
+    log_info("  Graphics ROM: %d KB", (m_graphicsROMSize / 1024));
+    log_info("  Sound Program ROM: %d KB", (m_soundProgramROMSize / 1024));
+    log_info("  Sound Sample ROM: %d KB", (m_soundSampleROMSize / 1024));
     if (m_cpsVer == 1) {
         log_info("  Board Type: %d", static_cast<int>(m_gameInfo->board));
         log_info("  Graphics Mapper: %d", static_cast<int>(m_gameInfo->mapper));
@@ -122,13 +122,13 @@ bool Cartridge::loadROMsFromDatabase(const std::map<std::string, std::vector<u8>
     }
     
     // Clear existing ROMs
-    m_programRom.clear();
-    m_programRomEncrypted.clear();
-    m_graphicsRom.clear();
-    m_decodedGraphicsRom.clear();
-    m_soundProgramRom.clear();
-    m_soundProgramRomEncrypted.clear();
-    m_soundSampleRom.clear();
+    m_programROM.clear();
+    m_programROMEncrypted.clear();
+    m_graphicsROM.clear();
+    m_decodedGraphicsROM.clear();
+    m_soundProgramROM.clear();
+    m_soundProgramROMEncrypted.clear();
+    m_soundSampleROM.clear();
     
     // Track which ROMs we've found
     std::vector<bool> foundROMs(m_gameInfo->romCount, false);
@@ -136,9 +136,9 @@ bool Cartridge::loadROMsFromDatabase(const std::map<std::string, std::vector<u8>
     std::vector<std::string> invalidROMs;
     
     // Track graphics ROM sizes for decoding
-    std::vector<u32> graphicsRomSizes;
-    u8 graphicsRomGroupSize = 1;
-    u32 graphicsRomSizeFix = calcGraphicsROMSizeFix(m_gameInfo);
+    std::vector<u32> graphicsROMSizes;
+    u8 graphicsROMGroupSize = 1;
+    u32 graphicsROMSizeFix = calcGraphicsROMSizeFix(m_gameInfo);
     
     // Load ROMs in database order
     bool interleaveInProgress = false;
@@ -211,61 +211,61 @@ bool Cartridge::loadROMsFromDatabase(const std::map<std::string, std::vector<u8>
                             if (entry.flags & ROM_FLAG_INTERLEAVE) {
                                 if (!interleaveInProgress) {
                                     // Even ROM second
-                                    m_programRom.resize(m_programRom.size() + pair.second.size() * 2);
-                                    interleavedCopy(m_programRom.end().base() - pair.second.size() * 2 + 1, pair.second.data(), pair.second.size());
+                                    m_programROM.resize(m_programROM.size() + pair.second.size() * 2);
+                                    interleavedCopy(m_programROM.end().base() - pair.second.size() * 2 + 1, pair.second.data(), pair.second.size());
                                 } else {
                                     // Odd ROM first
-                                    interleavedCopy(m_programRom.end().base() - pair.second.size() * 2, pair.second.data(), pair.second.size());
+                                    interleavedCopy(m_programROM.end().base() - pair.second.size() * 2, pair.second.data(), pair.second.size());
                                 }
                                 interleaveInProgress = !interleaveInProgress;
                             } else {
-                                m_programRom.insert(m_programRom.end(), pair.second.begin(), pair.second.end());
+                                m_programROM.insert(m_programROM.end(), pair.second.begin(), pair.second.end());
                             }
                         } else {
                             // CPS2: Store encrypted program ROMs directly
-                            m_programRomEncrypted.insert(m_programRomEncrypted.end(), pair.second.begin(), pair.second.end());
+                            m_programROMEncrypted.insert(m_programROMEncrypted.end(), pair.second.begin(), pair.second.end());
                         }
                         break;
                     case ROMType::GRAPHICS_SPLIT4:
-                        graphicsRomGroupSize = 4;
+                        graphicsROMGroupSize = 4;
                         // fall through
                     case ROMType::GRAPHICS:
                         log_info("Loading graphics: %s", entry.filename);
                         if (entry.flags & ROM_FLAG_INTERLEAVE) {
                             if (!interleaveInProgress) {
-                                m_graphicsRom.resize(m_graphicsRom.size() + pair.second.size() * 2);
-                                interleavedCopy(m_graphicsRom.end().base() - pair.second.size() * 2, pair.second.data(), pair.second.size());
+                                m_graphicsROM.resize(m_graphicsROM.size() + pair.second.size() * 2);
+                                interleavedCopy(m_graphicsROM.end().base() - pair.second.size() * 2, pair.second.data(), pair.second.size());
                             } else {
-                                interleavedCopy(m_graphicsRom.end().base() - pair.second.size() * 2 + 1, pair.second.data(), pair.second.size());
-                                graphicsRomSizes.push_back(entry.size * 2);
+                                interleavedCopy(m_graphicsROM.end().base() - pair.second.size() * 2 + 1, pair.second.data(), pair.second.size());
+                                graphicsROMSizes.push_back(entry.size * 2);
                             }
                             interleaveInProgress = !interleaveInProgress;
                         } else {
-                            m_graphicsRom.insert(m_graphicsRom.end(), pair.second.begin(), pair.second.end());
-                            if (graphicsRomSizeFix > 0 && entry.size < graphicsRomSizeFix) {
-                                m_graphicsRom.resize(m_graphicsRom.size() + graphicsRomSizeFix - entry.size);
-                                graphicsRomSizes.push_back(graphicsRomSizeFix);
+                            m_graphicsROM.insert(m_graphicsROM.end(), pair.second.begin(), pair.second.end());
+                            if (graphicsROMSizeFix > 0 && entry.size < graphicsROMSizeFix) {
+                                m_graphicsROM.resize(m_graphicsROM.size() + graphicsROMSizeFix - entry.size);
+                                graphicsROMSizes.push_back(graphicsROMSizeFix);
                             } else {
-                                graphicsRomSizes.push_back(entry.size);
+                                graphicsROMSizes.push_back(entry.size);
                             }
                         }
                         break;
                     case ROMType::SOUND_PROGRAM:
                         log_info("Loading sound program: %s", entry.filename);
-                        m_soundProgramRom.insert(m_soundProgramRom.end(), pair.second.begin(), pair.second.end());
+                        m_soundProgramROM.insert(m_soundProgramROM.end(), pair.second.begin(), pair.second.end());
                         break;
                     case ROMType::SOUND_SAMPLE:
                         log_info("Loading sound sample: %s", entry.filename);
                         if (entry.flags & ROM_FLAG_INTERLEAVE) {
                             if (!interleaveInProgress) {
-                                m_soundSampleRom.resize(m_soundSampleRom.size() + pair.second.size() * 2);
-                                interleavedCopy(m_soundSampleRom.end().base() - pair.second.size() * 2, pair.second.data(), pair.second.size());
+                                m_soundSampleROM.resize(m_soundSampleROM.size() + pair.second.size() * 2);
+                                interleavedCopy(m_soundSampleROM.end().base() - pair.second.size() * 2, pair.second.data(), pair.second.size());
                             } else {
-                                interleavedCopy(m_soundSampleRom.end().base() - pair.second.size() * 2 + 1, pair.second.data(), pair.second.size());
+                                interleavedCopy(m_soundSampleROM.end().base() - pair.second.size() * 2 + 1, pair.second.data(), pair.second.size());
                             }
                             interleaveInProgress = !interleaveInProgress;
                         } else {
-                            m_soundSampleRom.insert(m_soundSampleRom.end(), pair.second.begin(), pair.second.end());
+                            m_soundSampleROM.insert(m_soundSampleROM.end(), pair.second.begin(), pair.second.end());
                         }
                         break;
                     case ROMType::PLD:
@@ -299,22 +299,22 @@ bool Cartridge::loadROMsFromDatabase(const std::map<std::string, std::vector<u8>
     
     // Update sizes
     if (m_cpsVer == 1) {
-        m_programRomSize = static_cast<u32>(m_programRom.size());
+        m_programROMSize = static_cast<u32>(m_programROM.size());
     } else {
-        m_programRomSize = static_cast<u32>(m_programRomEncrypted.size());
+        m_programROMSize = static_cast<u32>(m_programROMEncrypted.size());
     }
-    m_graphicsRomSize = static_cast<u32>(m_graphicsRom.size());
-    m_soundProgramRomSize = static_cast<u32>(m_soundProgramRom.size());
-    m_soundSampleRomSize = static_cast<u32>(m_soundSampleRom.size());
+    m_graphicsROMSize = static_cast<u32>(m_graphicsROM.size());
+    m_soundProgramROMSize = static_cast<u32>(m_soundProgramROM.size());
+    m_soundSampleROMSize = static_cast<u32>(m_soundSampleROM.size());
     
     if (m_cpsVer == 1) {
         if (isCPS1QSound()) {
             // Save the original encrypted sound program ROM
-            m_soundProgramRomEncrypted.resize(m_soundProgramRom.size());
-            std::memcpy(m_soundProgramRomEncrypted.data(), m_soundProgramRom.data(), m_soundProgramRom.size());
+            m_soundProgramROMEncrypted.resize(m_soundProgramROM.size());
+            std::memcpy(m_soundProgramROMEncrypted.data(), m_soundProgramROM.data(), m_soundProgramROM.size());
             // Double the size of the sound program ROM for decryption
-            m_soundProgramRom.resize(m_soundProgramRom.size() * 2);
-            m_soundProgramRomSize = static_cast<u32>(m_soundProgramRom.size());
+            m_soundProgramROM.resize(m_soundProgramROM.size() * 2);
+            m_soundProgramROMSize = static_cast<u32>(m_soundProgramROM.size());
             // Decrypt CPS1 sound program ROM
             log_info("Decrypting sound program ROM...");
             decryptCPS1SoundProgramROM();
@@ -325,28 +325,28 @@ bool Cartridge::loadROMsFromDatabase(const std::map<std::string, std::vector<u8>
     }
     
     // Byteswap program ROM (both CPS1 and CPS2 use big-endian for 68000)
-    byteswap(m_programRom);
-    byteswap(m_programRomEncrypted);
+    byteswap(m_programROM);
+    byteswap(m_programROMEncrypted);
     
     // Byteswap sound sample ROM for CPS2
     if (m_cpsVer == 2) {
-        byteswap(m_soundSampleRom);
+        byteswap(m_soundSampleROM);
     }
     
     // Update graphics ROM sizes by group size
-    if (graphicsRomGroupSize > 1) {
-        std::vector<u32> newGraphicsRomSizes(graphicsRomSizes.size() / graphicsRomGroupSize);
-        for (u32 i = 0; i < graphicsRomSizes.size(); i += graphicsRomGroupSize) {
-            for (u8 j = 0; j < graphicsRomGroupSize; j++) {
-                newGraphicsRomSizes[i / graphicsRomGroupSize] += graphicsRomSizes[i + j];
+    if (graphicsROMGroupSize > 1) {
+        std::vector<u32> newGraphicsROMSizes(graphicsROMSizes.size() / graphicsROMGroupSize);
+        for (u32 i = 0; i < graphicsROMSizes.size(); i += graphicsROMGroupSize) {
+            for (u8 j = 0; j < graphicsROMGroupSize; j++) {
+                newGraphicsROMSizes[i / graphicsROMGroupSize] += graphicsROMSizes[i + j];
             }
         }
-        graphicsRomSizes = newGraphicsRomSizes;
+        graphicsROMSizes = newGraphicsROMSizes;
     }
     // Decode graphics ROM (CPS1 and CPS2 use different decoding methods)
-    decodeGraphicsROM(graphicsRomSizes);
+    decodeGraphicsROM(graphicsROMSizes);
     if (m_video) {
-        m_video->setDecodedGraphics(m_decodedGraphicsRom);
+        m_video->setDecodedGraphics(m_decodedGraphicsROM);
     }
     
     return true;
@@ -363,7 +363,7 @@ void Cartridge::decryptCPS1SoundProgramROM() {
     }
 
     decryptCPS1(k->swapKey1, k->swapKey2, k->addrKey, k->xorKey,
-                    m_soundProgramRom.data(), m_soundProgramRom.size());
+                    m_soundProgramROM.data(), m_soundProgramROM.size());
 }
 
 void Cartridge::decryptCPS2ProgramROM() {
@@ -373,13 +373,13 @@ void Cartridge::decryptCPS2ProgramROM() {
     }
     
     // Allocate output buffer for decrypted ROM
-    m_programRom.resize(m_programRomEncrypted.size());
+    m_programROM.resize(m_programROMEncrypted.size());
     
     // Check if we have valid decryption keys
     if (m_decryptKey[0] == 0 && m_decryptKey[1] == 0 && m_decryptKey[2] == 0 && m_decryptKey[3] == 0) {
         log_error("Warning: No decryption keys found. ROM may not work correctly.");
         // Copy encrypted ROM as-is
-        m_programRom = m_programRomEncrypted;
+        m_programROM = m_programROMEncrypted;
         return;
     }
     
@@ -400,13 +400,13 @@ void Cartridge::decryptCPS2ProgramROM() {
     // If decrypt range not set, use default (entire ROM)
     if (m_decryptStart == 0 && m_decryptEnd == 0) {
         lower_limit = 0;
-        upper_limit = static_cast<u32>(m_programRomEncrypted.size() / 2);
+        upper_limit = static_cast<u32>(m_programROMEncrypted.size() / 2);
     }
     
     // Perform decryption
     decryptCPS2(master_key, lower_limit, upper_limit,
-                      m_programRomEncrypted.data(), m_programRom.data(),
-                      static_cast<u32>(m_programRomEncrypted.size()));
+                      m_programROMEncrypted.data(), m_programROM.data(),
+                      static_cast<u32>(m_programROMEncrypted.size()));
 }
 
 void Cartridge::byteswap(std::vector<u8>& rom) {
@@ -429,8 +429,8 @@ void Cartridge::reset() {
 }
 
 u8 Cartridge::readROM8(u32 address) {
-    if (address < m_programRomSize) {
-        return m_programRom[address];
+    if (address < m_programROMSize) {
+        return m_programROM[address];
     }
     return 0;
 }
@@ -445,8 +445,8 @@ u16 Cartridge::readROM16(u32 address) {
 u8 Cartridge::readEncryptedROM8(u32 address) {
     // For CPS2, read from encrypted ROM (for data reads like exception vectors)
     // For CPS1, encrypted ROM doesn't exist, so use decrypted ROM
-    if (m_cpsVer == 2 && address < m_programRomEncrypted.size()) {
-        return m_programRomEncrypted[address];
+    if (m_cpsVer == 2 && address < m_programROMEncrypted.size()) {
+        return m_programROMEncrypted[address];
     }
     return readROM8(address);
 }
@@ -459,22 +459,22 @@ u16 Cartridge::readEncryptedROM16(u32 address) {
 }
 
 u8 Cartridge::readGraphicsROM8(u32 address) const {
-    if (address < m_graphicsRomSize) {
-        return m_graphicsRom[address];
+    if (address < m_graphicsROMSize) {
+        return m_graphicsROM[address];
     }
     return 0;
 }
 
 u8 Cartridge::readSoundROM8(u32 address) const {
-    if (address < m_soundProgramRom.size()) {
-        return m_soundProgramRom[address];
+    if (address < m_soundProgramROM.size()) {
+        return m_soundProgramROM[address];
     }
     return 0;
 }
 
 u8 Cartridge::readEncryptedSoundROM8(u32 address) const {
-    if (address < m_soundProgramRomEncrypted.size()) {
-        return m_soundProgramRomEncrypted[address];
+    if (address < m_soundProgramROMEncrypted.size()) {
+        return m_soundProgramROMEncrypted[address];
     }
     return 0;
 }
@@ -534,8 +534,8 @@ u32 Cartridge::calcGraphicsROMSizeFix(const GameInfo* gameInfo) {
     return maxSize;
 }
 
-void Cartridge::decodeGraphicsROM(const std::vector<u32>& graphicsRomSizes) {
-    if (m_graphicsRom.empty()) {
+void Cartridge::decodeGraphicsROM(const std::vector<u32>& graphicsROMSizes) {
+    if (m_graphicsROM.empty()) {
         log_error("Cartridge: No graphics ROM data to decode");
         return;
     }
@@ -543,28 +543,28 @@ void Cartridge::decodeGraphicsROM(const std::vector<u32>& graphicsRomSizes) {
     log_info("Decoding graphics ROM...");
     
     if (m_cpsVer == 1) {
-        decodeGraphicsROMCPS1(graphicsRomSizes);
+        decodeGraphicsROMCPS1(graphicsROMSizes);
     } else {
-        decodeGraphicsROMCPS2(graphicsRomSizes);
+        decodeGraphicsROMCPS2(graphicsROMSizes);
     }
 }
 
-void Cartridge::decodeGraphicsROMCPS1(const std::vector<u32>& graphicsRomSizes) {
-    u32 srcSize = static_cast<u32>(m_graphicsRom.size());
+void Cartridge::decodeGraphicsROMCPS1(const std::vector<u32>& graphicsROMSizes) {
+    u32 srcSize = static_cast<u32>(m_graphicsROM.size());
     
     // Output size: same as input (1:1 ratio)
     u32 dstSize = srcSize;
-    m_decodedGraphicsRom.resize(dstSize, 0);
+    m_decodedGraphicsROM.resize(dstSize, 0);
     
     // Helper lambda: Process a single ROM in byte mode (for small ROMs < 512KB)
-    auto processByteModeRom = [this, srcSize](u32 romOffset, u32 romSize, u32 outputBase, u32 bitShift, u32 halfOffset) {
+    auto processByteModeROM = [this, srcSize](u32 romOffset, u32 romSize, u32 outputBase, u32 bitShift, u32 halfOffset) {
         for (u32 i = 0; i < romSize && (romOffset + i) < srcSize; i++) {
             u32 outputOffset = outputBase + (i * 8) + halfOffset;
-            u8 byteValue = m_graphicsRom[romOffset + i];
+            u8 byteValue = m_graphicsROM[romOffset + i];
             u32 pixelData = m_sepTable[byteValue];
             pixelData <<= bitShift;
-            if (outputOffset < m_decodedGraphicsRom.size()) {
-                *reinterpret_cast<u32*>(m_decodedGraphicsRom.data() + outputOffset) |= pixelData;
+            if (outputOffset < m_decodedGraphicsROM.size()) {
+                *reinterpret_cast<u32*>(m_decodedGraphicsROM.data() + outputOffset) |= pixelData;
             }
         }
     };
@@ -572,12 +572,12 @@ void Cartridge::decodeGraphicsROMCPS1(const std::vector<u32>& graphicsRomSizes) 
     // Helper lambda: Process a byte pair from a ROM in word mode (for standard ROMs >= 512KB)
     auto processWordModeBytePair = [this, srcSize](u32 romOffset, u32 byteIndex, u32 outputOffset, u32 bitShift) {
         if (romOffset + byteIndex + 1 < srcSize) {
-            u8 byte0 = m_graphicsRom[romOffset + byteIndex];
-            u8 byte1 = m_graphicsRom[romOffset + byteIndex + 1];
+            u8 byte0 = m_graphicsROM[romOffset + byteIndex];
+            u8 byte1 = m_graphicsROM[romOffset + byteIndex + 1];
             u32 pixelData = m_sepTable[byte0] | (m_sepTable[byte1] << 1);
             pixelData <<= bitShift;
-            if (outputOffset < m_decodedGraphicsRom.size()) {
-                *reinterpret_cast<u32*>(m_decodedGraphicsRom.data() + outputOffset) |= pixelData;
+            if (outputOffset < m_decodedGraphicsROM.size()) {
+                *reinterpret_cast<u32*>(m_decodedGraphicsROM.data() + outputOffset) |= pixelData;
             }
         }
     };
@@ -586,26 +586,26 @@ void Cartridge::decodeGraphicsROMCPS1(const std::vector<u32>& graphicsRomSizes) 
     u32 offset = 0;
     u32 romIndex = 0;
     
-    while (offset < srcSize && romIndex < graphicsRomSizes.size()) {
+    while (offset < srcSize && romIndex < graphicsROMSizes.size()) {
         u32 outputBase = offset;
-        u32 firstRomSize = graphicsRomSizes[romIndex];
+        u32 firstROMSize = graphicsROMSizes[romIndex];
         
         // Check size of first ROM in this group to determine decoding method
-        if (firstRomSize < 0x80000) {
+        if (firstROMSize < 0x80000) {
             // Small ROMs (< 512KB): Each ROM provides 1 bit per pixel, requiring 8 ROMs instead of 4
-            if (romIndex + 7 < graphicsRomSizes.size()) {
+            if (romIndex + 7 < graphicsROMSizes.size()) {
                 // Left half: ROM 0-3 (shifts 0, 1, 2, 3)
                 for (u32 shift = 0; shift < 4; shift++) {
-                    u32 romSize = graphicsRomSizes[romIndex];
-                    processByteModeRom(offset, romSize, outputBase, shift, 0);
+                    u32 romSize = graphicsROMSizes[romIndex];
+                    processByteModeROM(offset, romSize, outputBase, shift, 0);
                     offset += romSize;
                     romIndex++;
                 }
                 
                 // Right half: ROM 4-7 (shifts 0, 1, 2, 3)
                 for (u32 shift = 0; shift < 4; shift++) {
-                    u32 romSize = graphicsRomSizes[romIndex];
-                    processByteModeRom(offset, romSize, outputBase, shift, 4);
+                    u32 romSize = graphicsROMSizes[romIndex];
+                    processByteModeROM(offset, romSize, outputBase, shift, 4);
                     offset += romSize;
                     romIndex++;
                 }
@@ -615,11 +615,11 @@ void Cartridge::decodeGraphicsROMCPS1(const std::vector<u32>& graphicsRomSizes) 
             }
         } else {
             // Standard ROMs (>= 512KB): Process 4 ROMs for word mode
-            if (romIndex + 3 < graphicsRomSizes.size()) {
-                u32 rom0Size = graphicsRomSizes[romIndex];
-                u32 rom1Size = graphicsRomSizes[romIndex + 1];
-                u32 rom2Size = graphicsRomSizes[romIndex + 2];
-                u32 rom3Size = graphicsRomSizes[romIndex + 3];
+            if (romIndex + 3 < graphicsROMSizes.size()) {
+                u32 rom0Size = graphicsROMSizes[romIndex];
+                u32 rom1Size = graphicsROMSizes[romIndex + 1];
+                u32 rom2Size = graphicsROMSizes[romIndex + 2];
+                u32 rom3Size = graphicsROMSizes[romIndex + 3];
                 
                 // Use the minimum size to ensure we don't overrun
                 u32 romChipSize = std::min({rom0Size, rom1Size, rom2Size, rom3Size});
@@ -653,33 +653,33 @@ void Cartridge::decodeGraphicsROMCPS1(const std::vector<u32>& graphicsRomSizes) 
     }
 }
 
-void Cartridge::decodeGraphicsROMCPS2(const std::vector<u32>& graphicsRomSizes) {
+void Cartridge::decodeGraphicsROMCPS2(const std::vector<u32>& graphicsROMSizes) {
     // Output size calculation:
     // For standard 0x80000 ROMs: 1 section → 0x200000 bytes = 4x input
     u32 dstSize = 0;
-    for (u32 i = 0; i < graphicsRomSizes.size(); i += 4) {
-        u32 maxRomSize = 0;
-        for (u32 j = 0; j < 4 && (i + j) < graphicsRomSizes.size(); j++) {
-            if (graphicsRomSizes[i + j] > maxRomSize) {
-                maxRomSize = graphicsRomSizes[i + j];
+    for (u32 i = 0; i < graphicsROMSizes.size(); i += 4) {
+        u32 maxROMSize = 0;
+        for (u32 j = 0; j < 4 && (i + j) < graphicsROMSizes.size(); j++) {
+            if (graphicsROMSizes[i + j] > maxROMSize) {
+                maxROMSize = graphicsROMSizes[i + j];
             }
         }
         // Each section (0x80000) produces 0x200000 bytes
-        u32 numSections = maxRomSize >> 19;
-        if (numSections == 0 && maxRomSize > 0) numSections = 1;
+        u32 numSections = maxROMSize >> 19;
+        if (numSections == 0 && maxROMSize > 0) numSections = 1;
         dstSize += numSections * 0x200000;
     }
     
-    m_decodedGraphicsRom.resize(dstSize, 0);
+    m_decodedGraphicsROM.resize(dstSize, 0);
     
     // Process graphics in groups of 4 ROMs
-    if (graphicsRomSizes.size() < 4) {
+    if (graphicsROMSizes.size() < 4) {
         log_error("Error: CPS2 requires at least 4 graphics ROMs");
         return;
     }
     
     // Process a single CPS2 ROM section
-    auto processCps2Section100000 = [this](u8* tileOutput, const u8* romSource, u32 bitShift) {
+    auto processCPS2Section100000 = [this](u8* tileOutput, const u8* romSource, u32 bitShift) {
         u8* tileEnd = tileOutput + 0x100000;
         
         do {
@@ -693,23 +693,23 @@ void Cartridge::decodeGraphicsROMCPS2(const std::vector<u32>& graphicsRomSizes) 
     };
     
     // Process a single CPS2 ROM
-    auto processCps2Rom = [processCps2Section100000](u8* tileOutput, const u8* romData, u32 romLength, u32 bitShift) {
+    auto processCPS2ROM = [processCPS2Section100000](u8* tileOutput, const u8* romData, u32 romLength, u32 bitShift) {
         u8* currentTileOutput = tileOutput;
-        const u8* currentRomData = romData;
+        const u8* currentROMData = romData;
         
         // Process in sections: for each 0x80000 section of ROM, create two 0x100000 sections of output
         u32 numSections = romLength >> 19;
         for (u32 sectionIndex = 0; sectionIndex < numSections; sectionIndex++) {
             // First 0x100000 section: read from current ROM position
-            processCps2Section100000(currentTileOutput, currentRomData, bitShift);
+            processCPS2Section100000(currentTileOutput, currentROMData, bitShift);
             currentTileOutput += 0x100000;
             
             // Second 0x100000 section: read from current ROM position + 2 bytes
-            processCps2Section100000(currentTileOutput, currentRomData + 2, bitShift);
+            processCPS2Section100000(currentTileOutput, currentROMData + 2, bitShift);
             currentTileOutput += 0x100000;
             
             // Advance to next 512KB section of ROM
-            currentRomData += 0x80000;
+            currentROMData += 0x80000;
         }
     };
     
@@ -717,41 +717,41 @@ void Cartridge::decodeGraphicsROMCPS2(const std::vector<u32>& graphicsRomSizes) 
     u32 romIndex = 0;
     u32 outOffset = 0;
     
-    while (romIndex + 3 < graphicsRomSizes.size()) {
-        u32 rom0Size = graphicsRomSizes[romIndex];
-        u32 rom1Size = graphicsRomSizes[romIndex + 1];
-        u32 rom2Size = graphicsRomSizes[romIndex + 2];
-        u32 rom3Size = graphicsRomSizes[romIndex + 3];
+    while (romIndex + 3 < graphicsROMSizes.size()) {
+        u32 rom0Size = graphicsROMSizes[romIndex];
+        u32 rom1Size = graphicsROMSizes[romIndex + 1];
+        u32 rom2Size = graphicsROMSizes[romIndex + 2];
+        u32 rom3Size = graphicsROMSizes[romIndex + 3];
         
-        // Calculate ROM offsets in m_graphicsRom
+        // Calculate ROM offsets in m_graphicsROM
         u32 rom0Offset = 0;
         for (u32 i = 0; i < romIndex; i++) {
-            rom0Offset += graphicsRomSizes[i];
+            rom0Offset += graphicsROMSizes[i];
         }
         u32 rom1Offset = rom0Offset + rom0Size;
         u32 rom2Offset = rom1Offset + rom1Size;
         u32 rom3Offset = rom2Offset + rom2Size;
         
         // Process ROM 0: left half, shift 0
-        processCps2Rom(m_decodedGraphicsRom.data() + outOffset, 
-                      m_graphicsRom.data() + rom0Offset, rom0Size, 0);
+        processCPS2ROM(m_decodedGraphicsROM.data() + outOffset, 
+                      m_graphicsROM.data() + rom0Offset, rom0Size, 0);
         
         // Process ROM 1: left half, shift 2
-        processCps2Rom(m_decodedGraphicsRom.data() + outOffset, 
-                      m_graphicsRom.data() + rom1Offset, rom1Size, 2);
+        processCPS2ROM(m_decodedGraphicsROM.data() + outOffset, 
+                      m_graphicsROM.data() + rom1Offset, rom1Size, 2);
         
         // Process ROM 2: right half, shift 0
-        processCps2Rom(m_decodedGraphicsRom.data() + outOffset + 4, 
-                      m_graphicsRom.data() + rom2Offset, rom2Size, 0);
+        processCPS2ROM(m_decodedGraphicsROM.data() + outOffset + 4, 
+                      m_graphicsROM.data() + rom2Offset, rom2Size, 0);
         
         // Process ROM 3: right half, shift 2
-        processCps2Rom(m_decodedGraphicsRom.data() + outOffset + 4, 
-                      m_graphicsRom.data() + rom3Offset, rom3Size, 2);
+        processCPS2ROM(m_decodedGraphicsROM.data() + outOffset + 4, 
+                      m_graphicsROM.data() + rom3Offset, rom3Size, 2);
         
         // Advance output offset: each 0x80000 ROM produces 0x200000 bytes of output
-        u32 maxRomSize = std::max({rom0Size, rom1Size, rom2Size, rom3Size});
-        u32 numSections = maxRomSize >> 19;
-        if (numSections == 0 && maxRomSize > 0) numSections = 1;
+        u32 maxROMSize = std::max({rom0Size, rom1Size, rom2Size, rom3Size});
+        u32 numSections = maxROMSize >> 19;
+        if (numSections == 0 && maxROMSize > 0) numSections = 1;
         outOffset += numSections * 0x200000;
         romIndex += 4;
     }

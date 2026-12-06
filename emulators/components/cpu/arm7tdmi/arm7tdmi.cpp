@@ -33,7 +33,7 @@ const int ARM7TDMI::s_regBank[kNumModes][18] = {
 // ============================================================================
 void ARM7TDMI::reset() {
     std::memset(m_regs, 0, sizeof(m_regs));
-    std::memset(&m_pendingIrq, 0, 6); // zero all 6 pending flags
+    std::memset(&m_pendingIRQ, 0, 6); // zero all 6 pending flags
     switchMode(Mode::SVC);
     m_regs[CPSR] |= Flag::I | Flag::F | 0x10; // bit4 always set for valid modes
     pc() = 0;
@@ -47,7 +47,7 @@ void ARM7TDMI::getContext(void* dst) const {
     if (!dst) return;
     State st;
     std::memcpy(st.regs, m_regs, sizeof(m_regs));
-    st.pendingIrq  = m_pendingIrq;  st.pendingFiq  = m_pendingFiq;
+    st.pendingIRQ  = m_pendingIRQ;  st.pendingFiq  = m_pendingFiq;
     st.pendingAbtD = m_pendingAbtD; st.pendingAbtP = m_pendingAbtP;
     st.pendingUnd  = m_pendingUnd;  st.pendingSwi  = m_pendingSwi;
     st.totalCycles = m_totalCycles;
@@ -59,7 +59,7 @@ void ARM7TDMI::setContext(const void* src) {
     State st;
     std::memcpy(&st, src, sizeof(st));
     std::memcpy(m_regs, st.regs, sizeof(m_regs));
-    m_pendingIrq  = st.pendingIrq;  m_pendingFiq  = st.pendingFiq;
+    m_pendingIRQ  = st.pendingIRQ;  m_pendingFiq  = st.pendingFiq;
     m_pendingAbtD = st.pendingAbtD; m_pendingAbtP = st.pendingAbtP;
     m_pendingUnd  = st.pendingUnd;  m_pendingSwi  = st.pendingSwi;
     m_totalCycles = st.totalCycles;
@@ -346,7 +346,7 @@ void ARM7TDMI::checkIRQState() {
     }
 
     // IRQ — only if I bit is clear
-    if (m_pendingIrq && !(savedCPSR & Flag::I)) {
+    if (m_pendingIRQ && !(savedCPSR & Flag::I)) {
         switchMode(Mode::IRQ);
         setRegBanked(14, savedPC);
         setSPSR(savedCPSR);
@@ -402,7 +402,7 @@ void ARM7TDMI::checkIRQState() {
 // ============================================================================
 void ARM7TDMI::setIRQLine(int line, int state) {
     switch (line) {
-    case IRQ_IRQ:            m_pendingIrq  = state & 1; break;
+    case IRQ_IRQ:            m_pendingIRQ  = state & 1; break;
     case IRQ_FIQ:            m_pendingFiq  = state & 1; break;
     case IRQ_ABORT_DATA:     m_pendingAbtD = state & 1; break;
     case IRQ_ABORT_PREFETCH: m_pendingAbtP = state & 1; break;

@@ -197,7 +197,7 @@ void VDP::writeData(u16 value) {
     if (m_dmaFillPending) {
         m_dmaFillPending = false;
         writeDataInternal(value);
-        dmaVramFill(value);
+        dmaVRAMFill(value);
         return;
     }
 
@@ -308,21 +308,21 @@ void VDP::startDMA() {
     switch (mode) {
         case 0:
         case 1:
-            dmaMemoryToVdp();
+            dmaMemoryToVDP();
             break;
         case 2:
             // VRAM fill waits for the next data port write to supply the value.
             m_dmaFillPending = true;
             return;
         case 3:
-            dmaVramCopy();
+            dmaVRAMCopy();
             break;
     }
 
     m_status &= ~0x0002;
 }
 
-void VDP::dmaMemoryToVdp() {
+void VDP::dmaMemoryToVDP() {
     u32 length = dmaLength();
     u32 source = ((static_cast<u32>(m_regs[23]) & 0x7F) << 17) |
                  (static_cast<u32>(m_regs[22]) << 9) |
@@ -344,7 +344,7 @@ void VDP::dmaMemoryToVdp() {
     if (m_cpu) m_cpu->stall((length * 12) / 5);
 }
 
-void VDP::dmaVramFill(u16 value) {
+void VDP::dmaVRAMFill(u16 value) {
     u32 length = dmaLength();
     u8 fill = static_cast<u8>(value >> 8);
 
@@ -360,7 +360,7 @@ void VDP::dmaVramFill(u16 value) {
     if (m_cpu) m_cpu->stall(length);
 }
 
-void VDP::dmaVramCopy() {
+void VDP::dmaVRAMCopy() {
     u32 length = dmaLength();
     u32 source = (static_cast<u32>(m_regs[22]) << 8) | m_regs[21];
 

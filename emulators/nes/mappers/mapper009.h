@@ -24,8 +24,8 @@ private:
     void updateBanks();
     
     u8 m_prgBank;
-    u8 m_leftChrPage[2];   // Two pages for left bank (4KB at $0000)
-    u8 m_rightChrPage[2];  // Two pages for right bank (4KB at $1000)
+    u8 m_leftCHRPage[2];   // Two pages for left bank (4KB at $0000)
+    u8 m_rightCHRPage[2];  // Two pages for right bank (4KB at $1000)
     u8 m_leftLatch;        // 0 or 1
     u8 m_rightLatch;       // 0 or 1
     

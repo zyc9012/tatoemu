@@ -84,9 +84,9 @@ private:
 
     // --- DMA ---
     void startDMA();
-    void dmaMemoryToVdp();
-    void dmaVramFill(u16 value);
-    void dmaVramCopy();
+    void dmaMemoryToVDP();
+    void dmaVRAMFill(u16 value);
+    void dmaVRAMCopy();
 
     // --- rendering ---
     void renderLine(u32 line);

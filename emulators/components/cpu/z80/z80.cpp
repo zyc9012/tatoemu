@@ -1314,8 +1314,8 @@ void Z80::takeInterrupt() {
     // Clear both interrupt flip flops
     m_s.iff1 = m_s.iff2 = 0;
 
-    if (m_s.holdIrq) {
-        m_s.holdIrq = 0;
+    if (m_s.holdIRQ) {
+        m_s.holdIRQ = 0;
         m_s.irqState = 0;
     }
 
@@ -1399,7 +1399,7 @@ int Z80::execute(int cycles) {
 
 // --- IRQ line handling ---
 
-void Z80::setIrqLine(int irqLine, int state) {
+void Z80::setIRQLine(int irqLine, int state) {
     if (irqLine == InputLineNmi) {
         if (m_s.nmiState == ClearLine && state != ClearLine)
             m_s.nmiPending = 1;

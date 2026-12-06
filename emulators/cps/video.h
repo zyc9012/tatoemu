@@ -121,7 +121,7 @@ private:
     u32 m_cyclesPerFrame;
     u32 m_cyclesPerScanline;
     // Number of CPS2 beam-synced raster IRQs recorded this frame.
-    s32 m_rasterIrqCount;
+    s32 m_rasterIRQCount;
     
     // Palette dirty flag
     bool m_paletteNeedsUpdate;

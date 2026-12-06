@@ -87,7 +87,7 @@ public:
 
     CheatEngine& getCheatEngine() { return m_cheatEngine; }
     MemSearcher&  getSearcher()   { return m_searcher; }
-    fs::path      getRomPath()    const { return m_romFilename; }
+    fs::path      getROMPath()    const { return m_romFilename; }
 
 private:
     bool initialize();

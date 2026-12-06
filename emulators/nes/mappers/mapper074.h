@@ -21,13 +21,13 @@ protected:
     template <typename Visit> void visitState(Visit visit);
 
     void updateBanks() override;
-    bool isChrRamBank(u8 bank) const;
+    bool isCHRRAMBank(u8 bank) const;
     
-    bool m_chrRamBank[8];  // Track which CHR banks use RAM
+    bool m_chrRAMBank[8];  // Track which CHR banks use RAM
     u8 m_chrBankValue[8];  // Store the bank value for CHR RAM mapping
     
     // 2KB CHR RAM (for banks 0x08-0x09)
-    u8 m_chrRam[0x800];
+    u8 m_chrRAM[0x800];
 };
 
 } // namespace nes

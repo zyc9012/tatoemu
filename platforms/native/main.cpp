@@ -47,7 +47,7 @@ int main(int argc, char* argv[]) {
         log_info("  --volume <0-100>      Audio volume (default: %d)", Config::Audio::Volume);
         log_info("  --neo-sys <system>    NeoGeo system: aes, mvs (default: mvs)");
         log_info("  --neo-bios <index>    NeoGeo BIOS index: 0 ~ %d (default: %d)",
-                 static_cast<int>(neogeo::Config::MaxBiosIndex), static_cast<int>(neogeo::Config::BiosIndex));
+                 static_cast<int>(neogeo::Config::MaxBIOSIndex), static_cast<int>(neogeo::Config::BIOSIndex));
         return 1;
     }
 
@@ -84,9 +84,9 @@ int main(int argc, char* argv[]) {
                 log_error("Warning: Unknown NeoGeo system '%s', ignoring", system);
             }
         } else if (arg == "--neo-bios" && i + 1 < argc) {
-            if (!neogeo::Config::parseBiosIndex(argv_narrow[++i], neogeo::Config::BiosIndex)) {
+            if (!neogeo::Config::parseBIOSIndex(argv_narrow[++i], neogeo::Config::BIOSIndex)) {
                 log_error("Warning: NeoGeo BIOS index should be between 0 and %d, using %d",
-                          static_cast<int>(neogeo::Config::MaxBiosIndex), static_cast<int>(neogeo::Config::BiosIndex));
+                          static_cast<int>(neogeo::Config::MaxBIOSIndex), static_cast<int>(neogeo::Config::BIOSIndex));
             }
         } else if (arg[0] != '-') {
             // Positional argument (rom file)

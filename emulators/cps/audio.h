@@ -26,7 +26,7 @@ public:
     // Called at end of frame — catches up Z80, renders all samples, mixes, outputs.
     void endFrame(double gameSpeed);
     
-    void setSoundCPU(SoundCPU* soundCpu);
+    void setSoundCPU(SoundCPU* soundCPU);
     void setCPU(CPU* cpu) { m_cpu = cpu; }
     void setMemory(Memory* memory);
     void setAudioDevice(::AudioDevice* audioDevice) { m_audioDevice = audioDevice; }
@@ -48,7 +48,7 @@ public:
 private:
     template <typename Visit> void visitState(Visit visit);
 
-    SoundCPU* m_soundCpu;
+    SoundCPU* m_soundCPU;
     CPU* m_cpu;
     Memory* m_memory;
     Cartridge* m_cartridge;

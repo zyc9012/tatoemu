@@ -13,8 +13,8 @@ Memory::Memory() {
 }
 
 void Memory::reset() {
-    m_workRam.fill(0);
-    m_z80Ram.fill(0);
+    m_workRAM.fill(0);
+    m_z80RAM.fill(0);
     m_z80BankBase = 0;
     m_z80BankShift = 0;
     m_z80BankLatch = 0;
@@ -106,7 +106,7 @@ u8 Memory::read8(u32 address) {
     }
 
     if (address >= 0xE00000) {
-        return m_workRam[address & (WORK_RAM_SIZE - 1)];
+        return m_workRAM[address & (WORK_RAM_SIZE - 1)];
     }
 
     if (address >= 0xA00000 && address < 0xA10000) {
@@ -121,7 +121,7 @@ u8 Memory::read8(u32 address) {
 
     if (address == 0xA11100 || address == 0xA11101) {
         // Bit 0 (of the high byte) clear means the 68000 has been granted the bus.
-        const bool granted = m_soundCpu && m_soundCpu->isBusGranted();
+        const bool granted = m_soundCPU && m_soundCPU->isBusGranted();
         if (address == 0xA11100) return granted ? 0x00 : 0x01;
         return 0x00;
     }
@@ -143,7 +143,7 @@ u16 Memory::read16(u32 address) {
 
     if (address >= 0xE00000) {
         const u32 offset = address & (WORK_RAM_SIZE - 1);
-        return static_cast<u16>((m_workRam[offset] << 8) | m_workRam[offset + 1]);
+        return static_cast<u16>((m_workRAM[offset] << 8) | m_workRAM[offset + 1]);
     }
 
     if (address >= 0xC00000 && address < 0xC00020) {
@@ -162,7 +162,7 @@ u16 Memory::read16(u32 address) {
     }
 
     if (address == 0xA11100) {
-        return (m_soundCpu && m_soundCpu->isBusGranted()) ? 0x0000 : 0x0100;
+        return (m_soundCPU && m_soundCPU->isBusGranted()) ? 0x0000 : 0x0100;
     }
 
     return 0xFFFF;
@@ -172,7 +172,7 @@ void Memory::write8(u32 address, u8 value) {
     address &= 0xFFFFFF;
 
     if (address >= 0xE00000) {
-        m_workRam[address & (WORK_RAM_SIZE - 1)] = value;
+        m_workRAM[address & (WORK_RAM_SIZE - 1)] = value;
         return;
     }
 
@@ -192,12 +192,12 @@ void Memory::write8(u32 address, u8 value) {
     }
 
     if (address == 0xA11100 || address == 0xA11101) {
-        if (address == 0xA11100 && m_soundCpu) m_soundCpu->setBusRequest((value & 0x01) != 0);
+        if (address == 0xA11100 && m_soundCPU) m_soundCPU->setBusRequest((value & 0x01) != 0);
         return;
     }
 
     if (address == 0xA11200 || address == 0xA11201) {
-        if (address == 0xA11200 && m_soundCpu) m_soundCpu->setResetLine((value & 0x01) == 0);
+        if (address == 0xA11200 && m_soundCPU) m_soundCPU->setResetLine((value & 0x01) == 0);
         return;
     }
 
@@ -219,8 +219,8 @@ void Memory::write16(u32 address, u16 value) {
 
     if (address >= 0xE00000) {
         const u32 offset = address & (WORK_RAM_SIZE - 1);
-        m_workRam[offset]     = static_cast<u8>(value >> 8);
-        m_workRam[offset + 1] = static_cast<u8>(value & 0xFF);
+        m_workRAM[offset]     = static_cast<u8>(value >> 8);
+        m_workRAM[offset + 1] = static_cast<u8>(value & 0xFF);
         return;
     }
 
@@ -245,12 +245,12 @@ void Memory::write16(u32 address, u16 value) {
     }
 
     if (address == 0xA11100) {
-        if (m_soundCpu) m_soundCpu->setBusRequest((value & 0x0100) != 0);
+        if (m_soundCPU) m_soundCPU->setBusRequest((value & 0x0100) != 0);
         return;
     }
 
     if (address == 0xA11200) {
-        if (m_soundCpu) m_soundCpu->setResetLine((value & 0x0100) == 0);
+        if (m_soundCPU) m_soundCPU->setResetLine((value & 0x0100) == 0);
         return;
     }
 
@@ -268,7 +268,7 @@ u16 Memory::readDMA16(u32 address) {
     }
     if (address >= 0xE00000) {
         const u32 offset = address & (WORK_RAM_SIZE - 1);
-        return static_cast<u16>((m_workRam[offset] << 8) | m_workRam[offset + 1]);
+        return static_cast<u16>((m_workRAM[offset] << 8) | m_workRAM[offset + 1]);
     }
     return 0xFFFF;
 }
@@ -279,7 +279,7 @@ u16 Memory::readDMA16(u32 address) {
 
 u8 Memory::readZ80(u16 address) {
     if (address < 0x4000) {
-        return m_z80Ram[address & (Z80_RAM_SIZE - 1)];
+        return m_z80RAM[address & (Z80_RAM_SIZE - 1)];
     }
 
     if (address < 0x6000) {
@@ -306,7 +306,7 @@ u8 Memory::readZ80(u16 address) {
 
 void Memory::writeZ80(u16 address, u8 value) {
     if (address < 0x4000) {
-        m_z80Ram[address & (Z80_RAM_SIZE - 1)] = value;
+        m_z80RAM[address & (Z80_RAM_SIZE - 1)] = value;
         return;
     }
 
@@ -343,8 +343,8 @@ void Memory::writeZ80(u16 address, u8 value) {
 
 template <typename Visit>
 void Memory::visitState(Visit visit) {
-    visit(m_workRam);
-    visit(m_z80Ram);
+    visit(m_workRAM);
+    visit(m_z80RAM);
     visit(m_z80BankBase);
     visit(m_z80BankShift);
     visit(m_z80BankLatch);

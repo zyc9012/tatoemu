@@ -55,7 +55,7 @@ PPU::PPU()
     , m_sprite0HitPossible(false)
     , m_spriteEvalN(0)
     , m_spriteEvalM(0)
-    , m_secondaryOamAddr(0)
+    , m_secondaryOAMAddr(0)
     , m_spriteEvalComplete(false)
     , m_nmiOccurred(false)
     , m_nmiOutput(false)
@@ -95,7 +95,7 @@ void PPU::reset() {
     m_sprite0HitPossible = false;
     m_spriteEvalN = 0;
     m_spriteEvalM = 0;
-    m_secondaryOamAddr = 0;
+    m_secondaryOAMAddr = 0;
     m_spriteEvalComplete = false;
     
     m_nmiOccurred = false;
@@ -106,7 +106,7 @@ void PPU::reset() {
     m_vram.fill(0);
     m_palette.fill(0);
     m_oam.fill(0);
-    m_secondaryOam.fill(0xFF);  // Secondary OAM clears to 0xFF
+    m_secondaryOAM.fill(0xFF);  // Secondary OAM clears to 0xFF
     m_framebuffer.fill(0xFF000000);
     
     for (auto& sprite : m_spriteRenderData) {
@@ -192,7 +192,7 @@ void PPU::writeRegister(u16 address, u8 value) {
     switch (address & 0x2007) {
         case PPUCTRL:   // $2000
         {
-            bool wasNmiEnabled = m_ppuCtrl & PPUCTRL_NMI_ENABLE;
+            bool wasNMIEnabled = m_ppuCtrl & PPUCTRL_NMI_ENABLE;
             m_ppuCtrl = value;
             m_nmiOutput = (value & PPUCTRL_NMI_ENABLE) != 0;
             
@@ -200,7 +200,7 @@ void PPU::writeRegister(u16 address, u8 value) {
             m_tempAddr = (m_tempAddr & 0xF3FF) | ((static_cast<u16>(value) & 0x03) << 10);
             
             // If NMI was just enabled and we're in VBlank, trigger NMI
-            if (!wasNmiEnabled && m_nmiOutput && m_nmiOccurred) {
+            if (!wasNMIEnabled && m_nmiOutput && m_nmiOccurred) {
                 m_cpu->nmi();
             }
             break;
@@ -554,7 +554,7 @@ void PPU::evaluateSprites() {
     
     m_spriteCount = 0;
     m_sprite0OnScanline = false;
-    m_secondaryOam.fill(0xFF);
+    m_secondaryOAM.fill(0xFF);
     
     u8 spriteHeight = getSpriteHeight();
     
@@ -570,10 +570,10 @@ void PPU::evaluateSprites() {
         
         if (diff >= 0 && diff < spriteHeight) {
             // Copy to secondary OAM
-            m_secondaryOam[m_spriteCount * 4 + 0] = sprite->y;
-            m_secondaryOam[m_spriteCount * 4 + 1] = sprite->tileIndex;
-            m_secondaryOam[m_spriteCount * 4 + 2] = sprite->attributes;
-            m_secondaryOam[m_spriteCount * 4 + 3] = sprite->x;
+            m_secondaryOAM[m_spriteCount * 4 + 0] = sprite->y;
+            m_secondaryOAM[m_spriteCount * 4 + 1] = sprite->tileIndex;
+            m_secondaryOAM[m_spriteCount * 4 + 2] = sprite->attributes;
+            m_secondaryOAM[m_spriteCount * 4 + 3] = sprite->x;
             
             // Track sprite 0 for hit detection
             if (i == 0) {
@@ -621,10 +621,10 @@ void PPU::loadSpriteTiles() {
 }
 
 void PPU::fetchSpritePattern(u8 spriteIndex) {
-    u8 y = m_secondaryOam[spriteIndex * 4 + 0];
-    u8 tileIndex = m_secondaryOam[spriteIndex * 4 + 1];
-    u8 attributes = m_secondaryOam[spriteIndex * 4 + 2];
-    u8 x = m_secondaryOam[spriteIndex * 4 + 3];
+    u8 y = m_secondaryOAM[spriteIndex * 4 + 0];
+    u8 tileIndex = m_secondaryOAM[spriteIndex * 4 + 1];
+    u8 attributes = m_secondaryOAM[spriteIndex * 4 + 2];
+    u8 x = m_secondaryOAM[spriteIndex * 4 + 3];
     
     u8 spriteHeight = getSpriteHeight();
     
@@ -967,7 +967,7 @@ void PPU::visitState(Visit visit) {
     visit(m_vram);
     visit(m_palette);
     visit(m_oam);
-    visit(m_secondaryOam);
+    visit(m_secondaryOAM);
     
     // Sprite state
     visit(m_spriteCount);
