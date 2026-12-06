@@ -117,7 +117,7 @@ bool Cartridge::loadROMsFromDatabase(const std::map<std::string, std::vector<u8>
     // Calculate graphics ROM size fix
     u32 spriteROMsCount = 0;
     u32 spriteROMSizeFix = 0;
-    calcGraphicsROMSizeFix(m_gameInfo, spriteROMsCount, spriteROMSizeFix);
+    calcSpriteROMSizeFix(m_gameInfo, spriteROMsCount, spriteROMSizeFix);
     u32 spriteROMSizeFixCounter = spriteROMsCount - 2;
 
     // Load ROMs in database order
@@ -369,7 +369,7 @@ void Cartridge::decodeTextROM() {
     }
 }
 
-void Cartridge::calcGraphicsROMSizeFix(const GameInfo* gameInfo, u32& spriteROMsCount, u32& spriteROMSizeFix) {
+void Cartridge::calcSpriteROMSizeFix(const GameInfo* gameInfo, u32& spriteROMsCount, u32& spriteROMSizeFix) {
     // Get the largest sprite ROM size except for the last two sprite ROMs
     std::vector<u32> spriteROMSizes;
     for (u32 i = 0; i < gameInfo->romCount; i++) {

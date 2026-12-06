@@ -126,7 +126,7 @@ private:
     bool loadBIOSROMs(const std::map<std::string, std::vector<u8>>& romFiles, const fs::path& gameROMPath, u32 bios68kIndex);
     
     // ROM decoding functions
-    void calcGraphicsROMSizeFix(const GameInfo* gameInfo, u32& spriteROMsCount, u32& spriteROMSizeFix);
+    void calcSpriteROMSizeFix(const GameInfo* gameInfo, u32& spriteROMsCount, u32& spriteROMSizeFix);
     void decodeTextROM();
     void decodeSpriteROM();
     void byteswap(std::vector<u8>& rom);
