@@ -132,7 +132,19 @@ name must match the string the C++ `setKeyBinding()` switch expects.
 - C++20. `#pragma once`, never include guards.
 - 4-space indent, opening brace on the same line, roughly 100-column lines.
 - `PascalCase` types, `camelCase` functions, `m_` prefix on member variables,
-  lowercase namespaces.
+  `s_` on static members, `g_` on file-scope globals, lowercase namespaces.
+- Acronyms are written in capitals inside identifiers (`setCPU`,
+  `m_programROM`, `getPRGRAM`, `holdIRQ`) unless they start a camelCase name
+  (`romSize`, `irqPending`).
+- Constants are `UPPER_SNAKE_CASE`. The exceptions are function-local
+  constants, which are `camelCase`, and the `Config` globals, which are
+  `PascalCase`. Timing constants share names across cores: `CPU_FREQUENCY`,
+  `SOUND_CPU_FREQUENCY`, `TOTAL_SCANLINES`, `VISIBLE_SCANLINES`,
+  `CYCLES_PER_SCANLINE`, `CYCLES_PER_FRAME`.
+- Accessors take a `get`/`is`/`has` prefix. One-time setup is `initialize()`,
+  and a core's main bus is `read8/16/32` / `write8/16/32`.
+- Musashi and the MAME-derived chips under `components/sound/` keep their
+  upstream names.
 - Use the `u8`/`u16`/`u32`/`u64`/`s8`/`s16`/`s32` aliases from
   `emulators/types.h`, not raw `int`/`unsigned`.
 - Log with `log_info` / `log_error` from `emulators/types.h`, not `printf`.
