@@ -42,7 +42,7 @@ public:
     void setCartridge(Cartridge* cartridge);
     void setMemory(Memory* memory) { m_memory = memory; }
     void setVideoDevice(::VideoDevice* videoDevice) { m_videoDevice = videoDevice; }
-    void setDecodedGraphics(const std::vector<u8>& decodedGfx);
+    void setDecodedGraphics(const std::vector<u8>& decodedGraphics);
 
     // Cycles until the next scanline boundary
     u32 cyclesToNextScanline() const { return m_cyclesPerScanline - (m_cycles % m_cyclesPerScanline); }
@@ -90,9 +90,9 @@ private:
     
     // Decoded graphics ROM (4bpp tiles unpacked for fast rendering)
     // Set by Cartridge after decoding
-    std::vector<u8> m_decodedGfx;
-    u32 m_gfxLen;
-    u32 m_gfxMask;
+    std::vector<u8> m_decodedGraphics;
+    u32 m_graphicsLen;
+    u32 m_graphicsMask;
     
     // 32-bit palette (converted from 16-bit VRAM palette entries)
     std::array<u32, 0xC00> m_palette;
@@ -109,11 +109,11 @@ private:
     s32 m_layer3XOffs, m_layer3YOffs;
     
     // Graphics bank offsets
-    u32 m_gfxScroll[4];  // Offsets to scroll tiles
+    u32 m_graphicsScroll[4];  // Offsets to scroll tiles
     
     // Graphics ROM bank mapper (CPS1 only, CPS2 uses direct addressing)
-    const GfxRange* m_gfxMapper;
-    u32 m_gfxBankSizes[4];
+    const GraphicsRange* m_graphicsMapper;
+    u32 m_graphicsBankSizes[4];
     
     // Frame state
     u32 m_scanline;
@@ -186,11 +186,11 @@ private:
     inline bool isPixelVisible(s32 x, s32 y);
     
     // Graphics ROM access
-    const u8* getGfxRom(u32 address) const;
-    s32 gfxRomBankMapper(u32 type, s32 code) const;
+    const u8* getGraphicsROM(u32 address) const;
+    s32 graphicsROMBankMapper(u32 type, s32 code) const;
     
     // VRAM helpers
-    u8* findGfxRam(u32 address, u32 len);
+    u8* findGraphicsRAM(u32 address, u32 len);
     
     // CPS2 Memory access helpers
     u8 readObjRAM8(u32 offset);

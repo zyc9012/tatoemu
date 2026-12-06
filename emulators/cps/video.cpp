@@ -22,12 +22,12 @@ Video::Video()
     , m_memory(nullptr)
     , m_videoDevice(nullptr)
     , m_isVertical(false)
-    , m_gfxLen(0)
-    , m_gfxMask(0)
+    , m_graphicsLen(0)
+    , m_graphicsMask(0)
     , m_layer1XOffs(0), m_layer1YOffs(0)
     , m_layer2XOffs(0), m_layer2YOffs(0)
     , m_layer3XOffs(0), m_layer3YOffs(0)
-    , m_gfxMapper(nullptr)
+    , m_graphicsMapper(nullptr)
     , m_scanline(0)
     , m_cycles(0)
     , m_cyclesPerFrame(0)
@@ -53,15 +53,15 @@ Video::Video()
         frg.fill(0);
     }
     
-    m_gfxScroll[0] = 0;
-    m_gfxScroll[1] = 0;
-    m_gfxScroll[2] = 0;
-    m_gfxScroll[3] = 0;
+    m_graphicsScroll[0] = 0;
+    m_graphicsScroll[1] = 0;
+    m_graphicsScroll[2] = 0;
+    m_graphicsScroll[3] = 0;
     
-    m_gfxBankSizes[0] = 0;
-    m_gfxBankSizes[1] = 0;
-    m_gfxBankSizes[2] = 0;
-    m_gfxBankSizes[3] = 0;
+    m_graphicsBankSizes[0] = 0;
+    m_graphicsBankSizes[1] = 0;
+    m_graphicsBankSizes[2] = 0;
+    m_graphicsBankSizes[3] = 0;
 }
 
 void Video::setCartridge(Cartridge* cartridge) {
@@ -125,23 +125,23 @@ void Video::reset() {
     
     if (cpsVer == 1) {
         setupGraphicsMapper();
-        m_gfxScroll[1] = 0;
-        m_gfxScroll[2] = 0;
-        m_gfxScroll[3] = 0;
+        m_graphicsScroll[1] = 0;
+        m_graphicsScroll[2] = 0;
+        m_graphicsScroll[3] = 0;
     } else {
         m_zBuffer.resize(SCREEN_WIDTH * SCREEN_HEIGHT, 0);
-        m_gfxScroll[1] = 0x800000;
-        m_gfxScroll[2] = 0x800000;
-        m_gfxScroll[3] = 0x800000;
+        m_graphicsScroll[1] = 0x800000;
+        m_graphicsScroll[2] = 0x800000;
+        m_graphicsScroll[3] = 0x800000;
         if (m_is_ssf2) {
-            m_gfxScroll[3] = 0;
+            m_graphicsScroll[3] = 0;
         }
     }
 }
 
 void Video::setupGraphicsMapper() {
     CPSMapper mapper = m_cartridge->getMapper();
-    GameDatabase::getGraphicsMapper(mapper, m_gfxBankSizes, m_gfxMapper);
+    GameDatabase::getGraphicsMapper(mapper, m_graphicsBankSizes, m_graphicsMapper);
 }
 
 // ============================================================================
@@ -212,7 +212,7 @@ void Video::writeRegister8(u8 reg, u8 value) {
 // VRAM Helper - Find graphics RAM at a specific address
 // ============================================================================
 
-u8* Video::findGfxRam(u32 address, u32 len) {
+u8* Video::findGraphicsRAM(u32 address, u32 len) {
     address &= 0xFFFFFF;  // 24-bit bus
     // VRAM is at 0x900000-0x92FFFF from 68000 address space
     // In our VRAM array, offset 0 corresponds to 0x900000
@@ -227,14 +227,14 @@ u8* Video::findGfxRam(u32 address, u32 len) {
 // Maps tile codes to actual ROM addresses based on graphics type
 // ============================================================================
 
-s32 Video::gfxRomBankMapper(u32 type, s32 code) const {
+s32 Video::graphicsROMBankMapper(u32 type, s32 code) const {
     // CPS2: Direct addressing, no mapper needed
     if (m_cartridge->getCPSVersion() != 1) {
         return code;
     }
     
     // CPS1: Use graphics bank mapper
-    if (!m_gfxMapper) return code;
+    if (!m_graphicsMapper) return code;
     
     s32 shift = 0;
     switch (type) {
@@ -247,7 +247,7 @@ s32 Video::gfxRomBankMapper(u32 type, s32 code) const {
     
     s32 shiftedCode = code << shift;
     
-    const GfxRange* range = m_gfxMapper;
+    const GraphicsRange* range = m_graphicsMapper;
     while (range->type) {
         // Match against shifted code range
         if ((range->type & type) &&
@@ -257,11 +257,11 @@ s32 Video::gfxRomBankMapper(u32 type, s32 code) const {
             // Calculate base address by summing bank sizes before target bank
             s32 base = 0;
             for (u32 i = 0; i < range->bank; i++) {
-                base += m_gfxBankSizes[i];
+                base += m_graphicsBankSizes[i];
             }
             
             // Add code (masked by bank size) to base, then shift right
-            s32 bankSize = m_gfxBankSizes[range->bank];
+            s32 bankSize = m_graphicsBankSizes[range->bank];
             if (bankSize > 0) {
                 return (base + (shiftedCode & (bankSize - 1))) >> shift;
             }
@@ -273,21 +273,21 @@ s32 Video::gfxRomBankMapper(u32 type, s32 code) const {
     return -1;
 }
 
-void Video::setDecodedGraphics(const std::vector<u8>& decodedGfx) {
-    m_decodedGfx = decodedGfx;
-    m_gfxLen = static_cast<u32>(m_decodedGfx.size());
+void Video::setDecodedGraphics(const std::vector<u8>& decodedGraphics) {
+    m_decodedGraphics = decodedGraphics;
+    m_graphicsLen = static_cast<u32>(m_decodedGraphics.size());
     
     // Calculate mask for graphics address
-    m_gfxMask = 1;
-    while (m_gfxMask < m_gfxLen) {
-        m_gfxMask <<= 1;
+    m_graphicsMask = 1;
+    while (m_graphicsMask < m_graphicsLen) {
+        m_graphicsMask <<= 1;
     }
-    m_gfxMask -= 1;
+    m_graphicsMask -= 1;
 }
 
-const u8* Video::getGfxRom(u32 address) const {
-    if (address < m_gfxLen && !m_decodedGfx.empty()) {
-        return m_decodedGfx.data() + address;
+const u8* Video::getGraphicsROM(u32 address) const {
+    if (address < m_graphicsLen && !m_decodedGraphics.empty()) {
+        return m_decodedGraphics.data() + address;
     }
     return nullptr;
 }
@@ -608,9 +608,9 @@ void Video::renderLayersCPS1() {
     scr3Y += 0x10 + m_layer3YOffs;
     
     // Find VRAM pointers
-    u8* scr1Base = findGfxRam(scr1Off, 0x4000);
-    u8* scr2Base = findGfxRam(scr2Off, 0x4000);
-    u8* scr3Base = findGfxRam(scr3Off, 0x4000);
+    u8* scr1Base = findGraphicsRAM(scr1Off, 0x4000);
+    u8* scr2Base = findGraphicsRAM(scr2Off, 0x4000);
+    u8* scr3Base = findGraphicsRAM(scr3Off, 0x4000);
     
     // Render layers from bottom to top
     for (int i = 3; i >= 0; i--) {
@@ -797,7 +797,7 @@ void Video::renderLayersCPS2() {
                     switch (layerNum) {
                         case 1:  // Scroll 1 (8x8 tiles)
                             if (drawMask[nSlice] & 2) {
-                                u8* scr1Base = findGfxRam(scr1Off, 0x4000);
+                                u8* scr1Base = findGraphicsRAM(scr1Off, 0x4000);
                                 if (scr1Base) {
                                     renderScroll1(scr1Base, scr1X, scr1Y, startLine, endLine);
                                 }
@@ -806,7 +806,7 @@ void Video::renderLayersCPS2() {
                             
                         case 2:  // Scroll 2 (16x16 tiles)
                             if (drawMask[nSlice] & 4) {
-                                u8* scr2Base = findGfxRam(scr2Off, 0x4000);
+                                u8* scr2Base = findGraphicsRAM(scr2Off, 0x4000);
                                 if (scr2Base) {
                                     renderScroll2(scr2Base, scr2X, scr2Y, startLine, endLine);
                                 }
@@ -815,7 +815,7 @@ void Video::renderLayersCPS2() {
                             
                         case 3:  // Scroll 3 (32x32 tiles)
                             if (drawMask[nSlice] & 8) {
-                                u8* scr3Base = findGfxRam(scr3Off, 0x4000);
+                                u8* scr3Base = findGraphicsRAM(scr3Off, 0x4000);
                                 if (scr3Base) {
                                     renderScroll3(scr3Base, scr3X, scr3Y, startLine, endLine);
                                 }
@@ -840,7 +840,7 @@ void Video::renderLayersCPS2() {
 // ============================================================================
 
 void Video::renderScroll1(const u8* base, s32 scrollX, s32 scrollY, s32 startLine, s32 endLine) {
-    if (!base || m_decodedGfx.empty()) return;
+    if (!base || m_decodedGraphics.empty()) return;
     
     s32 ix = (scrollX >> 3) + 1;
     s32 iy = (scrollY >> 3) + 1;
@@ -885,13 +885,13 @@ void Video::renderScroll1(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
             u16 attrib = (static_cast<u16>(base[p + 2]) << 8) | base[p + 3];
             
             // Map tile through graphics bank mapper
-            s32 t = gfxRomBankMapper(GFXTYPE_SCROLL1, tileNum);
+            s32 t = graphicsROMBankMapper(GFXTYPE_SCROLL1, tileNum);
             if (t == -1) continue;
             
             // Calculate tile ROM address (8x8 = 64 bytes per tile in decoded format)
             // 8 rows × 8 bytes/row
             u32 tileAddr = t << 6;
-            tileAddr += m_gfxScroll[1];
+            tileAddr += m_graphicsScroll[1];
             
             // Get palette (bits 0-4 of attributes) + base 0x20
             u32 palette = 0x20 | (attrib & 0x1F);
@@ -925,7 +925,7 @@ void Video::renderScroll1(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
 // ============================================================================
 
 void Video::renderScroll2(const u8* base, s32 scrollX, s32 scrollY, s32 startLine, s32 endLine) {
-    if (!base || m_decodedGfx.empty()) return;
+    if (!base || m_decodedGraphics.empty()) return;
 
     // Check for row scroll enable (bit 0 of register 0x22)
     u16 rowScrollReg = (static_cast<u16>(m_cpsRegs[0x22]) << 8) | m_cpsRegs[0x23];
@@ -940,7 +940,7 @@ void Video::renderScroll2(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
         rowScrollTableAddr &= 0xFFF800; // Mask to align to 2KB boundary
 
         // Get the row scroll table from VRAM
-        rowScrollTable = reinterpret_cast<const u16*>(findGfxRam(rowScrollTableAddr, 0x0800));
+        rowScrollTable = reinterpret_cast<const u16*>(findGraphicsRAM(rowScrollTableAddr, 0x0800));
 
         // Get row scroll start offset from register 0x20
         rowScrollStart = (static_cast<u16>(m_cpsRegs[0x20]) << 8) | m_cpsRegs[0x21];
@@ -1005,12 +1005,12 @@ void Video::renderScroll2(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
             u16 attrib = (static_cast<u16>(base[p + 2]) << 8) | base[p + 3];
             
             // Map tile through graphics bank mapper
-            s32 t = gfxRomBankMapper(GFXTYPE_SCROLL2, tileNum);
+            s32 t = graphicsROMBankMapper(GFXTYPE_SCROLL2, tileNum);
             if (t == -1) continue;
             
             // Calculate tile ROM address (16x16 = 128 bytes per tile, 4bpp)
             u32 tileAddr = t << 7;
-            tileAddr += m_gfxScroll[2];
+            tileAddr += m_graphicsScroll[2];
             
             // Get palette (bits 0-4 of attributes) + base 0x40
             u32 palette = 0x40 | (attrib & 0x1F);
@@ -1046,7 +1046,7 @@ void Video::renderScroll2(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
 // ============================================================================
 
 void Video::renderScroll3(const u8* base, s32 scrollX, s32 scrollY, s32 startLine, s32 endLine) {
-    if (!base || m_decodedGfx.empty()) return;
+    if (!base || m_decodedGraphics.empty()) return;
     
     s32 ix = (scrollX >> 5) + 1;
     s32 iy = (scrollY >> 5) + 1;
@@ -1095,12 +1095,12 @@ void Video::renderScroll3(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
             if (m_is_ssf2t && tileNum < 0x5600) tileNum += 0x4000;
 
             // Map tile through graphics bank mapper
-            s32 t = gfxRomBankMapper(GFXTYPE_SCROLL3, tileNum);
+            s32 t = graphicsROMBankMapper(GFXTYPE_SCROLL3, tileNum);
             if (t == -1) continue;
             
             // Calculate tile ROM address (32x32 = 512 bytes per tile, 4bpp)
             u32 tileAddr = t << 9;
-            tileAddr += m_gfxScroll[3];
+            tileAddr += m_graphicsScroll[3];
             
             // Get palette (bits 0-4 of attributes) + base 0x60
             u32 palette = 0x60 | (attrib & 0x1F);
@@ -1135,13 +1135,13 @@ void Video::renderScroll3(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
 // ============================================================================
 
 void Video::renderSpritesCPS1() {
-    if (m_decodedGfx.empty()) return;
+    if (m_decodedGraphics.empty()) return;
     
     // CPS1: Get sprite table address from register 0x00-0x01
     u32 sprOff = ((static_cast<u32>(m_cpsRegs[0x00]) << 8) | m_cpsRegs[0x01]) << 8;
     sprOff &= 0xFFF800;
     
-    u8* sprBase = findGfxRam(sprOff, 0x800);
+    u8* sprBase = findGraphicsRAM(sprOff, 0x800);
     if (!sprBase) return;
     
     // CPS1 has 256 sprites maximum, each 8 bytes
@@ -1181,7 +1181,7 @@ void Video::renderSpritesCPS1() {
         s32 by = ((attrib >> 12) & 15) + 1;
         
         // Map tile through graphics bank mapper
-        s32 n = gfxRomBankMapper(GFXTYPE_SPRITES, tileNum);
+        s32 n = graphicsROMBankMapper(GFXTYPE_SPRITES, tileNum);
         if (n == -1) continue;
         
         // Add high bits from Y data (bits 14-13 become bits 16-15)
@@ -1242,7 +1242,7 @@ void Video::renderSpritesCPS1() {
 // ============================================================================
 
 void Video::renderSpritesCPS2(s32 levelFrom, s32 levelTo) {
-    if (m_decodedGfx.empty()) return;
+    if (m_decodedGraphics.empty()) return;
     
     // CPS2 supports up to 1024 sprites (8 bytes each = 8KB max)
     s32 maxSprites = 1024;
@@ -1419,10 +1419,10 @@ inline bool Video::isPixelVisible(s32 x, s32 y) {
 
 void Video::drawTile8x8(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask) {
     // Check bounds
-    tileAddr &= m_gfxMask;
-    if (tileAddr >= m_gfxLen) return;
+    tileAddr &= m_graphicsMask;
+    if (tileAddr >= m_graphicsLen) return;
     
-    const u8* tileData = m_decodedGfx.data() + tileAddr;
+    const u8* tileData = m_decodedGraphics.data() + tileAddr;
     const u32* pal = m_palette.data() + (palette << 4);
     
     // Format: 8-byte stride per row (4 bytes left + 4 bytes right)
@@ -1478,10 +1478,10 @@ void Video::drawTile8x8(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool 
 }
 
 void Video::drawTile16x16(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask, bool useZ) {
-    tileAddr &= m_gfxMask;
-    if (tileAddr >= m_gfxLen) return;
+    tileAddr &= m_graphicsMask;
+    if (tileAddr >= m_graphicsLen) return;
     
-    const u8* tileData = m_decodedGfx.data() + tileAddr;
+    const u8* tileData = m_decodedGraphics.data() + tileAddr;
     const u32* pal = m_palette.data() + (palette << 4);
     
     s32 tileAdd = 8;  // Bytes per row (16 pixels = two 32-bit words)
@@ -1571,10 +1571,10 @@ void Video::drawTile16x16(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, boo
 }
 
 void Video::drawTile32x32(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask) {
-    tileAddr &= m_gfxMask;
-    if (tileAddr >= m_gfxLen) return;
+    tileAddr &= m_graphicsMask;
+    if (tileAddr >= m_graphicsLen) return;
     
-    const u8* tileData = m_decodedGfx.data() + tileAddr;
+    const u8* tileData = m_decodedGraphics.data() + tileAddr;
     const u32* pal = m_palette.data() + (palette << 4);
     
     s32 tileAdd = 16;  // Bytes per row (32 pixels = four 32-bit words)
@@ -1646,7 +1646,7 @@ void Video::visitState(Visit visit) {
     visit(m_layer2YOffs);
     visit(m_layer3XOffs);
     visit(m_layer3YOffs);
-    visit(m_gfxScroll);
+    visit(m_graphicsScroll);
 
     // Frame state
     visit(m_scanline);

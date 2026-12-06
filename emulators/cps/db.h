@@ -7,7 +7,7 @@
 namespace cps {
 
 // Graphics types for ROM bank mapping (CPS1 only)
-enum GfxType {
+enum GraphicsType {
     GFXTYPE_SPRITES = (1 << 0),
     GFXTYPE_SCROLL1 = (1 << 1),
     GFXTYPE_SCROLL2 = (1 << 2),
@@ -73,7 +73,7 @@ enum class CPSBoard {
 };
 
 // Graphics bank range entry (for ROM bank mapping, CPS1 only)
-struct GfxRange {
+struct GraphicsRange {
     u32 type;
     u32 start;
     u32 end;
@@ -169,7 +169,7 @@ public:
     
     // CPS1-specific functions
     static BoardConfig getBoardConfig(CPSBoard board);
-    static void getGraphicsMapper(CPSMapper mapper, u32 sizes[4], const GfxRange*& mapperTable);
+    static void getGraphicsMapper(CPSMapper mapper, u32 sizes[4], const GraphicsRange*& mapperTable);
     
 private:
     static const GameInfo s_cps1_games[];

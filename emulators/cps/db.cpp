@@ -8,7 +8,7 @@ namespace cps {
 // Graphics ROM Bank Mapper Tables
 // ============================================================================
 
-static const struct GfxRange mapper_LWCHR_table[] = {
+static const struct GraphicsRange mapper_LWCHR_table[] = {
     { GFXTYPE_SPRITES, 0x00000, 0x07fff, 0 },
     { GFXTYPE_SCROLL1, 0x00000, 0x1ffff, 0 },
     { GFXTYPE_STARS,   0x00000, 0x1ffff, 1 },
@@ -17,7 +17,7 @@ static const struct GfxRange mapper_LWCHR_table[] = {
     { 0              ,       0,       0, 0 }
 };
 
-static const struct GfxRange mapper_LW621_table[] = {
+static const struct GraphicsRange mapper_LW621_table[] = {
     { GFXTYPE_SPRITES, 0x00000, 0x07fff, 0 },
     { GFXTYPE_SCROLL1, 0x00000, 0x1ffff, 0 },
     { GFXTYPE_STARS,   0x00000, 0x1ffff, 1 },
@@ -26,14 +26,14 @@ static const struct GfxRange mapper_LW621_table[] = {
     { 0              ,       0,       0, 0 }
 };
 
-static const struct GfxRange mapper_DM620_table[] = {
+static const struct GraphicsRange mapper_DM620_table[] = {
     { GFXTYPE_SCROLL3, 0x8000, 0xbfff, 1 },
     { GFXTYPE_SPRITES, 0x2000, 0x3fff, 2 },
     { GFXTYPE_STARS | GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x00000, 0x1ffff, 0 },
     { 0                                                                                    ,       0,       0, 0 }
 };
 
-static const struct GfxRange mapper_ST24M1_table[] =
+static const struct GraphicsRange mapper_ST24M1_table[] =
 {
     { GFXTYPE_STARS,   0x00000, 0x003ff, 0 },
     { GFXTYPE_SPRITES, 0x00000, 0x04fff, 0 },
@@ -43,7 +43,7 @@ static const struct GfxRange mapper_ST24M1_table[] =
     { 0              ,       0,       0, 0  }
 };
 
-static const struct GfxRange mapper_TK22B_table[] = {
+static const struct GraphicsRange mapper_TK22B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x3fff, 0 },
     { GFXTYPE_SPRITES, 0x4000, 0x5fff, 1 },
     { GFXTYPE_SCROLL1, 0x6000, 0x7fff, 1 },
@@ -52,7 +52,7 @@ static const struct GfxRange mapper_TK22B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_WL24B_table[] = {
+static const struct GraphicsRange mapper_WL24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x4fff, 0 },
     { GFXTYPE_SCROLL3, 0x5000, 0x6fff, 0 },
     { GFXTYPE_SCROLL1, 0x7000, 0x7fff, 0 },
@@ -60,7 +60,7 @@ static const struct GfxRange mapper_WL24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_S224B_table[] = {
+static const struct GraphicsRange mapper_S224B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x43ff, 0 },
     { GFXTYPE_SCROLL1, 0x4400, 0x4bff, 0 },
     { GFXTYPE_SCROLL3, 0x4c00, 0x5fff, 0 },
@@ -68,7 +68,7 @@ static const struct GfxRange mapper_S224B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_YI24B_table[] = {
+static const struct GraphicsRange mapper_YI24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x1fff, 0 },
     { GFXTYPE_SCROLL3, 0x2000, 0x3fff, 0 },
     { GFXTYPE_SCROLL1, 0x4000, 0x47ff, 0 },
@@ -76,7 +76,7 @@ static const struct GfxRange mapper_YI24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_AR24B_table[] = {
+static const struct GraphicsRange mapper_AR24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x2fff, 0 },
     { GFXTYPE_SCROLL1, 0x3000, 0x3fff, 0 },
     { GFXTYPE_SCROLL2, 0x4000, 0x5fff, 0 },
@@ -84,7 +84,7 @@ static const struct GfxRange mapper_AR24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_AR22B_table[] = {
+static const struct GraphicsRange mapper_AR22B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x2fff, 0 },
     { GFXTYPE_SCROLL1, 0x3000, 0x3fff, 0 },
     { GFXTYPE_SCROLL2, 0x4000, 0x5fff, 1 },
@@ -92,7 +92,7 @@ static const struct GfxRange mapper_AR22B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_O224B_table[] = {
+static const struct GraphicsRange mapper_O224B_table[] = {
     { GFXTYPE_SCROLL1, 0x0000, 0x0bff, 0 },
     { GFXTYPE_SCROLL2, 0x0c00, 0x3bff, 0 },
     { GFXTYPE_SCROLL3, 0x3c00, 0x4bff, 0 },
@@ -103,7 +103,7 @@ static const struct GfxRange mapper_O224B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_MS24B_table[] = {
+static const struct GraphicsRange mapper_MS24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x3fff, 0 },
     { GFXTYPE_SCROLL1, 0x4000, 0x4fff, 0 },
     { GFXTYPE_SCROLL2, 0x5000, 0x6fff, 0 },
@@ -111,7 +111,7 @@ static const struct GfxRange mapper_MS24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_CK24B_table[] = {
+static const struct GraphicsRange mapper_CK24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x2fff, 0 },
     { GFXTYPE_SCROLL1, 0x3000, 0x3fff, 0 },
     { GFXTYPE_SCROLL2, 0x4000, 0x6fff, 0 },
@@ -119,7 +119,7 @@ static const struct GfxRange mapper_CK24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_NM24B_table[] = {
+static const struct GraphicsRange mapper_NM24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x3fff, 0 },
     { GFXTYPE_SCROLL2, 0x0000, 0x3fff, 0 },
     { GFXTYPE_SCROLL1, 0x4000, 0x47ff, 0 },
@@ -129,7 +129,7 @@ static const struct GfxRange mapper_NM24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_CA24B_table[] = {
+static const struct GraphicsRange mapper_CA24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x2fff, 0 },
     { GFXTYPE_SCROLL2, 0x0000, 0x2fff, 0 },
     { GFXTYPE_SCROLL3, 0x3000, 0x4fff, 0 },
@@ -139,7 +139,7 @@ static const struct GfxRange mapper_CA24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_STF29_table[] = {
+static const struct GraphicsRange mapper_STF29_table[] = {
     { GFXTYPE_SPRITES, 0x00000, 0x07fff, 0 },
     { GFXTYPE_SPRITES, 0x08000, 0x0ffff, 1 },
     { GFXTYPE_SPRITES, 0x10000, 0x11fff, 2 },
@@ -149,7 +149,7 @@ static const struct GfxRange mapper_STF29_table[] = {
     { 0              ,       0,       0, 0 }
 };
 
-static const struct GfxRange mapper_RT24B_table[] = {
+static const struct GraphicsRange mapper_RT24B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x53ff, 0 },
     { GFXTYPE_SCROLL1, 0x5400, 0x6fff, 0 },
     { GFXTYPE_SCROLL3, 0x7000, 0x7fff, 0 },
@@ -159,7 +159,7 @@ static const struct GfxRange mapper_RT24B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_KD29B_table[] = {
+static const struct GraphicsRange mapper_KD29B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x7fff, 0 },
     { GFXTYPE_SPRITES, 0x8000, 0x8fff, 1 },
     { GFXTYPE_SCROLL2, 0x9000, 0xbfff, 1 },
@@ -168,7 +168,7 @@ static const struct GfxRange mapper_KD29B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_CC63B_table[] = {
+static const struct GraphicsRange mapper_CC63B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x7fff, 0 },
     { GFXTYPE_SCROLL2, 0x0000, 0x7fff, 0 },
     { GFXTYPE_SPRITES, 0x8000, 0xffff, 1 },
@@ -178,7 +178,7 @@ static const struct GfxRange mapper_CC63B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_KR63B_table[] = {
+static const struct GraphicsRange mapper_KR63B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x7fff, 0 },
     { GFXTYPE_SCROLL2, 0x0000, 0x7fff, 0 },
     { GFXTYPE_SCROLL1, 0x8000, 0x9fff, 1 },
@@ -188,7 +188,7 @@ static const struct GfxRange mapper_KR63B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_S9263B_table[] = {
+static const struct GraphicsRange mapper_S9263B_table[] = {
     { GFXTYPE_SPRITES, 0x00000, 0x07fff, 0 },
     { GFXTYPE_SPRITES, 0x08000, 0x0ffff, 1 },
     { GFXTYPE_SPRITES, 0x10000, 0x11fff, 2 },
@@ -198,25 +198,25 @@ static const struct GfxRange mapper_S9263B_table[] = {
     { 0              ,       0,       0, 0 }
 };
 
-static const struct GfxRange mapper_VA63B_table[] = {
+static const struct GraphicsRange mapper_VA63B_table[] = {
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x00000, 0x07fff, 0 },
     { 0              , 0,      0     , 0 }
 };
 
-static const struct GfxRange mapper_Q522B_table[] = {
+static const struct GraphicsRange mapper_Q522B_table[] = {
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL2, 0x0000, 0x6fff, 0 },
     { GFXTYPE_SCROLL3,                   0x7000, 0x77ff, 0 },
     { GFXTYPE_SCROLL1,                   0x7800, 0x7fff, 0 },
     { 0                                ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_TK263B_table[] = {
+static const struct GraphicsRange mapper_TK263B_table[] = {
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x00000, 0x07fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x08000, 0x0ffff, 1 },
     { 0                                ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_CD63B_table[] = {
+static const struct GraphicsRange mapper_CD63B_table[] = {
     { GFXTYPE_SCROLL1,                   0x0000, 0x0fff, 0 },
     { GFXTYPE_SPRITES,                   0x1000, 0x7fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL2, 0x8000, 0xdfff, 1 },
@@ -224,7 +224,7 @@ static const struct GfxRange mapper_CD63B_table[] = {
     { 0                                ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_PS63B_table[] = {
+static const struct GraphicsRange mapper_PS63B_table[] = {
     { GFXTYPE_SCROLL1,                   0x0000, 0x0fff, 0 },
     { GFXTYPE_SPRITES,                   0x1000, 0x7fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL2, 0x8000, 0xdbff, 1 },
@@ -232,7 +232,7 @@ static const struct GfxRange mapper_PS63B_table[] = {
     { 0                                ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_MB63B_table[] = {
+static const struct GraphicsRange mapper_MB63B_table[] = {
     { GFXTYPE_SCROLL1,                   0x00000, 0x00fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL2, 0x01000, 0x07fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL2, 0x08000, 0x0ffff, 1 },
@@ -241,7 +241,7 @@ static const struct GfxRange mapper_MB63B_table[] = {
     { 0                                 ,      0,       0, 0 }
 };
 
-static const struct GfxRange mapper_QD22B_table[] = {
+static const struct GraphicsRange mapper_QD22B_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x3fff, 0 },
     { GFXTYPE_SCROLL1, 0x0000, 0x3fff, 0 },
     { GFXTYPE_SCROLL2, 0x0000, 0x3fff, 0 },
@@ -249,7 +249,7 @@ static const struct GfxRange mapper_QD22B_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_TN2292_table[] = {
+static const struct GraphicsRange mapper_TN2292_table[] = {
     { GFXTYPE_SCROLL1,                   0x0000, 0x0fff, 0 },
     { GFXTYPE_SCROLL3,                   0x1000, 0x3fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL2, 0x4000, 0x7fff, 0 },
@@ -257,7 +257,7 @@ static const struct GfxRange mapper_TN2292_table[] = {
     { 0                                ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_RCM63B_table[] = {
+static const struct GraphicsRange mapper_RCM63B_table[] = {
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x00000, 0x07fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x08000, 0x0ffff, 1 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x10000, 0x17fff, 2 },
@@ -265,20 +265,20 @@ static const struct GfxRange mapper_RCM63B_table[] = {
     { 0                                  ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_PKB10B_table[] = {
+static const struct GraphicsRange mapper_PKB10B_table[] = {
     { GFXTYPE_SCROLL1,                   0x0000, 0x0fff, 0 },
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL2, 0x1000, 0x5fff, 0 },
     { GFXTYPE_SCROLL3,                   0x6000, 0x7fff, 0 },
     { 0                                ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_CP1B1F_table[] =
+static const struct GraphicsRange mapper_CP1B1F_table[] =
 {
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x0000, 0xffff, 0 },
     { 0                                                                    ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_pokonyan_table[] = {
+static const struct GraphicsRange mapper_pokonyan_table[] = {
     { GFXTYPE_SPRITES, 0x0000, 0x2fff, 0 },
     { GFXTYPE_SCROLL1, 0x7000, 0x7fff, 0 },
     { GFXTYPE_SCROLL3, 0x3000, 0x3fff, 0 },
@@ -286,7 +286,7 @@ static const struct GfxRange mapper_pokonyan_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_gulun_table[] = {
+static const struct GraphicsRange mapper_gulun_table[] = {
     { GFXTYPE_SPRITES, 0x6000, 0x7fff, 0 },
     { GFXTYPE_SCROLL1, 0x0000, 0x7fff, 0 },
     { GFXTYPE_SCROLL3, 0x4000, 0x5fff, 0 },
@@ -294,7 +294,7 @@ static const struct GfxRange mapper_gulun_table[] = {
     { 0              ,      0,      0, 0 }
 };
 
-static const struct GfxRange mapper_sfzch_table[] = {
+static const struct GraphicsRange mapper_sfzch_table[] = {
     { GFXTYPE_SPRITES | GFXTYPE_SCROLL1 | GFXTYPE_SCROLL2 | GFXTYPE_SCROLL3, 0x00000, 0x1ffff, 0 },
     { 0                                                                    ,       0,       0, 0 }
 };
@@ -773,7 +773,7 @@ bool GameDatabase::validateROM(const std::string& filename, const std::vector<u8
     
     return true;
 }
-void GameDatabase::getGraphicsMapper(CPSMapper mapper, u32 sizes[4], const GfxRange*& mapperTable) {
+void GameDatabase::getGraphicsMapper(CPSMapper mapper, u32 sizes[4], const GraphicsRange*& mapperTable) {
     switch (mapper) {
         case CPSMapper::MAPPER_LWCHR: {
             sizes[0] = 0x8000;
