@@ -83,14 +83,14 @@ void APU::step(u32 cycles, double playbackSpeed = 1.0) {
     if (!m_enabled) {
         // When APU is disabled, still advance sample timer to stay in sync
         m_sampleTimer += apuCycles;
-        u32 cyclesPerSample = CLOCK_SPEED / m_sampleRate;
+        u32 cyclesPerSample = CPU_FREQUENCY / m_sampleRate;
         while (m_sampleTimer >= cyclesPerSample) {
             m_sampleTimer -= cyclesPerSample;
         }
         return;
     }
     
-    u32 cyclesPerSample = std::max(1u, (u32)(CLOCK_SPEED * playbackSpeed / m_sampleRate));
+    u32 cyclesPerSample = std::max(1u, (u32)(CPU_FREQUENCY * playbackSpeed / m_sampleRate));
     u32 remaining = apuCycles;
     
     while (remaining > 0) {

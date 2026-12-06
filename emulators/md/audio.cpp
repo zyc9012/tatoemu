@@ -10,8 +10,8 @@ namespace md {
 namespace {
 
 // The YM2612 is clocked at the 68000 frequency; the PSG at the Z80 frequency.
-constexpr u32 YM2612_CLOCK = M68K_CLOCK;
-constexpr u32 PSG_CLOCK    = Z80_CLOCK;
+constexpr u32 YM2612_CLOCK = CPU_FREQUENCY;
+constexpr u32 PSG_CLOCK    = SOUND_CPU_FREQUENCY;
 
 // Relative levels; the PSG is noticeably quieter than the FM chip on hardware.
 constexpr float FM_GAIN  = 1.0f;
@@ -39,7 +39,7 @@ void Audio::init(u32 sampleRate) {
                 return;
             }
             const double periodSeconds = count * stepTime;
-            setTimer(timer, static_cast<s32>(periodSeconds * M68K_CLOCK));
+            setTimer(timer, static_cast<s32>(periodSeconds * CPU_FREQUENCY));
         },
         // The YM2612 interrupt line is not connected on the Mega Drive.
         [](bool) {});
@@ -94,7 +94,7 @@ void Audio::writePSG(u8 value) {
 u32 Audio::computeSamplesNeeded() const {
     const u32 cycles = m_cpu ? m_cpu->getFrameCycles() : 0;
     u32 samples = static_cast<u32>(
-        (static_cast<u64>(cycles) * m_sampleRate) / M68K_CLOCK) + 1;
+        (static_cast<u64>(cycles) * m_sampleRate) / CPU_FREQUENCY) + 1;
     return std::min(samples, AUDIO_BUFFER_SIZE);
 }
 

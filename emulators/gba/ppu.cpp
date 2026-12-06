@@ -27,18 +27,18 @@ void PPU::reset() {
 void PPU::step(int cycles) {
     m_cycles += cycles;
     
-    if (m_vcount < VISIBLE_LINES) {
+    if (m_vcount < VISIBLE_SCANLINES) {
         // Visible scanline
         if (!m_inHBlank && m_cycles >= HDRAW_CYCLES) {
             enterHBlank();
         }
         
-        if (m_cycles >= SCANLINE_CYCLES) {
-            m_cycles -= SCANLINE_CYCLES;
+        if (m_cycles >= CYCLES_PER_SCANLINE) {
+            m_cycles -= CYCLES_PER_SCANLINE;
             m_vcount++;
             m_inHBlank = false;
             
-            if (m_vcount == VISIBLE_LINES) {
+            if (m_vcount == VISIBLE_SCANLINES) {
                 enterVBlank();
             }
             
@@ -56,22 +56,22 @@ void PPU::step(int cycles) {
             if (dispstat & DISPSTAT::HBLANK_IRQ) {
                 m_memory->requestIRQ(IRQ::HBLANK);
             }
-            // Trigger video capture DMA for vcounts 160-161 (VISIBLE_LINES to VISIBLE_LINES+1)
-            if (m_vcount < VISIBLE_LINES + 2) m_dma->runDisplayStart(m_vcount);
+            // Trigger video capture DMA for vcounts 160-161 (VISIBLE_SCANLINES to VISIBLE_SCANLINES+1)
+            if (m_vcount < VISIBLE_SCANLINES + 2) m_dma->runDisplayStart(m_vcount);
             // No HBlank DMA during VBlank
         }
         
-        if (m_cycles >= SCANLINE_CYCLES) {
-            m_cycles -= SCANLINE_CYCLES;
+        if (m_cycles >= CYCLES_PER_SCANLINE) {
+            m_cycles -= CYCLES_PER_SCANLINE;
             m_vcount++;
             m_inHBlank = false;
             
             // VBlank flag clears at scanline 227 (last VBlank line)
-            if (m_vcount == TOTAL_LINES - 1) {
+            if (m_vcount == TOTAL_SCANLINES - 1) {
                 m_inVBlank = false;
             }
             
-            if (m_vcount >= TOTAL_LINES) {
+            if (m_vcount >= TOTAL_SCANLINES) {
                 m_vcount = 0;
                 
                 // Render frame
@@ -301,7 +301,7 @@ void PPU::computeWindowFlags(u16 dispcnt, int y, u8* oam, u8* vram, u8* windowFl
 }
 
 void PPU::renderScanline() {
-    if (m_vcount >= VISIBLE_LINES) return;
+    if (m_vcount >= VISIBLE_SCANLINES) return;
     
     u16 dispcnt = m_memory->readIO16(IO::DISPCNT);
     u8* palette = m_memory->getPalette();

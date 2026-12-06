@@ -7,8 +7,8 @@ namespace gb {
 // GameBoy specifications
 constexpr u16 SCREEN_WIDTH = 160;
 constexpr u16 SCREEN_HEIGHT = 144;
-constexpr u32 CLOCK_SPEED = 4194304; // 4.194304 MHz (normal speed)
-constexpr u32 CLOCK_SPEED_DOUBLE = 8388608; // 8.388608 MHz (double speed for GBC)
+constexpr u32 CPU_FREQUENCY = 4194304; // 4.194304 MHz (normal speed)
+constexpr u32 CPU_FREQUENCY_DOUBLE = 8388608; // 8.388608 MHz (double speed for GBC)
 // Accurate Game Boy frame rate: 4194304 / 70224 ≈ 59.7275 Hz
 constexpr u32 CYCLES_PER_FRAME = 70224; // Exact cycles per frame
 constexpr double TARGET_FPS = 59.7275;

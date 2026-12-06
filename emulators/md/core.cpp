@@ -80,7 +80,7 @@ void Core::runTo(u32 target68kCycles) {
 
     // Keep the Z80 at the same point on the master clock as the 68000.
     const u32 z80Target = static_cast<u32>(
-        (static_cast<u64>(m_cpu->getFrameCycles()) * M68K_CLOCK_DIVIDER) / Z80_CLOCK_DIVIDER);
+        (static_cast<u64>(m_cpu->getFrameCycles()) * CPU_CLOCK_DIVIDER) / SOUND_CPU_CLOCK_DIVIDER);
     if (z80Target > m_soundCPU->getFrameCycles()) {
         m_soundCPU->step(z80Target - m_soundCPU->getFrameCycles());
     }
@@ -94,8 +94,8 @@ void Core::update() {
     for (u32 line = 0; line < totalLines; line++) {
         // Exact fractional division of the line's master cycles avoids drift
         // over the frame.
-        const u32 lineStart = (line * MASTER_CYCLES_PER_LINE) / M68K_CLOCK_DIVIDER;
-        const u32 lineEnd = ((line + 1) * MASTER_CYCLES_PER_LINE) / M68K_CLOCK_DIVIDER;
+        const u32 lineStart = (line * MASTER_CYCLES_PER_SCANLINE) / CPU_CLOCK_DIVIDER;
+        const u32 lineEnd = ((line + 1) * MASTER_CYCLES_PER_SCANLINE) / CPU_CLOCK_DIVIDER;
         const u32 lineCycles = lineEnd - lineStart;
 
         // Active display covers roughly the first three quarters of the line;
@@ -124,8 +124,8 @@ void Core::update() {
         m_controller->endLine();
     }
 
-    const u32 frameCycles68k = (totalLines * MASTER_CYCLES_PER_LINE) / M68K_CLOCK_DIVIDER;
-    const u32 frameCyclesZ80 = (totalLines * MASTER_CYCLES_PER_LINE) / Z80_CLOCK_DIVIDER;
+    const u32 frameCycles68k = (totalLines * MASTER_CYCLES_PER_SCANLINE) / CPU_CLOCK_DIVIDER;
+    const u32 frameCyclesZ80 = (totalLines * MASTER_CYCLES_PER_SCANLINE) / SOUND_CPU_CLOCK_DIVIDER;
 
     // Bring the Z80 exactly up to the frame boundary before rebasing both
     // cycle counters.

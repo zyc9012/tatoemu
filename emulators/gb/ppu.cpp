@@ -10,7 +10,7 @@ namespace gb {
 constexpr u32 SCANLINE_OAM_CYCLES = 80;
 constexpr u32 SCANLINE_VRAM_CYCLES = 172;
 constexpr u32 SCANLINE_HBLANK_CYCLES = 204;
-constexpr u32 SCANLINE_CYCLES = SCANLINE_OAM_CYCLES + SCANLINE_VRAM_CYCLES + SCANLINE_HBLANK_CYCLES;
+constexpr u32 CYCLES_PER_SCANLINE = SCANLINE_OAM_CYCLES + SCANLINE_VRAM_CYCLES + SCANLINE_HBLANK_CYCLES;
 
 PPU::PPU()
     : m_cpu(nullptr)
@@ -237,8 +237,8 @@ void PPU::step(u32 cycles) {
             break;
 
         case PPUMode::VBLANK:
-            if (m_modeCycles >= SCANLINE_CYCLES * speedMultiplier) {
-                m_modeCycles -= SCANLINE_CYCLES * speedMultiplier;
+            if (m_modeCycles >= CYCLES_PER_SCANLINE * speedMultiplier) {
+                m_modeCycles -= CYCLES_PER_SCANLINE * speedMultiplier;
                 m_ly++;
                 
                 // Check LYC=LY
@@ -284,7 +284,7 @@ u32 PPU::cyclesToNextEvent() const {
         case PPUMode::OAM_SCAN: threshold = SCANLINE_OAM_CYCLES * speedMultiplier; break;
         case PPUMode::DRAWING:  threshold = SCANLINE_VRAM_CYCLES * speedMultiplier; break;
         case PPUMode::HBLANK:   threshold = SCANLINE_HBLANK_CYCLES * speedMultiplier; break;
-        case PPUMode::VBLANK:   threshold = SCANLINE_CYCLES * speedMultiplier; break;
+        case PPUMode::VBLANK:   threshold = CYCLES_PER_SCANLINE * speedMultiplier; break;
         default:                threshold = 1; break;
     }
 

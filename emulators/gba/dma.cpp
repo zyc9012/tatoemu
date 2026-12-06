@@ -172,7 +172,7 @@ void DMA::run(int channel) {
     // DMA3 video capture auto-stops at vcount == 161
     bool noRepeat = !m_channels[channel].repeat
                  || (timing == DMA_TIMING::IMMEDIATE)
-                 || (channel == 3 && timing == DMA_TIMING::SPECIAL && m_videoCaptureLine >= VISIBLE_LINES + 1);
+                 || (channel == 3 && timing == DMA_TIMING::SPECIAL && m_videoCaptureLine >= VISIBLE_SCANLINES + 1);
     
     if (noRepeat) {
         m_channels[channel].active = false;
@@ -203,7 +203,7 @@ void DMA::runHBlank() {
 
 void DMA::runDisplayStart(u16 vcount) {
     // DMA3 video capture: SPECIAL timing, fires during HBlank at vcounts 2-161
-    // Matches mgba's GBADMARunDisplayStart (triggered at vcount >= 2 && < VISIBLE_LINES+2)
+    // Matches mgba's GBADMARunDisplayStart (triggered at vcount >= 2 && < VISIBLE_SCANLINES+2)
     if (m_channels[3].active) {
         int timing = (m_channels[3].control >> 12) & 3;
         if (timing == DMA_TIMING::SPECIAL) {

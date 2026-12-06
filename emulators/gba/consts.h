@@ -12,11 +12,11 @@ constexpr u32 CPU_FREQUENCY = 16777216; // 16.78 MHz (0x1000000)
 // Video timing
 constexpr u32 HDRAW_CYCLES = 1008;     // Cycles for visible pixels
 constexpr u32 HBLANK_CYCLES = 224;     // Cycles for HBlank
-constexpr u32 SCANLINE_CYCLES = HDRAW_CYCLES + HBLANK_CYCLES; // 1232 cycles per scanline
-constexpr u32 VISIBLE_LINES = 160;
-constexpr u32 VBLANK_LINES = 68;
-constexpr u32 TOTAL_LINES = VISIBLE_LINES + VBLANK_LINES; // 228 lines
-constexpr u32 CYCLES_PER_FRAME = SCANLINE_CYCLES * TOTAL_LINES; // 280896 cycles
+constexpr u32 CYCLES_PER_SCANLINE = HDRAW_CYCLES + HBLANK_CYCLES; // 1232 cycles per scanline
+constexpr u32 VISIBLE_SCANLINES = 160;
+constexpr u32 VBLANK_SCANLINES = 68;
+constexpr u32 TOTAL_SCANLINES = VISIBLE_SCANLINES + VBLANK_SCANLINES; // 228 lines
+constexpr u32 CYCLES_PER_FRAME = CYCLES_PER_SCANLINE * TOTAL_SCANLINES; // 280896 cycles
 
 constexpr double TARGET_FPS = static_cast<double>(CPU_FREQUENCY) / CYCLES_PER_FRAME; // ~59.7275 Hz
 

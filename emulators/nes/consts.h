@@ -9,12 +9,12 @@ constexpr u16 SCREEN_WIDTH = 256;
 constexpr u16 SCREEN_HEIGHT = 240;
 
 // NTSC timing
-constexpr u32 CPU_CLOCK_SPEED = 1789773;  // ~1.79 MHz (NTSC)
+constexpr u32 CPU_FREQUENCY = 1789773;  // ~1.79 MHz (NTSC)
 constexpr double TARGET_FPS = 60.0988;     // NTSC frame rate
 constexpr u32 PPU_CYCLES_PER_CPU = 3;      // PPU runs 3x faster than CPU
 
 // PPU timing (NTSC)
-constexpr u32 SCANLINES_PER_FRAME = 262;   // 0-261 (including pre-render)
+constexpr u32 TOTAL_SCANLINES = 262;   // 0-261 (including pre-render)
 constexpr u32 CYCLES_PER_SCANLINE = 341;   // PPU cycles per scanline
 constexpr u32 VISIBLE_SCANLINES = 240;     // Visible scanlines (0-239)
 constexpr u32 PRE_RENDER_SCANLINE = 261;   // Pre-render scanline
