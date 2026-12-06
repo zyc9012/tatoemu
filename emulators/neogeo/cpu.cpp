@@ -1,8 +1,8 @@
 #include "cpu.h"
 #include "memory.h"
 #include <vector>
-#include "../../components/cpu/m68k/m68k.h"
-#include "../../components/cpu/m68k/m68kcb.h"
+#include "../components/cpu/m68k/m68k.h"
+#include "../components/cpu/m68k/m68kcb.h"
 
 namespace neogeo {
 

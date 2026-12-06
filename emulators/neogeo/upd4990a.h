@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../types.h"
-#include "../../components/buffer.h"
+#include "../types.h"
+#include "../components/buffer.h"
 #include <functional>
 
 namespace neogeo {

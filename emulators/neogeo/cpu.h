@@ -2,8 +2,8 @@
 
 #include "consts.h"
 #include "../types.h"
-#include "../../components/cpu/m68k/m68k.h"
-#include "../../components/buffer.h"
+#include "../components/cpu/m68k/m68k.h"
+#include "../components/buffer.h"
 
 namespace neogeo {
 

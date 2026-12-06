@@ -1,5 +1,5 @@
 #include "decrypt.h"
-#include "../../types.h"
+#include "../types.h"
 #include <cstring>
 
 namespace cps {

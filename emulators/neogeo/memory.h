@@ -3,7 +3,7 @@
 #include "../types.h"
 #include "consts.h"
 #include <array>
-#include "../../components/buffer.h"
+#include "../components/buffer.h"
 
 namespace neogeo {
 

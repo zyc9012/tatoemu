@@ -3,8 +3,8 @@
 #include "consts.h"
 #include "../types.h"
 #include "../components/buffer.h"
-#include "../../components/sound/fm/fm.h"
-#include "../../components/sound/sn76496/sn76496.h"
+#include "../components/sound/fm/fm.h"
+#include "../components/sound/sn76496/sn76496.h"
 #include <array>
 
 namespace md {

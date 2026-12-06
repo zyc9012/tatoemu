@@ -2,7 +2,7 @@
 #include "controller.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
-#include "../../components/buffer.h"
+#include "../components/buffer.h"
 
 namespace neogeo {
 

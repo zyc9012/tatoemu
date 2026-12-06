@@ -1,5 +1,5 @@
 #include "db.h"
-#include "../../../utilities/miniz/miniz.h"
+#include "../../utilities/miniz/miniz.h"
 #include <algorithm>
 #include <cstring>
 

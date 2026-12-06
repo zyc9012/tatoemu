@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 #include <map>
-#include "../../components/buffer.h"
+#include "../components/buffer.h"
 
 namespace neogeo {
 

@@ -1,6 +1,6 @@
 #include "db.h"
 #include "cartridge.h"
-#include "../../../utilities/miniz/miniz.h"
+#include "../../utilities/miniz/miniz.h"
 #include <cstring>
 
 namespace neogeo {

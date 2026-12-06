@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../types.h"
-#include "../../components/buffer.h"
+#include "../components/buffer.h"
 #include "../components/sound/fm/fm.h"
 #include <vector>
 #include <array>

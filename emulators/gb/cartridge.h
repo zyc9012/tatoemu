@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
-#include "../../components/buffer.h"
+#include "../components/buffer.h"
 #include <ctime>
 
 namespace gb {

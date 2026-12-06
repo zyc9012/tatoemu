@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../types.h"
-#include "../../core.h"
+#include "../types.h"
+#include "../core.h"
 #include "cpu.h"
 #include "sound_cpu.h"
 #include "audio.h"

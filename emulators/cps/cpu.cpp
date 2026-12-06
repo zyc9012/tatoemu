@@ -3,8 +3,8 @@
 #include "cartridge.h"
 #include "consts.h"
 #include <vector>
-#include "../../components/cpu/m68k/m68k.h"
-#include "../../components/cpu/m68k/m68kcb.h"
+#include "../components/cpu/m68k/m68k.h"
+#include "../components/cpu/m68k/m68kcb.h"
 
 namespace cps {
 
