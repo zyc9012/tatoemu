@@ -177,7 +177,7 @@ static void createDefaultIni(const fs::path& iniPath) {
     fprintf(out, "[NeoGeo]\n");
     fprintf(out, "# NeoGeo system type: aes or mvs\n");
     fprintf(out, "System=%s\n", neogeo_system_to_string(neogeo::Config::System));
-    fprintf(out, "# Bios index: 0-34\n");
+    fprintf(out, "# Bios index: 0-%d\n", static_cast<int>(neogeo::Config::MaxBiosIndex));
     fprintf(out, "BiosIndex=%d\n", static_cast<int>(neogeo::Config::BiosIndex));
     fprintf(out, "P1_Up=%s\n", SDL_GetKeyName(neogeo::Config::Key::P1_Up));
     fprintf(out, "P1_Down=%s\n", SDL_GetKeyName(neogeo::Config::Key::P1_Down));
@@ -236,14 +236,6 @@ static int configHandler(void* /*user*/, const char* section, const char* name, 
             return true;
         }
         return false;
-    };
-
-    auto set_neogeo_bios = [&]() -> bool {
-        u32 v = 0;
-        if (!parse_u32(val, v)) return false;
-        if (v > 34) return false;
-        neogeo::Config::BiosIndex = static_cast<u8>(v);
-        return true;
     };
 
     if (sec == "Common") {
@@ -332,7 +324,7 @@ static int configHandler(void* /*user*/, const char* section, const char* name, 
         else if (key == "Service") set_key(cps::Config::Key::Service);
     } else if (sec == "NeoGeo") {
         if (key == "System") set_neogeo_sys();
-        else if (key == "BiosIndex") set_neogeo_bios();
+        else if (key == "BiosIndex") neogeo::Config::parseBiosIndex(val, neogeo::Config::BiosIndex);
         else if (key == "P1_Up") set_key(neogeo::Config::Key::P1_Up);
         else if (key == "P1_Down") set_key(neogeo::Config::Key::P1_Down);
         else if (key == "P1_Left") set_key(neogeo::Config::Key::P1_Left);

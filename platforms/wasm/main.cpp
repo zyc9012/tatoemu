@@ -135,12 +135,10 @@ extern "C" {
     }
 
     void setNeoBios(const char* bios) {
-        u8 biosIndex = static_cast<u8>(std::stoul(bios));
-        if (biosIndex < 0 || biosIndex > 34) {
-            log_error("Warning: NeoGeo BIOS index should be between 0 and 34, using %d", static_cast<int>(neogeo::Config::BiosIndex));
-            biosIndex = neogeo::Config::BiosIndex;
+        if (!neogeo::Config::parseBiosIndex(bios, neogeo::Config::BiosIndex)) {
+            log_error("Warning: NeoGeo BIOS index should be between 0 and %d, using %d",
+                      static_cast<int>(neogeo::Config::MaxBiosIndex), static_cast<int>(neogeo::Config::BiosIndex));
         }
-        neogeo::Config::BiosIndex = biosIndex;
     }
 
     // ── Cheat engine ─────────────────────────────────────────────────────────

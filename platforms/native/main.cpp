@@ -46,7 +46,8 @@ int main(int argc, char* argv[]) {
         log_info("  --sample-rate <hz>    Audio sample rate (default: %d)", Config::Audio::SampleRate);
         log_info("  --volume <0-100>      Audio volume (default: %d)", Config::Audio::Volume);
         log_info("  --neo-sys <system>    NeoGeo system: aes, mvs (default: mvs)");
-        log_info("  --neo-bios <index>    NeoGeo BIOS index: 0 ~ 34 (default: %d)", static_cast<int>(neogeo::Config::BiosIndex));
+        log_info("  --neo-bios <index>    NeoGeo BIOS index: 0 ~ %d (default: %d)",
+                 static_cast<int>(neogeo::Config::MaxBiosIndex), static_cast<int>(neogeo::Config::BiosIndex));
         return 1;
     }
 
@@ -91,12 +92,10 @@ int main(int argc, char* argv[]) {
                 log_error("Warning: Unknown NeoGeo system '%s', using MVS", system.c_str());
             }
         } else if (arg == "--neo-bios" && i + 1 < argc) {
-            u8 biosIndex = static_cast<u8>(std::stoul(argv_narrow[++i]));
-            if (biosIndex < 0 || biosIndex > 34) {
-                log_error("Warning: NeoGeo BIOS index should be between 0 and 34, using %d", static_cast<int>(neogeo::Config::BiosIndex));
-                biosIndex = neogeo::Config::BiosIndex;
+            if (!neogeo::Config::parseBiosIndex(argv_narrow[++i], neogeo::Config::BiosIndex)) {
+                log_error("Warning: NeoGeo BIOS index should be between 0 and %d, using %d",
+                          static_cast<int>(neogeo::Config::MaxBiosIndex), static_cast<int>(neogeo::Config::BiosIndex));
             }
-            neogeo::Config::BiosIndex = biosIndex;
         } else if (arg[0] != '-') {
             // Positional argument (rom file)
             if (romFile.empty()) {
