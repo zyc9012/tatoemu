@@ -42,6 +42,8 @@ public:
     MMU* getMMU() const { return m_mmu; }
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     SM83 m_sm83;
     MMU* m_mmu;
     bool m_gbcMode;

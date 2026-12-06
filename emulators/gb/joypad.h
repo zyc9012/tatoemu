@@ -37,6 +37,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     CPU* m_cpu;
     u8 m_buttonState;    // Current button states (1 = not pressed, 0 = pressed)
     u8 m_selectedButtons; // Which button group is selected

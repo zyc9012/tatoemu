@@ -13,12 +13,17 @@ Joypad::Joypad()
 Joypad::~Joypad() {
 }
 
+template <typename Visit>
+void Joypad::visitState(Visit visit) {
+    visit(m_selectedButtons);
+}
+
 void Joypad::saveState(Buffer* buf) {
-    buffer_write(buf, &m_selectedButtons, sizeof(m_selectedButtons));
+    visitState(StateWriter{buf});
 }
 
 void Joypad::loadState(Buffer* buf) {
-    buffer_read(buf, &m_selectedButtons, sizeof(m_selectedButtons));
+    visitState(StateReader{buf});
 }
 
 void Joypad::setCPU(CPU* cpu) {

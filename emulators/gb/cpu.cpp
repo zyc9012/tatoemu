@@ -73,18 +73,25 @@ void CPU::requestInterrupt(u8 interrupt) {
     m_mmu->write(0xFF0F, ifReg | interrupt);
 }
 
-void CPU::saveState(Buffer* buf) {
+template <typename Visit>
+void CPU::visitState(Visit visit) {
     SM83::State state;
-    m_sm83.getContext(&state);
-    buffer_write(buf, &state, sizeof(state));
-    buffer_write(buf, &m_gbcMode, sizeof(m_gbcMode));
+    if constexpr (!Visit::loading) {
+        m_sm83.getContext(&state);
+    }
+    visit(state);
+    if constexpr (Visit::loading) {
+        m_sm83.setContext(&state);
+    }
+    visit(m_gbcMode);
+}
+
+void CPU::saveState(Buffer* buf) {
+    visitState(StateWriter{buf});
 }
 
 void CPU::loadState(Buffer* buf) {
-    SM83::State state;
-    buffer_read(buf, &state, sizeof(state));
-    m_sm83.setContext(&state);
-    buffer_read(buf, &m_gbcMode, sizeof(m_gbcMode));
+    visitState(StateReader{buf});
 }
 
 } // namespace gb
