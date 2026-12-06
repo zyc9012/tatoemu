@@ -28,7 +28,6 @@ public:
 
     void setCPU(CPU* cpu) { m_cpu = cpu; }
     void setAudioDevice(::AudioDevice* device) { m_audioDevice = device; }
-    void setFrameCycles(u32 cycles) { m_frameCycles = cycles ? cycles : 1; }
 
     void setSampleRate(u32 sampleRate);
     void setVolume(float volume) { m_volume = volume; }
@@ -60,7 +59,6 @@ private:
 
     u32 m_sampleRate = 44100;
     float m_volume = 1.0f;
-    u32 m_frameCycles = 1;
 
     Ym2612 m_ym2612;
     SN76496 m_psg;
