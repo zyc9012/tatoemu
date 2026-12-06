@@ -165,16 +165,20 @@ void Audio::endFrame(double gameSpeed) {
     m_psgPosition = 0;
 }
 
+template <typename Visit>
+void Audio::visitState(Visit visit) {
+    visit(m_timerA);
+    visit(m_timerB);
+}
+
 void Audio::saveState(Buffer* buf) {
-    buffer_write(buf, &m_timerA, sizeof(m_timerA));
-    buffer_write(buf, &m_timerB, sizeof(m_timerB));
+    visitState(StateWriter{buf});
     m_psg.saveState(buf);
     m_ym2612.saveState(buf);
 }
 
 void Audio::loadState(Buffer* buf) {
-    buffer_read(buf, &m_timerA, sizeof(m_timerA));
-    buffer_read(buf, &m_timerB, sizeof(m_timerB));
+    visitState(StateReader{buf});
     m_psg.loadState(buf);
     m_ym2612.loadState(buf);
 

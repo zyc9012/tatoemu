@@ -42,6 +42,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     Memory* m_memory = nullptr;
     VDP* m_vdp = nullptr;
     u32 m_cycles = 0;

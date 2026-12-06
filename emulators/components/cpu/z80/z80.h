@@ -103,6 +103,16 @@ public:
     void setContext(const void* src) { if (src) { std::memcpy(&m_s, src, sizeof(m_s)); } }
     static constexpr size_t contextSize() { return sizeof(State); }
 
+    // Size-prefixed so a state saved with a different State layout is rejected
+    // instead of misread. Returns false on a mismatch.
+    template <typename Visit> bool visitContext(Visit visit) {
+        size_t size = contextSize();
+        visit(size);
+        if (size != contextSize()) return false;
+        visit(m_s);
+        return true;
+    }
+
     s32 totalCycles() const { return m_s.cyclesBudget - m_s.cyclesRemaining; }
     int getPC() const { return m_s.pc.w.l; }
     void setPC(int v) { m_s.pc.w.l = static_cast<u16>(v); }

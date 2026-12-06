@@ -65,35 +65,23 @@ void SoundCPU::irq(bool state) {
     m_z80.setIrqLine(0, state ? Z80::AssertLine : Z80::ClearLine);
 }
 
-void SoundCPU::saveState(Buffer* buf) {
-    size_t ctxSize = Z80::contextSize();
-    buffer_write(buf, &ctxSize, sizeof(ctxSize));
-
-    Z80::State state;
-    m_z80.getContext(&state);
-    buffer_write(buf, &state, ctxSize);
-
-    buffer_write(buf, &m_cycles, sizeof(m_cycles));
-    buffer_write(buf, &m_busRequested, sizeof(m_busRequested));
-    buffer_write(buf, &m_resetHeld, sizeof(m_resetHeld));
-}
-
-void SoundCPU::loadState(Buffer* buf) {
-    size_t ctxSize = 0;
-    buffer_read(buf, &ctxSize, sizeof(ctxSize));
-
-    if (ctxSize != Z80::contextSize()) {
+template <typename Visit>
+void SoundCPU::visitState(Visit visit) {
+    if (!m_z80.visitContext(visit)) {
         log_error("Error: Saved Z80 context size mismatch");
         return;
     }
+    visit(m_cycles);
+    visit(m_busRequested);
+    visit(m_resetHeld);
+}
 
-    Z80::State state;
-    buffer_read(buf, &state, ctxSize);
-    m_z80.setContext(&state);
+void SoundCPU::saveState(Buffer* buf) {
+    visitState(StateWriter{buf});
+}
 
-    buffer_read(buf, &m_cycles, sizeof(m_cycles));
-    buffer_read(buf, &m_busRequested, sizeof(m_busRequested));
-    buffer_read(buf, &m_resetHeld, sizeof(m_resetHeld));
+void SoundCPU::loadState(Buffer* buf) {
+    visitState(StateReader{buf});
 }
 
 } // namespace md
