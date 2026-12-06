@@ -49,8 +49,8 @@ private:
     // ICheatMemory adapter — 8-bit bus; multi-byte ops are little-endian.
     struct CheatMemory : ICheatMemory {
         nes::Memory* mem = nullptr;
-        u8   peek8 (u32 a) override { return mem->cpuRead(static_cast<u16>(a)); }
-        void poke8 (u32 a, u8  v) override { mem->cpuWrite(static_cast<u16>(a), v); }
+        u8   peek8 (u32 a) override { return mem->read8(static_cast<u16>(a)); }
+        void poke8 (u32 a, u8  v) override { mem->write8(static_cast<u16>(a), v); }
         std::vector<MemRegion> getSearchRegions() const override {
             return { { 0x0000, RAM_SIZE } };  // 2 KB internal RAM
         }

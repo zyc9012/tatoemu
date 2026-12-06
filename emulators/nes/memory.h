@@ -28,8 +28,8 @@ public:
     void reset();
     
     // CPU bus access
-    u8 cpuRead(u16 address);
-    void cpuWrite(u16 address, u8 value);
+    u8 read8(u16 address);
+    void write8(u16 address, u8 value);
     
     // Direct RAM access (for debugging/save states)
     u8* getRAM() { return m_ram.data(); }

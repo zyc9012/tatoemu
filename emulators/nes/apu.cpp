@@ -429,7 +429,7 @@ void APU::DMCChannel::readSampleByte() {
         // Read sample byte from memory
         // Note: This causes CPU stall in real hardware (DMA)
         // We simplify by doing immediate read
-        sampleBuffer = memory->cpuRead(sampleAddress);
+        sampleBuffer = memory->read8(sampleAddress);
         sampleBufferEmpty = false;
         
         // Advance address (wrap from $FFFF to $8000)

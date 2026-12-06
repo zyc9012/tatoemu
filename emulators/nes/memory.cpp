@@ -22,7 +22,7 @@ void Memory::reset() {
     m_controllerStrobe = false;
 }
 
-u8 Memory::cpuRead(u16 address) {
+u8 Memory::read8(u16 address) {
     if (address < 0x2000) {
         // Internal RAM (2KB mirrored)
         return m_ram[address & 0x07FF];
@@ -62,7 +62,7 @@ u8 Memory::cpuRead(u16 address) {
     }
 }
 
-void Memory::cpuWrite(u16 address, u8 value) {
+void Memory::write8(u16 address, u8 value) {
     if (address < 0x2000) {
         // Internal RAM (2KB mirrored)
         m_ram[address & 0x07FF] = value;
@@ -83,7 +83,7 @@ void Memory::cpuWrite(u16 address, u8 value) {
                 {
                     u16 baseAddr = static_cast<u16>(value) << 8;
                     for (u16 i = 0; i < 256; i++) {
-                        u8 data = cpuRead(baseAddr + i);
+                        u8 data = read8(baseAddr + i);
                         m_ppu->writeRegister(0x2004, data);  // Write to OAMDATA
                     }
                 }

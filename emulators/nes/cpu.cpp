@@ -20,10 +20,10 @@ void CPU::setMemory(Memory* memory) {
 
     M6502::MemoryInterface mem{};
     mem.read = [](uint16_t addr, void* ctx) -> uint8_t {
-        return static_cast<Memory*>(ctx)->cpuRead(addr);
+        return static_cast<Memory*>(ctx)->read8(addr);
     };
     mem.write = [](uint16_t addr, uint8_t val, void* ctx) {
-        static_cast<Memory*>(ctx)->cpuWrite(addr, val);
+        static_cast<Memory*>(ctx)->write8(addr, val);
     };
     mem.userData = memory;
     m_m6502->setMemory(mem);
