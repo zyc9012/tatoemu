@@ -415,8 +415,8 @@ void Video::step(u32 cycles) {
         }
         
         // At VBlank start (scanline 224 + 16 = 240), render the frame and trigger interrupt
-        static constexpr u32 nVBlankLine = FIRST_VISIBLE_SCANLINE + VISIBLE_SCANLINES;
-        if (m_scanline == nVBlankLine) {
+        static constexpr u32 vblankScanline = FIRST_VISIBLE_SCANLINE + VISIBLE_SCANLINES;
+        if (m_scanline == vblankScanline) {
             renderFrame();
 
             // Trigger VBlank interrupt (priority 2)
