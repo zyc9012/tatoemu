@@ -2,6 +2,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
+#include <string_view>
 
 namespace fs = std::filesystem;
 
@@ -18,6 +20,16 @@ using s64 = int64_t;
 #define log_info_nn(fmt, ...) fprintf(stdout, fmt __VA_OPT__(,) __VA_ARGS__) // no newline
 #define log_info(fmt, ...) fprintf(stdout, fmt "\n" __VA_OPT__(,) __VA_ARGS__)
 #define log_error(fmt, ...) fprintf(stderr, fmt "\n" __VA_OPT__(,) __VA_ARGS__)
+
+// ASCII-only, so UTF-8 bytes in file names pass through untouched. ::tolower on a
+// plain char is undefined for those bytes, since they are negative.
+inline std::string toLower(std::string_view s) {
+    std::string out(s);
+    for (char& c : out) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    return out;
+}
 
 // AudioDevice interface for platform-specific audio output
 class AudioDevice {

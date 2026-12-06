@@ -1,6 +1,5 @@
 #include "cartridge.h"
 #include "../../utilities/zip_reader.h"
-#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -101,8 +100,7 @@ bool Cartridge::load(const fs::path& filename) {
     bool smd = false;
 
     fs::path ext = filename.extension();
-    std::string extStr = ext.string();
-    std::transform(extStr.begin(), extStr.end(), extStr.begin(), ::tolower);
+    std::string extStr = toLower(ext.string());
 
     if (extStr == ".zip") {
         util::ZipReader zip;
@@ -119,8 +117,7 @@ bool Cartridge::load(const fs::path& filename) {
         }
         zip.close();
         fs::path inner = found;
-        std::string innerExt = inner.extension().string();
-        std::transform(innerExt.begin(), innerExt.end(), innerExt.begin(), ::tolower);
+        std::string innerExt = toLower(inner.extension().string());
         smd = (innerExt == ".smd");
     } else {
         FILE* file = fopen(filename.string().c_str(), "rb");

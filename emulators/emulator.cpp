@@ -10,7 +10,6 @@
 #include "md/cartridge.h"
 #include "../utilities/zip_reader.h"
 #include <SDL3/SDL.h>
-#include <algorithm>
 
 SDLVideoDevice::SDLVideoDevice(SDL_Renderer* renderer, SDL_Texture* texture, u16 screenWidth, u16 screenHeight)
     : m_renderer(renderer)
@@ -108,8 +107,7 @@ CoreType Emulator::determineCoreType(const fs::path& romFilename) {
         }
 
         // If no GB/GBC/NES files found, fall back to CPS/NeoGeo
-        std::string romSetName = romFilename.stem().string();
-        std::transform(romSetName.begin(), romSetName.end(), romSetName.begin(), ::tolower);
+        std::string romSetName = toLower(romFilename.stem().string());
 
         const cps::GameInfo* cpsGameInfo = cps::GameDatabase::findGame(romSetName);
         if (cpsGameInfo) {

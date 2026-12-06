@@ -1,6 +1,5 @@
 #include "db.h"
 #include "../../../utilities/miniz/miniz.h"
-#include <algorithm>
 #include <cstring>
 
 namespace cps {
@@ -724,12 +723,10 @@ BoardConfig GameDatabase::getBoardConfig(CPSBoard board) {
 
 const GameInfo* GameDatabase::findGame(const std::string& romSetName) {
     // Convert to lowercase for case-insensitive matching
-    std::string lower = romSetName;
-    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+    std::string lower = toLower(romSetName);
     
     for (u32 i = 0; i < s_cps1_gameCount; i++) {
-        std::string gameName = s_cps1_games[i].romSetName;
-        std::transform(gameName.begin(), gameName.end(), gameName.begin(), ::tolower);
+        std::string gameName = toLower(s_cps1_games[i].romSetName);
         
         if (lower == gameName) {
             return &s_cps1_games[i];
@@ -737,8 +734,7 @@ const GameInfo* GameDatabase::findGame(const std::string& romSetName) {
     }
     
     for (u32 i = 0; i < s_cps2_gameCount; i++) {
-        std::string gameName = s_cps2_games[i].romSetName;
-        std::transform(gameName.begin(), gameName.end(), gameName.begin(), ::tolower);
+        std::string gameName = toLower(s_cps2_games[i].romSetName);
         
         if (lower == gameName) {
             return &s_cps2_games[i];
@@ -755,10 +751,8 @@ u32 GameDatabase::calculateCRC32(const std::vector<u8>& data) {
 
 bool GameDatabase::validateROM(const std::string& filename, const std::vector<u8>& data, const ROMEntry& entry) {
     // Check filename (case-insensitive)
-    std::string lowerFilename = filename;
-    std::transform(lowerFilename.begin(), lowerFilename.end(), lowerFilename.begin(), ::tolower);
-    std::string lowerEntry = entry.filename;
-    std::transform(lowerEntry.begin(), lowerEntry.end(), lowerEntry.begin(), ::tolower);
+    std::string lowerFilename = toLower(filename);
+    std::string lowerEntry = toLower(entry.filename);
     
     if (lowerFilename != lowerEntry) {
         return false;

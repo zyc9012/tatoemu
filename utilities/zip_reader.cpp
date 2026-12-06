@@ -1,5 +1,4 @@
 #include "zip_reader.h"
-#include <algorithm>
 #include <cstring>
 #include <filesystem>
 
@@ -108,9 +107,7 @@ bool ZipReader::findAndExtractFile(const std::set<std::string>& extensions, std:
 
         fs::path filePath = filename;
         fs::path fileExt = filePath.extension();
-        std::string extStr = fileExt.string();
-
-        std::transform(extStr.begin(), extStr.end(), extStr.begin(), ::tolower);
+        std::string extStr = toLower(fileExt.string());
 
         if (extensions.count(extStr) > 0) {
             if (!foundFilename.empty()) {

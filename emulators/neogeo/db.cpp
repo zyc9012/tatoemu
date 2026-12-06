@@ -1,7 +1,6 @@
 #include "db.h"
 #include "cartridge.h"
 #include "../../../utilities/miniz/miniz.h"
-#include <algorithm>
 #include <cstring>
 
 namespace neogeo {
@@ -3359,10 +3358,8 @@ u32 GameDatabase::getBIOSROMCount() {
 
 bool GameDatabase::validateBIOSROM(const std::string& filename, const std::vector<u8>& data, const BIOSROMEntry& entry) {
     // Similar to validateROM but for BIOS ROMs
-    std::string lowerFilename = filename;
-    std::transform(lowerFilename.begin(), lowerFilename.end(), lowerFilename.begin(), ::tolower);
-    std::string lowerEntry = entry.filename;
-    std::transform(lowerEntry.begin(), lowerEntry.end(), lowerEntry.begin(), ::tolower);
+    std::string lowerFilename = toLower(filename);
+    std::string lowerEntry = toLower(entry.filename);
     
     // Try exact match first
     if (lowerFilename == lowerEntry) {
@@ -3400,12 +3397,10 @@ bool GameDatabase::validateBIOSROM(const std::string& filename, const std::vecto
 
 const GameInfo* GameDatabase::findGame(const std::string& romSetName) {
     // Convert to lowercase for case-insensitive matching
-    std::string lower = romSetName;
-    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+    std::string lower = toLower(romSetName);
     
     for (u32 i = 0; i < s_gameCount; i++) {
-        std::string gameName = s_games[i].romSetName;
-        std::transform(gameName.begin(), gameName.end(), gameName.begin(), ::tolower);
+        std::string gameName = toLower(s_games[i].romSetName);
         
         if (lower == gameName) {
             return &s_games[i];
@@ -3423,10 +3418,8 @@ u32 GameDatabase::calculateCRC32(const std::vector<u8>& data) {
 bool GameDatabase::validateROM(const std::string& filename, const std::vector<u8>& data, const ROMEntry& entry) {
     // Check filename (case-insensitive)
     // Handle both .p1/.sp2/.s1/.c1/.m1/.v1 and .bin extensions
-    std::string lowerFilename = filename;
-    std::transform(lowerFilename.begin(), lowerFilename.end(), lowerFilename.begin(), ::tolower);
-    std::string lowerEntry = entry.filename;
-    std::transform(lowerEntry.begin(), lowerEntry.end(), lowerEntry.begin(), ::tolower);
+    std::string lowerFilename = toLower(filename);
+    std::string lowerEntry = toLower(entry.filename);
     
     if (lowerFilename != lowerEntry) {
         return false;

@@ -10,7 +10,6 @@
 #include <emscripten.h>
 #include <emscripten/html5.h>
 #include <string>
-#include <algorithm>
 #include <cstdio>
 
 // Emulator wrapper class with public access to necessary methods
@@ -96,8 +95,7 @@ extern "C" {
 
     // Configuration functions
     void setScaleMode(const char* mode) {
-        std::string modeStr = mode;
-        std::transform(modeStr.begin(), modeStr.end(), modeStr.begin(), ::tolower);
+        std::string modeStr = toLower(mode);
         if (modeStr == "nearest") {
             Config::Window::ScaleMode = SDL_SCALEMODE_NEAREST;
         } else if (modeStr == "linear") {
@@ -125,8 +123,7 @@ extern "C" {
     }
 
     void setNeoSys(const char* sys) {
-        std::string sysStr = sys;
-        std::transform(sysStr.begin(), sysStr.end(), sysStr.begin(), ::tolower);
+        std::string sysStr = toLower(sys);
         if (sysStr == "aes") {
             neogeo::Config::System = neogeo::SystemType::AES;
         } else if (sysStr == "mvs") {

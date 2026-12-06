@@ -6,7 +6,6 @@
 #include <string>
 #include <cstdlib>
 #include <filesystem>
-#include <algorithm>
 #include <cstring>
 #include <vector>
 
@@ -63,8 +62,7 @@ int main(int argc, char* argv[]) {
         if (arg == "--scale" && i + 1 < argc) {
             Config::Window::Scale = std::stoul(argv_narrow[++i]);
         } else if (arg == "--scale-mode" && i + 1 < argc) {
-            std::string mode = argv_narrow[++i];
-            std::transform(mode.begin(), mode.end(), mode.begin(), ::tolower);
+            std::string mode = toLower(argv_narrow[++i]);
             if (mode == "nearest") {
                 Config::Window::ScaleMode = SDL_SCALEMODE_NEAREST;
             } else if (mode == "linear") {
@@ -84,8 +82,7 @@ int main(int argc, char* argv[]) {
         } else if ((arg == "--bootrom" || arg == "--bios") && i + 1 < argc) {
             bootromFile = fs::path(argv[++i]);
         } else if (arg == "--neo-sys" && i + 1 < argc) {
-            std::string system = argv_narrow[++i];
-            std::transform(system.begin(), system.end(), system.begin(), ::tolower);
+            std::string system = toLower(argv_narrow[++i]);
             if (system == "aes") {
                 neogeo::Config::System = neogeo::SystemType::AES;
             } else if (system == "mvs") {

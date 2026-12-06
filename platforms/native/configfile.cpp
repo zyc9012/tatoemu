@@ -8,7 +8,6 @@
 #include "md/config.h"
 #include "neogeo/config.h"
 #include "inih/ini.h"
-#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <filesystem>
@@ -44,8 +43,7 @@ static bool parse_u32(std::string_view s, u32& out) {
 
 static bool parse_scale_mode(std::string_view s, SDL_ScaleMode& out) {
     s = trim(s);
-    std::string lower(s);
-    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+    std::string lower = toLower(s);
     if (lower == "nearest") {
         out = SDL_SCALEMODE_NEAREST;
         return true;
@@ -228,8 +226,7 @@ static int configHandler(void* /*user*/, const char* section, const char* name, 
     };
 
     auto set_neogeo_sys = [&]() -> bool {
-        std::string lower = std::string(val);
-        std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+        std::string lower = toLower(val);
         if (lower == "aes") {
             neogeo::Config::System = neogeo::SystemType::AES;
             return true;

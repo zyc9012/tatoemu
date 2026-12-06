@@ -34,8 +34,7 @@ bool Cartridge::load(const fs::path& filename, u32 bios68kIndex) {
     m_romFilename = filename;
 
     // Look up game in database
-    std::string romSetNameLower = m_romSetName;
-    std::transform(romSetNameLower.begin(), romSetNameLower.end(), romSetNameLower.begin(), ::tolower);
+    std::string romSetNameLower = toLower(m_romSetName);
     
     m_gameInfo = GameDatabase::findGame(romSetNameLower);
     if (!m_gameInfo) {
