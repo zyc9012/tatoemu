@@ -5,7 +5,6 @@
 #include "audio.h"
 #include "cartridge.h"
 #include "controller.h"
-#include "config.h"
 
 namespace md {
 
@@ -32,8 +31,9 @@ u8 Memory::readIO(u32 address) {
         case 0x00: {
             // Version register: overseas/domestic, PAL/NTSC, no expansion.
             u8 value = 0x20;  // no Sega CD attached
-            if (Config::Region != 0) value |= 0x80;  // overseas
-            if (Config::Region == 2) value |= 0x40;  // PAL
+            const u8 region = m_cartridge ? m_cartridge->getRegion() : 1;
+            if (region != 0) value |= 0x80;  // overseas
+            if (region == 2) value |= 0x40;  // PAL
             return value;
         }
         case 0x01: return m_controller ? m_controller->readData(0) : 0x7F;

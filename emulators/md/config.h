@@ -26,10 +26,6 @@ namespace Key {
 // true  = 6-button Fighting Pad, false = 3-button Control Pad.
 inline bool SixButtonPad = true;
 
-// Region reported through the version register.
-// 0 = Japan/NTSC, 1 = USA/NTSC, 2 = Europe/PAL
-inline u32 Region = 1;
-
 } // namespace Config
 
 } // namespace md
