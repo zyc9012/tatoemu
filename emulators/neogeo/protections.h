@@ -1,3 +1,5 @@
+#pragma once
+
 // ============================================================================
 // Game specific protections
 // ============================================================================
@@ -23,8 +25,8 @@ public:
 
 private:
     Memory* m_memory;
-    u16 command;
-    u16 counter;
+    u16 m_command;
+    u16 m_counter;
 };
 
 // kof98

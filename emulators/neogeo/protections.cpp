@@ -17,18 +17,18 @@ std::unique_ptr<MemoryHijacker> initProtections(Memory* memory, Cartridge* cartr
 // ============================================================================
 MslugxMemory::MslugxMemory(Memory* memory) : MemoryHijacker() {
     m_memory = memory;
-    command = 0;
-    counter = 0;
+    m_command = 0;
+    m_counter = 0;
 }
 
 bool MslugxMemory::read16(u32 address, u16& ret) {
     if (address == 0x2FFFE8) {
         ret = 0;
-        switch (command) {
+        switch (m_command) {
             case 0x0001:
-                ret = m_memory->read8(0xDEDD2 + ((counter >> 3) & 0xfff)) >> (~counter & 0x07);
+                ret = m_memory->read8(0xDEDD2 + ((m_counter >> 3) & 0xfff)) >> (~m_counter & 0x07);
                 ret &= 1;
-                counter++;
+                m_counter++;
                 break;
             case 0x0FFF:
                 u32 select = m_memory->read16(0x10F00A) - 1;
@@ -46,19 +46,19 @@ bool MslugxMemory::write16(u32 address, u16 value) {
     if ((address & 0xFFFFF0) == 0x2FFFE0) {
         switch (address) {
             case 0x2FFFE0:
-                command = 0;
+                m_command = 0;
                 break;
 
             case 0x2FFFE2:
             case 0x2FFFE4:
-                command |= value;
+                m_command |= value;
                 break;
 
             case 0x2FFFE6:
                 break;
 
             case 0x2FFFEA:
-                counter = 0;
+                m_counter = 0;
                 break;
         }
         return true;
