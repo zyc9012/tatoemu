@@ -215,7 +215,9 @@ static int configHandler(void* /*user*/, const char* section, const char* name, 
         if (key == "WindowScale") set_u32(Config::Window::Scale);
         else if (key == "WindowScaleMode") Config::Window::parseScaleMode(val, Config::Window::ScaleMode);
         else if (key == "SampleRate") set_u32(Config::Audio::SampleRate);
-        else if (key == "Volume") set_u32(Config::Audio::Volume);
+        else if (key == "Volume") {
+            if (set_u32(Config::Audio::Volume) && Config::Audio::Volume > 100) Config::Audio::Volume = 100;
+        }
         else if (key == "Quit") set_key(Config::Key::Quit);
         else if (key == "SaveState") set_key(Config::Key::SaveState);
         else if (key == "LoadState") set_key(Config::Key::LoadState);

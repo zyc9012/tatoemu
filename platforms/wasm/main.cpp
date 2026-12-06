@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 #include <emscripten.h>
 #include <emscripten/html5.h>
+#include <algorithm>
 #include <string>
 #include <cstdio>
 
@@ -101,7 +102,7 @@ extern "C" {
     }
 
     void setVolume(int volume) {
-        Config::Audio::Volume = static_cast<u32>(volume);
+        Config::Audio::Volume = static_cast<u32>(std::clamp(volume, 0, 100));
     }
 
     int virtualKey(const char* keyName, int pressed) {
