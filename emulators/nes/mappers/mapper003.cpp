@@ -42,14 +42,18 @@ void Mapper003::writeCHR(u16 address, u8 value) {
     // CHR ROM - ignore writes
 }
 
+template <typename Visit>
+void Mapper003::visitState(Visit visit) {
+    Mapper::visitState(visit);
+    visit(m_chrBank);
+}
+
 void Mapper003::saveState(Buffer* buf) {
-    Mapper::saveState(buf);
-    buffer_write(buf, &m_chrBank, sizeof(m_chrBank));
+    visitState(StateWriter{buf});
 }
 
 void Mapper003::loadState(Buffer* buf) {
-    Mapper::loadState(buf);
-    buffer_read(buf, &m_chrBank, sizeof(m_chrBank));
+    visitState(StateReader{buf});
 }
 
 } // namespace nes

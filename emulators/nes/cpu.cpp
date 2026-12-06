@@ -97,30 +97,26 @@ void CPU::triggerOAMDMA(u8 page) {
     m_stallCycles += dmaCycles;
 }
 
-/**
- * @brief Save CPU state to buffer
- * @param buf Buffer to write state to
- */
-void CPU::saveState(Buffer* buf) {
+template <typename Visit>
+void CPU::visitState(Visit visit) {
     M6502::State state;
-    m_m6502->getContext(&state);
-    
-    buffer_write(buf, &state, sizeof(state));
-    buffer_write(buf, &m_cycles, sizeof(m_cycles));
-    buffer_write(buf, &m_stallCycles, sizeof(m_stallCycles));
+    if constexpr (!Visit::loading) {
+        m_m6502->getContext(&state);
+    }
+    visit(state);
+    if constexpr (Visit::loading) {
+        m_m6502->setContext(&state);
+    }
+    visit(m_cycles);
+    visit(m_stallCycles);
 }
 
-/**
- * @brief Load CPU state from buffer
- * @param buf Buffer to read state from
- */
+void CPU::saveState(Buffer* buf) {
+    visitState(StateWriter{buf});
+}
+
 void CPU::loadState(Buffer* buf) {
-    M6502::State state;
-    buffer_read(buf, &state, sizeof(state));
-    m_m6502->setContext(&state);
-    
-    buffer_read(buf, &m_cycles, sizeof(m_cycles));
-    buffer_read(buf, &m_stallCycles, sizeof(m_stallCycles));
+    visitState(StateReader{buf});
 }
 
 } // namespace nes

@@ -39,6 +39,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     CPU* m_cpu;
     PPU* m_ppu;
     APU* m_apu;

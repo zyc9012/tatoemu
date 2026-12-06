@@ -32,6 +32,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     std::array<u8, 2> m_buttons;       // Current button state (bit per button)
     std::array<u8, 2> m_shiftRegister; // Shift register for serial output
     std::array<bool, 2> m_strobe;      // Strobe state

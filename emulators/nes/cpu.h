@@ -46,6 +46,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     Memory* m_memory;
     std::unique_ptr<M6502> m_m6502;
 

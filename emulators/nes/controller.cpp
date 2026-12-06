@@ -80,14 +80,18 @@ u8 Controller::read(u8 player) {
     return result;
 }
 
+template <typename Visit>
+void Controller::visitState(Visit visit) {
+    visit(m_shiftRegister);
+    visit(m_strobe);
+}
+
 void Controller::saveState(Buffer* buf) {
-    buffer_write(buf, m_shiftRegister.data(), m_shiftRegister.size());
-    buffer_write(buf, m_strobe.data(), m_strobe.size());
+    visitState(StateWriter{buf});
 }
 
 void Controller::loadState(Buffer* buf) {
-    buffer_read(buf, m_shiftRegister.data(), m_shiftRegister.size());
-    buffer_read(buf, m_strobe.data(), m_strobe.size());
+    visitState(StateReader{buf});
 }
 
 } // namespace nes

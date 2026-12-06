@@ -119,14 +119,18 @@ void Memory::cpuWrite(u16 address, u8 value) {
     }
 }
 
+template <typename Visit>
+void Memory::visitState(Visit visit) {
+    visit(m_ram);
+    visit(m_controllerStrobe);
+}
+
 void Memory::saveState(Buffer* buf) {
-    buffer_write(buf, m_ram.data(), m_ram.size());
-    buffer_write(buf, &m_controllerStrobe, sizeof(m_controllerStrobe));
+    visitState(StateWriter{buf});
 }
 
 void Memory::loadState(Buffer* buf) {
-    buffer_read(buf, m_ram.data(), m_ram.size());
-    buffer_read(buf, &m_controllerStrobe, sizeof(m_controllerStrobe));
+    visitState(StateReader{buf});
 }
 
 } // namespace nes
