@@ -49,7 +49,7 @@ Cartridge::~Cartridge() {
 }
 
 bool Cartridge::load(const fs::path& filename) {
-    fs::path ext = filename.extension();
+    const std::string ext = toLower(filename.extension().string());
     std::vector<u8> romData;
 
     if (ext == ".zip") {

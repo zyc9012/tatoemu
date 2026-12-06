@@ -17,7 +17,7 @@ Cartridge::~Cartridge() {
 bool Cartridge::load(const fs::path& filename) {
     std::vector<u8> data;
 
-    fs::path ext = filename.extension();
+    const std::string ext = toLower(filename.extension().string());
     if (ext == ".zip") {
         util::ZipReader zip;
         if (!zip.open(filename)) {
@@ -26,8 +26,7 @@ bool Cartridge::load(const fs::path& filename) {
         }
         auto files = zip.getFileList();
         for (const auto& f : files) {
-            fs::path p = f;
-            if (p.extension() == ".gba") {
+            if (toLower(fs::path(f).extension().string()) == ".gba") {
                 zip.extractFile(f, data);
                 break;
             }

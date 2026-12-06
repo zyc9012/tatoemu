@@ -23,7 +23,7 @@ Cartridge::Cartridge()
 
 bool Cartridge::load(const fs::path& filename, u32 bios68kIndex) {
     // Check if it's a ZIP file
-    fs::path ext = filename.extension();
+    const std::string ext = toLower(filename.extension().string());
     if (ext != ".zip") {
         log_error("NeoGeo ROMs must be in ZIP format");
         return false;

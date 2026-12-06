@@ -62,7 +62,7 @@ CPSMapper Cartridge::getMapper() const {
 
 bool Cartridge::load(const fs::path& filename) {
     // Check if it's a ZIP file
-    fs::path ext = filename.extension();
+    const std::string ext = toLower(filename.extension().string());
     if (ext != ".zip") {
         log_error("CPS ROMs must be in ZIP format");
         return false;

@@ -65,78 +65,65 @@ void SDLVideoDevice::present() {
     SDL_RenderPresent(m_renderer);
 }
 
+// Maps a cartridge-based system's file extension to its core. Arcade sets are
+// identified by their ZIP name instead, and ".bin" needs a header check.
+static CoreType coreTypeFromExtension(const std::string& ext) {
+    if (ext == ".gb" || ext == ".gbc") return CoreType::GB;
+    if (ext == ".nes") return CoreType::NES;
+    if (ext == ".gba") return CoreType::GBA;
+    if (ext == ".gen" || ext == ".md" || ext == ".smd") return CoreType::MD;
+    return CoreType::UNKNOWN;
+}
+
 CoreType Emulator::determineCoreType(const fs::path& romFilename) {
-    fs::path ext = romFilename.extension();
+    const std::string ext = toLower(romFilename.extension().string());
 
-    // Handle direct file extensions
-    if (ext == ".gb" || ext == ".gbc") {
-        return CoreType::GB;
-    } else if (ext == ".nes") {
-        return CoreType::NES;
-    } else if (ext == ".gba") {
-        return CoreType::GBA;
-    } else if (ext == ".gen" || ext == ".md" || ext == ".smd") {
-        return CoreType::MD;
-    } else if (ext == ".bin" && md::Cartridge::fileHasHeader(romFilename)) {
-        return CoreType::MD;
-    } else if (ext == ".zip") {
-        // Check ZIP contents for GB/GBC/NES files
-        util::ZipReader zip;
-        if (!zip.open(romFilename)) {
-            log_error("Failed to open ZIP file for inspection: %s", romFilename.string().c_str());
-            return CoreType::UNKNOWN;
-        }
+    if (ext == ".bin") {
+        return md::Cartridge::fileHasHeader(romFilename) ? CoreType::MD : CoreType::UNKNOWN;
+    }
+    if (ext != ".zip") {
+        return coreTypeFromExtension(ext);
+    }
 
-        std::vector<std::string> files = zip.getFileList();
-        zip.close();
-
-        // Check if ZIP contains GB/GBC/NES files
-        for (const auto& filename : files) {
-            fs::path filePath = filename;
-            fs::path fileExt = filePath.extension();
-
-            if (fileExt == ".gb" || fileExt == ".gbc") {
-                return CoreType::GB;
-            } else if (fileExt == ".nes") {
-                return CoreType::NES;
-            } else if (fileExt == ".gba") {
-                return CoreType::GBA;
-            } else if (fileExt == ".gen" || fileExt == ".md" || fileExt == ".smd") {
-                return CoreType::MD;
-            }
-        }
-
-        // If no GB/GBC/NES files found, fall back to CPS/NeoGeo
-        std::string romSetName = toLower(romFilename.stem().string());
-
-        const cps::GameInfo* cpsGameInfo = cps::GameDatabase::findGame(romSetName);
-        if (cpsGameInfo) {
-            return CoreType::CPS;
-        }
-
-        const neogeo::GameInfo* neogeoGameInfo = neogeo::GameDatabase::findGame(romSetName);
-        if (neogeoGameInfo) {
-            return CoreType::NEOGEO;
-        }
-
-        // Last resort: a lone ".bin" entry carrying a Mega Drive header.  This
-        // runs after the arcade lookups so arcade sets are never misdetected.
-        for (const auto& filename : files) {
-            if (fs::path(filename).extension() != ".bin") continue;
-
-            std::vector<u8> data;
-            if (zip.open(romFilename) && zip.extractFile(filename, data)) {
-                zip.close();
-                if (md::Cartridge::hasHeader(data.data(), data.size())) {
-                    return CoreType::MD;
-                }
-            }
-        }
-
-        log_error("Unknown game in ZIP: %s", romSetName.c_str());
+    util::ZipReader zip;
+    if (!zip.open(romFilename)) {
+        log_error("Failed to open ZIP file for inspection: %s", romFilename.string().c_str());
         return CoreType::UNKNOWN;
     }
 
+    const std::vector<std::string> files = zip.getFileList();
+
+    // A cartridge image inside the ZIP decides the core on its own.
+    for (const auto& filename : files) {
+        const CoreType type = coreTypeFromExtension(toLower(fs::path(filename).extension().string()));
+        if (type != CoreType::UNKNOWN) {
+            return type;
+        }
+    }
+
+    // Otherwise the ZIP has to be a known arcade set.
+    const std::string romSetName = toLower(romFilename.stem().string());
+
+    if (cps::GameDatabase::findGame(romSetName)) {
+        return CoreType::CPS;
+    }
+
+    if (neogeo::GameDatabase::findGame(romSetName)) {
+        return CoreType::NEOGEO;
+    }
+
+    // Last resort: a lone ".bin" entry carrying a Mega Drive header.  This
+    // runs after the arcade lookups so arcade sets are never misdetected.
+    for (const auto& filename : files) {
+        if (toLower(fs::path(filename).extension().string()) != ".bin") continue;
+
+        std::vector<u8> data;
+        if (zip.extractFile(filename, data) && md::Cartridge::hasHeader(data.data(), data.size())) {
+            return CoreType::MD;
+        }
+    }
+
+    log_error("Unknown game in ZIP: %s", romSetName.c_str());
     return CoreType::UNKNOWN;
 }
 
