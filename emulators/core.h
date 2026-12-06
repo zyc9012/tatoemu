@@ -19,7 +19,7 @@ public:
     virtual void setAudioDevice(AudioDevice* audioDevice) = 0;
     virtual bool loadROM(const fs::path& filename) = 0;
     
-    // Bootrom loading (optional, GB only - default empty implementation)
+    // Bootrom/BIOS loading (optional; only GB and GBA use it)
     virtual bool loadBootrom(const fs::path& filename) { 
         (void)filename; 
         return true; 
