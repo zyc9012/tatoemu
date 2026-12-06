@@ -93,9 +93,9 @@ bool Core::loadROM(const fs::path& filename) {
 void Core::update() {
     // Run until we complete a frame
 
-    u32 nextCPUCycles = cyclesToNextEvent(m_cpu->frameCycles());
+    u32 nextCPUCycles = cyclesToNextEvent(m_cpu->getFrameCycles());
     
-    while (m_cpu->frameCycles() < m_cpu->cyclesPerFrame()) {
+    while (m_cpu->getFrameCycles() < m_cpu->getCyclesPerFrame()) {
         // Execute CPU cycles
         u32 cpuCycles = m_cpu->step(nextCPUCycles);
         
@@ -103,7 +103,7 @@ void Core::update() {
         m_video->step(cpuCycles);
 
         // Compute step size to land precisely on the next event
-        nextCPUCycles = cyclesToNextEvent(m_cpu->frameCycles());
+        nextCPUCycles = cyclesToNextEvent(m_cpu->getFrameCycles());
     }
 
     m_audio->endFrame(m_gameSpeed);
@@ -158,7 +158,7 @@ void Core::setAudioVolume(float volume) {
 
 u32 Core::cyclesToNextEvent(u32 currentCycles) const {
     // Cycles to end of frame
-    u32 next = m_cpu->cyclesPerFrame() - currentCycles;
+    u32 next = m_cpu->getCyclesPerFrame() - currentCycles;
 
     // Cycles to next scanline boundary
     u32 toScanline = m_video->cyclesToNextScanline();

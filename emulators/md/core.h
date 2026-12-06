@@ -31,7 +31,7 @@ public:
     void setAudioSampleRate(u32 sampleRate) override { m_audio->setSampleRate(sampleRate); }
     void setAudioVolume(float volume) override { m_audio->setVolume(volume); }
 
-    double getTargetFPS() const override { return m_vdp->targetFPS(); }
+    double getTargetFPS() const override { return m_vdp->getTargetFPS(); }
     u16 getScreenWidth() const override { return SCREEN_WIDTH; }
     u16 getScreenHeight() const override { return SCREEN_HEIGHT; }
     double getDisplayAspectRatio() const override { return 4.0 / 3.0; }

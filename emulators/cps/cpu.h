@@ -20,8 +20,8 @@ public:
     void reset();
     u32 step(u32 cycles);
 
-    u32 frameCycles() const { return m_executing ? m_cycles + m68k_cycles_run() : m_cycles; }
-    u32 cyclesPerFrame() const { return m_cyclesPerFrame; }
+    u32 getFrameCycles() const { return m_executing ? m_cycles + m68k_cycles_run() : m_cycles; }
+    u32 getCyclesPerFrame() const { return m_cyclesPerFrame; }
     void endFrame() { m_cycles -= m_cyclesPerFrame; }
     
     void setMemory(Memory* memory) { m_memory = memory; }

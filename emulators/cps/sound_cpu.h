@@ -19,7 +19,7 @@ public:
     void reset();
     u32 step(u32 cycles);  // Execute specified number of cycles, returns actual cycles executed
     
-    u32 frameCycles() const { return m_cycles; }
+    u32 getFrameCycles() const { return m_cycles; }
     void endFrame() { m_cycles -= m_cyclesPerFrame; }
 
     void setMemory(Memory* memory) { m_memory = memory; }

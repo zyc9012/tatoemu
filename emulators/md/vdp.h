@@ -55,9 +55,9 @@ public:
 
     bool isPAL() const { return m_pal; }
     bool isH40() const { return (m_regs[12] & 0x81) == 0x81; }
-    u32  totalScanlines() const { return m_pal ? PAL_TOTAL_SCANLINES : NTSC_TOTAL_SCANLINES; }
-    u32  activeScanlines() const { return (m_regs[1] & 0x08) ? 240u : 224u; }
-    double targetFPS() const { return m_pal ? TARGET_FPS_PAL : TARGET_FPS_NTSC; }
+    u32  getTotalScanlines() const { return m_pal ? PAL_TOTAL_SCANLINES : NTSC_TOTAL_SCANLINES; }
+    u32  getActiveScanlines() const { return (m_regs[1] & 0x08) ? 240u : 224u; }
+    double getTargetFPS() const { return m_pal ? TARGET_FPS_PAL : TARGET_FPS_NTSC; }
 
     // Cycle window of the scanline being emulated.  The H counter interpolates
     // the 68000's position inside it so that software which busy-waits on a

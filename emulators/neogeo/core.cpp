@@ -78,7 +78,7 @@ void Core::reset() {
     m_video->reset();
     m_memory->reset();
     m_controller->reset();
-    m_upd4990a->initialize(CPU_FREQUENCY, [this]() { return m_cpu->frameCycles(); });
+    m_upd4990a->initialize(CPU_FREQUENCY, [this]() { return m_cpu->getFrameCycles(); });
 
     m_watchdogTimer = 0;
 }
@@ -87,13 +87,13 @@ void Core::update() {
     // Run until we complete a frame
     m_video->newFrame();
 
-    u32 nextCPUCycles = cyclesToNextEvent(m_cpu->frameCycles());
+    u32 nextCPUCycles = cyclesToNextEvent(m_cpu->getFrameCycles());
 
-    while (m_cpu->frameCycles() < CPU_CYCLES_PER_FRAME) {
+    while (m_cpu->getFrameCycles() < CPU_CYCLES_PER_FRAME) {
         // Execute CPU cycles
-        u32 oldCycles = m_cpu->frameCycles();
+        u32 oldCycles = m_cpu->getFrameCycles();
         u32 cpuCycles = m_cpu->step(nextCPUCycles);
-        u32 newCycles = m_cpu->frameCycles();
+        u32 newCycles = m_cpu->getFrameCycles();
 
         // Run Video
         m_video->step(cpuCycles);
@@ -115,7 +115,7 @@ void Core::update() {
     }
 
     // Update watchdog timer
-    m_watchdogTimer += m_cpu->frameCycles();
+    m_watchdogTimer += m_cpu->getFrameCycles();
 
     // Check if watchdog has expired (should trigger every ~8 frames)
     if (m_watchdogTimer > static_cast<s32>(WATCHDOG_TIMEOUT_CYCLES)) {
@@ -129,7 +129,7 @@ void Core::update() {
     m_cpu->endFrame();
     m_soundCPU->endFrame();
     m_memory->endFrame();
-    m_upd4990a->endFrame(m_cpu->frameCycles());
+    m_upd4990a->endFrame(m_cpu->getFrameCycles());
 }
 
 bool Core::saveState(const fs::path& filename) {

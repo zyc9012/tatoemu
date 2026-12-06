@@ -95,7 +95,7 @@ void CPU::reset() {
     m_executing = false;
 }
 
-u32 CPU::frameCycles() const {
+u32 CPU::getFrameCycles() const {
     return m_executing ? m_cycles + static_cast<u32>(m68k_cycles_run()) + m_stolenCycles
                        : m_cycles;
 }

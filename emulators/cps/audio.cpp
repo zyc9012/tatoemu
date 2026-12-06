@@ -190,7 +190,7 @@ void Audio::flushMixBuffer() {
 }
 
 void Audio::runSoundCPUTo(s32 targetZ80Cycle) {
-    s32 remaining = targetZ80Cycle - static_cast<s32>(m_soundCPU->frameCycles());
+    s32 remaining = targetZ80Cycle - static_cast<s32>(m_soundCPU->getFrameCycles());
     if (remaining > 0) {
         m_soundCPU->step(static_cast<u32>(remaining));
     }

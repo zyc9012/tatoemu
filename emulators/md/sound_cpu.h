@@ -20,7 +20,7 @@ public:
     void reset();
     u32 step(u32 cycles);
 
-    u32 frameCycles() const { return m_cycles; }
+    u32 getFrameCycles() const { return m_cycles; }
     void endFrame(u32 frameCycles) {
         m_cycles = (m_cycles > frameCycles) ? m_cycles - frameCycles : 0;
     }

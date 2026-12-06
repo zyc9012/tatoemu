@@ -71,8 +71,8 @@ void Core::reset() {
 }
 
 void Core::runTo(u32 target68kCycles) {
-    while (m_cpu->frameCycles() < target68kCycles) {
-        const u32 remaining = target68kCycles - m_cpu->frameCycles();
+    while (m_cpu->getFrameCycles() < target68kCycles) {
+        const u32 remaining = target68kCycles - m_cpu->getFrameCycles();
         const u32 used = m_cpu->step(remaining);
         if (used == 0) break;
         m_audio->updateTimers(used);
@@ -80,14 +80,14 @@ void Core::runTo(u32 target68kCycles) {
 
     // Keep the Z80 at the same point on the master clock as the 68000.
     const u32 z80Target = static_cast<u32>(
-        (static_cast<u64>(m_cpu->frameCycles()) * M68K_CLOCK_DIVIDER) / Z80_CLOCK_DIVIDER);
-    if (z80Target > m_soundCPU->frameCycles()) {
-        m_soundCPU->step(z80Target - m_soundCPU->frameCycles());
+        (static_cast<u64>(m_cpu->getFrameCycles()) * M68K_CLOCK_DIVIDER) / Z80_CLOCK_DIVIDER);
+    if (z80Target > m_soundCPU->getFrameCycles()) {
+        m_soundCPU->step(z80Target - m_soundCPU->getFrameCycles());
     }
 }
 
 void Core::update() {
-    const u32 totalLines = m_vdp->totalScanlines();
+    const u32 totalLines = m_vdp->getTotalScanlines();
 
     m_vdp->beginFrame();
 
@@ -129,8 +129,8 @@ void Core::update() {
 
     // Bring the Z80 exactly up to the frame boundary before rebasing both
     // cycle counters.
-    if (frameCyclesZ80 > m_soundCPU->frameCycles()) {
-        m_soundCPU->step(frameCyclesZ80 - m_soundCPU->frameCycles());
+    if (frameCyclesZ80 > m_soundCPU->getFrameCycles()) {
+        m_soundCPU->step(frameCyclesZ80 - m_soundCPU->getFrameCycles());
     }
 
     m_audio->endFrame(m_gameSpeed);

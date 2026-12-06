@@ -317,7 +317,7 @@ u16 Memory::readVideoController(u32 address) {
         case 0x06: {
             // Display status (scanline + sprite frame)
             constexpr u32 scanlineOffset = 0xF8;
-            u32 currentScanline = ((m_cpu->frameCycles() / CPU_CYCLES_PER_SCANLINE) + 248) % 264;
+            u32 currentScanline = ((m_cpu->getFrameCycles() / CPU_CYCLES_PER_SCANLINE) + 248) % 264;
             u32 spriteFrame = m_video->getSpriteFrame();
             return static_cast<u16>(((currentScanline + scanlineOffset) << 7) | (spriteFrame & 7));
         }
@@ -583,7 +583,7 @@ void Memory::reloadIRQTimer(u8 bit) {
     // Bit 7 = 1: Reload counter when it reaches 0.
     if (m_irqControl & 0x10) {
         if (m_irqControl & (1 << bit)) {
-            m_targetIRQCycles = m_cpu->frameCycles() + static_cast<u32>(static_cast<u64>(m_irqOffset) * CPU_FREQUENCY / IRQ_TIMER_FREQUENCY);
+            m_targetIRQCycles = m_cpu->getFrameCycles() + static_cast<u32>(static_cast<u64>(m_irqOffset) * CPU_FREQUENCY / IRQ_TIMER_FREQUENCY);
         }
     } else {
         m_targetIRQCycles = 0;

@@ -92,7 +92,7 @@ void Audio::writePSG(u8 value) {
 }
 
 u32 Audio::computeSamplesNeeded() const {
-    const u32 cycles = m_cpu ? m_cpu->frameCycles() : 0;
+    const u32 cycles = m_cpu ? m_cpu->getFrameCycles() : 0;
     u32 samples = static_cast<u32>(
         (static_cast<u64>(cycles) * m_sampleRate) / M68K_CLOCK) + 1;
     return std::min(samples, AUDIO_BUFFER_SIZE);

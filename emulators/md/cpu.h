@@ -21,7 +21,7 @@ public:
     u32 step(u32 cycles);
 
     // Cycles executed so far this frame (valid from inside memory callbacks).
-    u32 frameCycles() const;
+    u32 getFrameCycles() const;
     void endFrame(u32 frameCycles) { m_cycles -= frameCycles; }
 
     void setMemory(Memory* memory) { m_memory = memory; }

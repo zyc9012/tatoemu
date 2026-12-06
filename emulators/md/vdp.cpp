@@ -276,7 +276,7 @@ u16 VDP::readHVCounter() const {
     // loops on a given value actually terminate.
     u32 elapsed = 0;
     if (m_cpu) {
-        const u32 now = m_cpu->frameCycles();
+        const u32 now = m_cpu->getFrameCycles();
         if (now > m_lineStartCycle) elapsed = now - m_lineStartCycle;
         if (elapsed > m_lineCycles) elapsed = m_lineCycles;
     }
@@ -401,7 +401,7 @@ void VDP::beginLine(u32 line) {
 }
 
 void VDP::endActiveDisplay(u32 line) {
-    const u32 active = activeScanlines();
+    const u32 active = getActiveScanlines();
 
     if (line < active && line < SCREEN_HEIGHT) {
         renderLine(line);
