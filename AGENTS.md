@@ -171,8 +171,11 @@ written in the imperative mood:
 
 Prefixes in use: `[GB]`, `[GBA]`, `[NES]`, `[MD]`, `[CPS]`, `[CPS1]`, `[CPS2]`,
 `[NeoGeo]`, `[Web]`. Cross-cutting changes (README, tooling) go without a
-prefix. Use a body to explain the hardware behaviour and the games affected when
-the fix is not self-evident.
+prefix.
+
+Commit messages are a single subject line by default. Add a body only when the
+subject can't carry what a reader needs, typically the hardware behaviour and
+the games affected by a fix that isn't self-evident.
 
 `build/`, `build-wasm/`, `node_modules/`, saves and states are gitignored.
 `ref/`, `roms/` and `vendor/` are untracked — do not add them.
