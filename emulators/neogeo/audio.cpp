@@ -14,7 +14,7 @@ namespace neogeo {
 static constexpr u32 YM2610_CLOCK = 8000000;
 
 // Static pointer to SoundCPU for interrupt handler callback
-static SoundCPU* s_ym2610SoundCpu = nullptr;
+static SoundCPU* g_soundCPU = nullptr;
 
 Audio::Audio()
     : m_soundCPU(nullptr)
@@ -40,13 +40,13 @@ Audio::Audio()
 }
 
 Audio::~Audio() {
-    s_ym2610SoundCpu = nullptr;
+    g_soundCPU = nullptr;
 }
 
 void Audio::setSoundCPU(SoundCPU* soundCPU) {
     m_soundCPU = soundCPU;
     // Update the static pointers so the IRQ/timer handlers can work
-    s_ym2610SoundCpu = soundCPU;
+    g_soundCPU = soundCPU;
 }
 
 void Audio::initialize(u32 sampleRate) {
@@ -71,8 +71,8 @@ void Audio::initialize(u32 sampleRate) {
             }
         },
         [](bool asserted) {
-            if (s_ym2610SoundCpu) {
-                s_ym2610SoundCpu->irq(asserted);
+            if (g_soundCPU) {
+                g_soundCPU->irq(asserted);
             }
         });
 
