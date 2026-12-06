@@ -95,14 +95,8 @@ extern "C" {
 
     // Configuration functions
     void setScaleMode(const char* mode) {
-        std::string modeStr = toLower(mode);
-        if (modeStr == "nearest") {
-            Config::Window::ScaleMode = SDL_SCALEMODE_NEAREST;
-        } else if (modeStr == "linear") {
-            Config::Window::ScaleMode = SDL_SCALEMODE_LINEAR;
-        } else {
-            log_error("Warning: Unknown scale mode '%s', using linear", modeStr.c_str());
-            Config::Window::ScaleMode = SDL_SCALEMODE_LINEAR;
+        if (!Config::Window::parseScaleMode(mode, Config::Window::ScaleMode)) {
+            log_error("Warning: Unknown scale mode '%s', ignoring", mode);
         }
     }
 
@@ -123,14 +117,8 @@ extern "C" {
     }
 
     void setNeoSys(const char* sys) {
-        std::string sysStr = toLower(sys);
-        if (sysStr == "aes") {
-            neogeo::Config::System = neogeo::SystemType::AES;
-        } else if (sysStr == "mvs") {
-            neogeo::Config::System = neogeo::SystemType::MVS;
-        } else {
-            log_error("Warning: Unknown NeoGeo system '%s', using MVS", sysStr.c_str());
-            neogeo::Config::System = neogeo::SystemType::MVS;
+        if (!neogeo::Config::parseSystemType(sys, neogeo::Config::System)) {
+            log_error("Warning: Unknown NeoGeo system '%s', ignoring", sys);
         }
     }
 

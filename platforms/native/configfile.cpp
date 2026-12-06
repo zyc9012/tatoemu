@@ -41,20 +41,6 @@ static bool parse_u32(std::string_view s, u32& out) {
     }
 }
 
-static bool parse_scale_mode(std::string_view s, SDL_ScaleMode& out) {
-    s = trim(s);
-    std::string lower = toLower(s);
-    if (lower == "nearest") {
-        out = SDL_SCALEMODE_NEAREST;
-        return true;
-    }
-    if (lower == "linear") {
-        out = SDL_SCALEMODE_LINEAR;
-        return true;
-    }
-    return false;
-}
-
 static bool parse_keycode(std::string_view s, SDL_Keycode& out) {
     s = trim(s);
     SDL_Keycode k = SDL_GetKeyFromName(std::string(s).c_str());
@@ -225,22 +211,9 @@ static int configHandler(void* /*user*/, const char* section, const char* name, 
         return true;
     };
 
-    auto set_neogeo_sys = [&]() -> bool {
-        std::string lower = toLower(val);
-        if (lower == "aes") {
-            neogeo::Config::System = neogeo::SystemType::AES;
-            return true;
-        }
-        if (lower == "mvs") {
-            neogeo::Config::System = neogeo::SystemType::MVS;
-            return true;
-        }
-        return false;
-    };
-
     if (sec == "Common") {
         if (key == "WindowScale") set_u32(Config::Window::Scale);
-        else if (key == "WindowScaleMode") parse_scale_mode(val, Config::Window::ScaleMode);
+        else if (key == "WindowScaleMode") Config::Window::parseScaleMode(val, Config::Window::ScaleMode);
         else if (key == "SampleRate") set_u32(Config::Audio::SampleRate);
         else if (key == "Volume") set_u32(Config::Audio::Volume);
         else if (key == "Quit") set_key(Config::Key::Quit);
@@ -323,7 +296,7 @@ static int configHandler(void* /*user*/, const char* section, const char* name, 
         else if (key == "Diag") set_key(cps::Config::Key::Diag);
         else if (key == "Service") set_key(cps::Config::Key::Service);
     } else if (sec == "NeoGeo") {
-        if (key == "System") set_neogeo_sys();
+        if (key == "System") neogeo::Config::parseSystemType(val, neogeo::Config::System);
         else if (key == "BiosIndex") neogeo::Config::parseBiosIndex(val, neogeo::Config::BiosIndex);
         else if (key == "P1_Up") set_key(neogeo::Config::Key::P1_Up);
         else if (key == "P1_Down") set_key(neogeo::Config::Key::P1_Down);

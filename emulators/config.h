@@ -1,12 +1,26 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include <string_view>
 #include "types.h"
 
 namespace Config {
 namespace Window {
     inline u32 Scale = 0; // Auto
     inline SDL_ScaleMode ScaleMode = SDL_SCALEMODE_LINEAR;
+
+    // Accepts "nearest" or "linear" in any case; leaves `out` untouched otherwise.
+    inline bool parseScaleMode(std::string_view s, SDL_ScaleMode& out) {
+        const std::string mode = toLower(s);
+        if (mode == "nearest") {
+            out = SDL_SCALEMODE_NEAREST;
+        } else if (mode == "linear") {
+            out = SDL_SCALEMODE_LINEAR;
+        } else {
+            return false;
+        }
+        return true;
+    }
 }
 
 namespace Audio {

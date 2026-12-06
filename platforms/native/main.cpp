@@ -63,13 +63,9 @@ int main(int argc, char* argv[]) {
         if (arg == "--scale" && i + 1 < argc) {
             Config::Window::Scale = std::stoul(argv_narrow[++i]);
         } else if (arg == "--scale-mode" && i + 1 < argc) {
-            std::string mode = toLower(argv_narrow[++i]);
-            if (mode == "nearest") {
-                Config::Window::ScaleMode = SDL_SCALEMODE_NEAREST;
-            } else if (mode == "linear") {
-                Config::Window::ScaleMode = SDL_SCALEMODE_LINEAR;
-            } else {
-                log_error("Warning: Unknown scale mode '%s', using linear", mode.c_str());
+            const char* mode = argv_narrow[++i];
+            if (!Config::Window::parseScaleMode(mode, Config::Window::ScaleMode)) {
+                log_error("Warning: Unknown scale mode '%s', ignoring", mode);
             }
         } else if (arg == "--sample-rate" && i + 1 < argc) {
             Config::Audio::SampleRate = std::stoul(argv_narrow[++i]);
@@ -83,13 +79,9 @@ int main(int argc, char* argv[]) {
         } else if ((arg == "--bootrom" || arg == "--bios") && i + 1 < argc) {
             bootromFile = fs::path(argv[++i]);
         } else if (arg == "--neo-sys" && i + 1 < argc) {
-            std::string system = toLower(argv_narrow[++i]);
-            if (system == "aes") {
-                neogeo::Config::System = neogeo::SystemType::AES;
-            } else if (system == "mvs") {
-                neogeo::Config::System = neogeo::SystemType::MVS;
-            } else {
-                log_error("Warning: Unknown NeoGeo system '%s', using MVS", system.c_str());
+            const char* system = argv_narrow[++i];
+            if (!neogeo::Config::parseSystemType(system, neogeo::Config::System)) {
+                log_error("Warning: Unknown NeoGeo system '%s', ignoring", system);
             }
         } else if (arg == "--neo-bios" && i + 1 < argc) {
             if (!neogeo::Config::parseBiosIndex(argv_narrow[++i], neogeo::Config::BiosIndex)) {

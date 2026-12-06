@@ -43,6 +43,19 @@ namespace Key {
 // Default to MVS
 inline SystemType System = SystemType::MVS;
 
+// Accepts "aes" or "mvs" in any case; leaves `out` untouched otherwise.
+inline bool parseSystemType(std::string_view s, SystemType& out) {
+    const std::string system = toLower(s);
+    if (system == "aes") {
+        out = SystemType::AES;
+    } else if (system == "mvs") {
+        out = SystemType::MVS;
+    } else {
+        return false;
+    }
+    return true;
+}
+
 // Default to Universe BIOS 4.0
 inline u8 BiosIndex = 19;
 
