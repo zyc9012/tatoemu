@@ -40,6 +40,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     void reload(int channel);
     void checkOverflow(int channel);
     

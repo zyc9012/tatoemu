@@ -74,18 +74,25 @@ void CPU::checkIRQ() {
     }
 }
 
-void CPU::saveState(Buffer* buf) {
+template <typename Visit>
+void CPU::visitState(Visit visit) {
     ARM7TDMI::State st;
-    m_arm7.getContext(&st);
-    buffer_write(buf, &st, sizeof(st));
-    buffer_write(buf, &m_cycles, sizeof(m_cycles));
+    if constexpr (!Visit::loading) {
+        m_arm7.getContext(&st);
+    }
+    visit(st);
+    if constexpr (Visit::loading) {
+        m_arm7.setContext(&st);
+    }
+    visit(m_cycles);
+}
+
+void CPU::saveState(Buffer* buf) {
+    visitState(StateWriter{buf});
 }
 
 void CPU::loadState(Buffer* buf) {
-    ARM7TDMI::State st;
-    buffer_read(buf, &st, sizeof(st));
-    m_arm7.setContext(&st);
-    buffer_read(buf, &m_cycles, sizeof(m_cycles));
+    visitState(StateReader{buf});
 }
 
 } // namespace gba

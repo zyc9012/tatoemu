@@ -138,16 +138,17 @@ u16 Timer::readCounter(int channel) const {
     return 0;
 }
 
+template <typename Visit>
+void Timer::visitState(Visit visit) {
+    visit(m_timers);
+}
+
 void Timer::saveState(Buffer* buf) {
-    for (int i = 0; i < 4; i++) {
-        buffer_write(buf, &m_timers[i], sizeof(TimerChannel));
-    }
+    visitState(StateWriter{buf});
 }
 
 void Timer::loadState(Buffer* buf) {
-    for (int i = 0; i < 4; i++) {
-        buffer_read(buf, &m_timers[i], sizeof(TimerChannel));
-    }
+    visitState(StateReader{buf});
 }
 
 } // namespace gba

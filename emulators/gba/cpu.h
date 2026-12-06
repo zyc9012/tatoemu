@@ -25,6 +25,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     ARM7TDMI m_arm7;
     Memory* m_memory = nullptr;
     int m_cycles = 0;

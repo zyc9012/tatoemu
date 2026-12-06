@@ -44,6 +44,8 @@ public:
     void loadState(Buffer* buf);
 
 private:
+    template <typename Visit> void visitState(Visit visit);
+
     void trigger(int channel);
     void run(int channel);
     

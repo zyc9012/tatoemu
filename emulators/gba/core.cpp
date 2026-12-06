@@ -151,7 +151,7 @@ bool Core::saveState(const fs::path& filename) {
     Buffer buf = {};
     
     // Save all component states
-    buffer_write(&buf, &m_cyclesThisFrame, sizeof(m_cyclesThisFrame));
+    StateWriter{&buf}(m_cyclesThisFrame);
     m_cpu->saveState(&buf);
     m_memory->saveState(&buf);
     m_ppu->saveState(&buf);
@@ -170,7 +170,7 @@ bool Core::loadState(const fs::path& filename) {
     buffer_load_from_file(&buf, filename);
     
     // Load all component states
-    buffer_read(&buf, &m_cyclesThisFrame, sizeof(m_cyclesThisFrame));
+    StateReader{&buf}(m_cyclesThisFrame);
     m_cpu->loadState(&buf);
     m_memory->loadState(&buf);
     m_ppu->loadState(&buf);

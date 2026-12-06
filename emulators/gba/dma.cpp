@@ -281,16 +281,17 @@ bool DMA::isActive() const {
     return false;
 }
 
+template <typename Visit>
+void DMA::visitState(Visit visit) {
+    visit(m_channels);
+}
+
 void DMA::saveState(Buffer* buf) {
-    for (int i = 0; i < 4; i++) {
-        buffer_write(buf, &m_channels[i], sizeof(DMAChannel));
-    }
+    visitState(StateWriter{buf});
 }
 
 void DMA::loadState(Buffer* buf) {
-    for (int i = 0; i < 4; i++) {
-        buffer_read(buf, &m_channels[i], sizeof(DMAChannel));
-    }
+    visitState(StateReader{buf});
 }
 
 } // namespace gba
