@@ -23,7 +23,7 @@ public:
     Audio();
     ~Audio();
 
-    void init(u32 sampleRate = 44100);
+    void initialize(u32 sampleRate = 44100);
     void reset();
 
     void renderUpTo();

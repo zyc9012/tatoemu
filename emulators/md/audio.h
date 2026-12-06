@@ -23,7 +23,7 @@ public:
     Audio();
     ~Audio();
 
-    void init(u32 sampleRate);
+    void initialize(u32 sampleRate);
     void reset();
 
     void setCPU(CPU* cpu) { m_cpu = cpu; }

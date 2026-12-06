@@ -49,7 +49,7 @@ void Audio::setSoundCPU(SoundCPU* soundCPU) {
     s_ym2610SoundCpu = soundCPU;
 }
 
-void Audio::init(u32 sampleRate) {
+void Audio::initialize(u32 sampleRate) {
     m_sampleRate = sampleRate;
 
     // Get ADPCM ROM data from cartridge
@@ -95,13 +95,13 @@ void Audio::reset() {
     m_ym2610Position = 0;
     m_ay8910Position = 0;
     
-    init(m_sampleRate);
+    initialize(m_sampleRate);
 }
 
 void Audio::setSampleRate(u32 sampleRate) {
     m_sampleRate = sampleRate;
 
-    init(sampleRate);
+    initialize(sampleRate);
 }
 
 void Audio::setTimer(int timer, s32 cycles) {

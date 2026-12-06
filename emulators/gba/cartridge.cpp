@@ -79,10 +79,10 @@ bool Cartridge::load(const fs::path& filename) {
             m_sram.resize(0x20000, 0xFF); // 128KB
             break;
         case SaveType::EEPROM_512:
-            m_eeprom.init(false); // 512 bytes
+            m_eeprom.initialize(false); // 512 bytes
             break;
         case SaveType::EEPROM_8K:
-            m_eeprom.init(true); // 8KB
+            m_eeprom.initialize(true); // 8KB
             break;
         default:
             break;
@@ -257,7 +257,7 @@ void Cartridge::writeEEPROM(u16 value, u32 writeSize) {
         if (m_saveType == SaveType::NONE) {
             // Default to 512B, will auto-upgrade to 8K if needed
             m_saveType = SaveType::EEPROM_512;
-            m_eeprom.init(false);
+            m_eeprom.initialize(false);
             log_info("Auto-detected EEPROM save type");
         } else {
             return;
@@ -265,7 +265,7 @@ void Cartridge::writeEEPROM(u16 value, u32 writeSize) {
     }
     
     if (!m_eeprom.isInitialized()) {
-        m_eeprom.init(m_saveType == SaveType::EEPROM_8K);
+        m_eeprom.initialize(m_saveType == SaveType::EEPROM_8K);
     }
     
     m_eeprom.write(value, writeSize);

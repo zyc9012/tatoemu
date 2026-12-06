@@ -17,7 +17,7 @@ void EEPROM::reset() {
     m_readBitsRemaining = 0;
 }
 
-void EEPROM::init(bool is8K) {
+void EEPROM::initialize(bool is8K) {
     m_is8K = is8K;
     u32 size = is8K ? EEPROM_8K_SIZE : EEPROM_512_SIZE;
     m_data.resize(size, 0xFF);

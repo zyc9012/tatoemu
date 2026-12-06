@@ -21,7 +21,7 @@ EEPROM::EEPROM()
     std::memset(m_eepromData, 0xFF, sizeof(m_eepromData));
 }
 
-void EEPROM::init(const EEPROMInterface* interface)
+void EEPROM::initialize(const EEPROMInterface* interface)
 {
     m_interface = interface;
 

@@ -27,7 +27,7 @@ public:
     void reset();
     
     // Initialize with size (512 bytes or 8KB)
-    void init(bool is8K);
+    void initialize(bool is8K);
     
     // DMA access (called when DMA accesses ROM2_EX region 0x0D000000)
     u16 read();

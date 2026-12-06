@@ -27,7 +27,7 @@ Audio::Audio() {
 
 Audio::~Audio() = default;
 
-void Audio::init(u32 sampleRate) {
+void Audio::initialize(u32 sampleRate) {
     m_sampleRate = sampleRate ? sampleRate : 44100;
 
     m_ym2612.init(
@@ -53,12 +53,12 @@ void Audio::reset() {
     m_fmPosition = 0;
     m_psgPosition = 0;
 
-    init(m_sampleRate);
+    initialize(m_sampleRate);
 }
 
 void Audio::setSampleRate(u32 sampleRate) {
     if (sampleRate == m_sampleRate) return;
-    init(sampleRate);
+    initialize(sampleRate);
 }
 
 void Audio::setTimer(int timer, s32 cycles) {

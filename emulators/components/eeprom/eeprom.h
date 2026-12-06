@@ -33,7 +33,7 @@ public:
     ~EEPROM() = default;
 
     // Initialize with interface configuration
-    void init(const EEPROMInterface* interface);
+    void initialize(const EEPROMInterface* interface);
 
     // Reset the EEPROM state
     void reset();

@@ -87,10 +87,10 @@ void Memory::reset() {
     
     // Initialize EEPROM
     if (cpsVer == 2) {
-        m_eeprom.init(&cps2EEPROMInterface);
+        m_eeprom.initialize(&cps2EEPROMInterface);
         m_eeprom.reset();
     } else if (cpsVer == 1 && m_cartridge->isCPS1QSound()) {
-        m_eeprom.init(&cps1QsoundEEPROMInterface);
+        m_eeprom.initialize(&cps1QsoundEEPROMInterface);
         m_eeprom.reset();
     }
     
