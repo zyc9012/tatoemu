@@ -56,7 +56,7 @@ timing or interrupt change — these are easy to break silently.
 | Path | Contents |
 | --- | --- |
 | `emulators/` | All emulation code. One directory and one namespace per system. |
-| `emulators/components/` | Shared CPU cores (`m68k`, `z80`, `sm83`, `arm7tdmi`, `m6502`), sound cores (`ym2151`, `fm`, `qsound`, `msm6295`, `ay8910`, `sn76496`), EEPROM/Flash, save-state `Buffer`. |
+| `emulators/components/` | Shared CPU cores (`m68k`, `z80`, `sm83`, `arm7tdmi`, `m6502`), sound cores (`ym2151`, `fm`, `qsound`, `msm6295`, `ay8910`, `sn76496`), serial EEPROM, save-state `Buffer`. |
 | `platforms/native/` | SDL3 entry point, `tatoemu.ini` parsing, CLI options. |
 | `platforms/wasm/` | Emscripten entry point (`main.cpp`) and the Preact web app under `web/`. |
 | `platforms/CMakeLists.common.txt` | Shared source list and `apply_common_target_settings()`. |
@@ -82,17 +82,24 @@ but never copy code from it and never add it to the build.
 `update` (runs exactly one frame), `updateGameSpeed`, `setAudioSampleRate`,
 `setAudioVolume`, `getTargetFPS`, `getScreenWidth`, `getScreenHeight`,
 `saveState`, `loadState`, `getGameTitle`. Optional overrides:
-`loadBootrom`, `getDisplayAspectRatio` (CRT systems override this),
+`loadBootrom`, `getDisplayAspectRatio` (MD, CPS and NeoGeo override this),
 `getCheatMemory`.
 
 **ROM detection.** `Emulator::determineCoreType()` in `emulators/emulator.cpp`
-dispatches on file extension, then on ROM headers, then on the CPS and NeoGeo
-game databases, and recurses into `.zip` archives.
+dispatches on the file extension, case-insensitively; a `.bin` file must carry a
+Mega Drive header. Inside a `.zip` it looks for a cartridge image, then the CPS
+and NeoGeo game databases, then a `.bin` entry with a Mega Drive header.
 
-**Save states.** Components serialize themselves through
-`buffer_write(buf, &field, sizeof(field))` / `buffer_read(...)`, called
-recursively from `Core::saveState`/`loadState`. If you add persistent state to a
-component, add it to both functions in the same order.
+**Save states.** Each component lists its persistent fields once, in a private
+`template <typename Visit> void visitState(Visit visit)`: `visit(field)` for
+plain objects and arrays, `visit.bytes(ptr, size)` for the contents of a vector.
+`saveState(Buffer*)` calls it with `StateWriter{buf}` and `loadState(Buffer*)`
+with `StateReader{buf}`, so the two directions cannot drift apart. Put
+direction-specific work under `if constexpr (Visit::loading)`. Child components
+are walked by calling their own `saveState`/`loadState` after `visitState`, down
+from `Core::saveState`/`loadState`. CPU contexts go through the shared
+`visitM68kContext()` and `Z80::visitContext()` helpers. The order and size of
+the visited fields is the file format, so adding a field breaks existing states.
 
 **Cheats.** Each core nests an `ICheatMemory` adapter struct in its `Core` class
 exposing `peek8/16/32`, `poke8/16/32`, and `getSearchRegions()` (RAM only, never
