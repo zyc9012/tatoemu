@@ -128,7 +128,9 @@ bool Core::saveState(const fs::path& filename) {
 
 bool Core::loadState(const fs::path& filename) {
     Buffer buf = {};
-    buffer_load_from_file(&buf, filename);
+    if (!buffer_load_from_file(&buf, filename)) {
+        return false;
+    }
     
     // Load all component states
     m_cpu->loadState(&buf);
