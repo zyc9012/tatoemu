@@ -98,7 +98,7 @@ The following options and control mappings can be customized within this config 
 - **Z** - A Button
 - **X** - B Button
 - **Enter** - Start Button
-- **Shift** - Select Button
+- **Right Shift** - Select Button
 
 #### Game Boy Advance
 - **Arrow Keys** - D-Pad (Up/Down/Left/Right)
