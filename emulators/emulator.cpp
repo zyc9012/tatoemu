@@ -10,6 +10,7 @@
 #include "md/cartridge.h"
 #include "../utilities/zip_reader.h"
 #include <SDL3/SDL.h>
+#include <cmath>
 
 SDLVideoDevice::SDLVideoDevice(SDL_Renderer* renderer, SDL_Texture* texture, u16 screenWidth, u16 screenHeight)
     : m_renderer(renderer)
@@ -351,7 +352,7 @@ bool Emulator::initialize() {
     m_core->setAudioSampleRate(Config::Audio::SampleRate);
 
     // Calculate volume
-    float volume = std::powf(Config::Audio::Volume / 100.0f, 2.0f);
+    float volume = std::pow(Config::Audio::Volume / 100.0f, 2.0f);
     m_core->setAudioVolume(volume);
     
     log_info("Emulator initialized successfully");
