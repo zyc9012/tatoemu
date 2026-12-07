@@ -1822,6 +1822,21 @@ void Ym2610::update(s16* bufL, s16* bufR, s32 length) {
 }
 
 
+// Replays the LFO and frequency registers, which derive the LFO step and each
+// channel's key code and phase increment
+static void replayOpnFrequencies(FmOpn* opn, const u8* regs) {
+    opnWriteMode(opn, 0x22, regs[0x22]);
+    for (s32 c = 0; c < 3; c++) {
+        // FNUM2/BLK latches the high bits that the FNUM1 write applies
+        for (s32 bank : {0x000, 0x100}) {
+            opnWriteReg(opn, bank | (0xa4 + c), regs[bank | (0xa4 + c)]);
+            opnWriteReg(opn, bank | (0xa0 + c), regs[bank | (0xa0 + c)]);
+        }
+        opnWriteReg(opn, 0xac + c, regs[0xac + c]);
+        opnWriteReg(opn, 0xa8 + c, regs[0xa8 + c]);
+    }
+}
+
 void Ym2610::postload() {
     // Replaying the registers below must not raise status flags that the saved
     // state has already accounted for.
@@ -1842,12 +1857,17 @@ void Ym2610::postload() {
     }
 
     // FB/CONNECT, L/R/AMS/PMS
-    for (s32 r = 0xb0; r < 0xb6; r++) {
+    for (s32 r = 0xb0; r <= 0xb6; r++) {
         if ((r & 3) != 3) {
             opnWriteReg(&m_opn, r, m_regs[r]);
             opnWriteReg(&m_opn, r | 0x100, m_regs[r | 0x100]);
         }
     }
+
+    replayOpnFrequencies(&m_opn, m_regs);
+
+    // Delta-T pan
+    m_deltaT.write(0x01, m_regs[0x11]);
 
     // Rhythm (ADPCM-A)
     adpcmaWrite(1, m_regs[0x101]);
@@ -1948,8 +1968,10 @@ void Ym2610::reset() {
 
     resetChannels(&opn->st, m_ch, 6);
 
-    // Reset the operator parameters.
+    // Reset the operator parameters. These are recorded in m_regs as well, so
+    // that loading a state replays them.
     for (s32 i = 0xb6; i >= 0xb4; i--) {
+        m_regs[i] = m_regs[i | 0x100] = 0xc0;
         opnWriteReg(opn, i,         0xc0);
         opnWriteReg(opn, i | 0x100, 0xc0);
     }
@@ -2264,7 +2286,9 @@ void Ym2612::reset() {
 
     resetChannels(&opn->st, &m_ch[0], 6);
 
+    // Recorded in m_regs as well, so that loading a state replays them
     for (s32 i = 0xb6; i >= 0xb4; i--) {
+        m_regs[i] = m_regs[i | 0x100] = 0xc0;
         opnWriteReg(opn, i,         0xc0);
         opnWriteReg(opn, i | 0x100, 0xc0);
     }
@@ -2373,12 +2397,14 @@ void Ym2612::postload() {
     }
 
     // FB/CONNECT, L/R/AMS/PMS
-    for (s32 r = 0xb0; r < 0xb6; r++) {
+    for (s32 r = 0xb0; r <= 0xb6; r++) {
         if ((r & 3) != 3) {
             opnWriteReg(&m_opn, r, m_regs[r]);
             opnWriteReg(&m_opn, r | 0x100, m_regs[r | 0x100]);
         }
     }
+
+    replayOpnFrequencies(&m_opn, m_regs);
 }
 
 template <typename Visit>
