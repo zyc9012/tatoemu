@@ -142,6 +142,14 @@ the visited fields is the file format, so adding a field breaks existing states.
 exposing `peek8/16/32`, `poke8/16/32`, and `getSearchRegions()` (RAM only, never
 ROM or MMIO).
 
+**NES mappers.** Mappers derive from `Mapper` in
+`emulators/nes/mappers/mapper.h`, are registered in `Mapper::create()`, and
+switch banks with `mapPRG()`, `mapCHR()`, `mapCHRPage()` and `mapPRGRAM()`;
+the default `cpuRead`/`readCHR`/`writeCHR` then go through those page tables.
+Override the accessors only for side effects, such as the MMC2 latches. A
+mapper's `updateBanks()` must also run from `loadState()`, because the page
+tables are not saved.
+
 **Configuration.** Per-core `config.h` files declare `inline` globals inside
 `namespace <core>::Config`, with key bindings under a nested `Key` namespace.
 `emulators/config.h` holds the shared window/audio/hotkey settings. Both
