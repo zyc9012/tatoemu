@@ -9,7 +9,6 @@ Mapper009::Mapper009(Cartridge* cartridge)
 
 void Mapper009::reset() {
     Mapper::reset();
-    m_chrWritable = false;  // CHR ROM
     m_prgBank = 0;
     m_leftLatch = 1;
     m_rightLatch = 1;

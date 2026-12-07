@@ -63,7 +63,8 @@ public:
 protected:
     // PRG ROM is mapped at $8000-$FFFF in 8 KB pages and CHR in 1 KB pages.
     // A bank larger than a page fills consecutive pages, starting at address.
-    // Bank numbers wrap at the end of the ROM.
+    // Bank numbers wrap at the end of the ROM. CHR pages take writes only when
+    // the cartridge has CHR RAM.
     void mapPRG(u16 address, u32 sizeKB, u32 bank);
     void mapCHR(u16 address, u32 sizeKB, u32 bank);
     // Maps one 1 KB CHR page to memory of the mapper's own, such as CIRAM
@@ -79,9 +80,6 @@ protected:
     Cartridge* m_cartridge;
     MirrorMode m_baseMirrorMode;
     MirrorMode m_mirrorMode;
-
-    // Whether mapCHR() makes its pages writable
-    bool m_chrWritable = true;
 
 private:
     std::array<u8*, 4> m_prgPages;

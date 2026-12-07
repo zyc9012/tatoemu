@@ -46,7 +46,7 @@ void Mapper::mapCHR(u16 address, u32 sizeKB, u32 bank) {
     u32 first = (address & 0x1FFF) >> 10;
     for (u32 page = 0; page < sizeKB && first + page < 8; page++) {
         m_chrPages[first + page] = chr.data() + (offset + page * 0x400) % size;
-        m_chrPageWritable[first + page] = m_chrWritable;
+        m_chrPageWritable[first + page] = m_cartridge->hasCHRRAM();
     }
 }
 

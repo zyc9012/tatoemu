@@ -110,6 +110,7 @@ public:
     void loadBattery();
     bool hasBattery() const { return m_hasBattery; }
     bool hasTrainer() const { return m_hasTrainer; }
+    bool hasCHRRAM() const { return m_chrBanks == 0; }
 
 private:
     template <typename Visit> void visitState(Visit visit);

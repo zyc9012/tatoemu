@@ -8,8 +8,6 @@ Mapper000::Mapper000(Cartridge* cartridge) : Mapper(cartridge) {
 
 void Mapper000::reset() {
     Mapper::reset();
-    // CHR RAM (if no CHR ROM)
-    m_chrWritable = m_cartridge->getCHR().size() == CHR_ROM_BANK_SIZE;
     mapPRGRAM();
     mapPRG(0x8000, 32, 0);  // 16 KB of PRG ROM is mirrored
     mapCHR(0x0000, 8, 0);

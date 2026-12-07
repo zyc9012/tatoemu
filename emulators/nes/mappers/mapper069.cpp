@@ -12,7 +12,6 @@ Mapper069::Mapper069(Cartridge* cartridge)
 
 void Mapper069::reset() {
     Mapper::reset();
-    m_chrWritable = false;  // CHR ROM
     m_command = 0;
     m_workRAMValue = 0;
     m_irqEnabled = false;
