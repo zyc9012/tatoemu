@@ -66,6 +66,7 @@ public:
     ~Emulator();
 
     static CoreType determineCoreType(const fs::path& filename);
+    static std::unique_ptr<Core> createCore(CoreType type);
 
     bool loadBootrom(const fs::path& filename);
     bool loadROM(const fs::path& filename);

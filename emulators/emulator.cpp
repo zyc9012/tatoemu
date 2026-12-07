@@ -200,38 +200,25 @@ Emulator::~Emulator() {
     shutdown();
 }
 
+std::unique_ptr<Core> Emulator::createCore(CoreType type) {
+    switch (type) {
+        case CoreType::GB:     return std::make_unique<gb::Core>();
+        case CoreType::NES:    return std::make_unique<nes::Core>();
+        case CoreType::CPS:    return std::make_unique<cps::Core>();
+        case CoreType::NEOGEO: return std::make_unique<neogeo::Core>();
+        case CoreType::GBA:    return std::make_unique<gba::Core>();
+        case CoreType::MD:     return std::make_unique<md::Core>();
+        case CoreType::UNKNOWN:
+        default:               return nullptr;
+    }
+}
+
 bool Emulator::initialize() {
     // Determine which core to create based on ROM file
     CoreType coreType = determineCoreType(m_romFilename);
-
-    // Create core based on determined type
-    switch (coreType) {
-        case CoreType::GB:
-            m_core = std::make_unique<gb::Core>();
-            break;
-        case CoreType::NES:
-            m_core = std::make_unique<nes::Core>();
-            break;
-        case CoreType::CPS:
-            m_core = std::make_unique<cps::Core>();
-            break;
-        case CoreType::NEOGEO:
-            m_core = std::make_unique<neogeo::Core>();
-            break;
-        case CoreType::GBA:
-            m_core = std::make_unique<gba::Core>();
-            break;
-        case CoreType::MD:
-            m_core = std::make_unique<md::Core>();
-            break;
-        case CoreType::UNKNOWN:
-        default:
-            log_error("Unsupported ROM file or unknown game: %s", m_romFilename.string().c_str());
-            return false;
-    }
-
+    m_core = createCore(coreType);
     if (!m_core) {
-        log_error("Failed to create core");
+        log_error("Unsupported ROM file or unknown game: %s", m_romFilename.string().c_str());
         return false;
     }
 
