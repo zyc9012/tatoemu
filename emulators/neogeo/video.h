@@ -137,12 +137,16 @@ private:
     bool m_enableSprites;
     bool m_enableText;
     
-    // Sprite control variables (state during sprite rendering)
-    s32 m_bankXPos;
-    s32 m_bankYPos;
-    s32 m_bankXZoom;
-    s32 m_bankYZoom;
-    s32 m_bankSize;
+    // The sprite strip being drawn. Chained strips continue from the one
+    // before, so it carries over from one strip to the next.
+    struct SpriteStrip {
+        s32 x = 0;
+        s32 y = 0;
+        s32 xZoom = 0;
+        s32 yZoom = 0;
+        s32 size = 0;    // In tiles; 0x20 and up fills the whole height
+    };
+    SpriteStrip m_strip;
     
     // Tile mask for sprite ROMs
     u32 m_spriteTileMask;
@@ -185,7 +189,7 @@ private:
     void renderText();
     
     // Sprite rendering helpers
-    void renderSpriteBank(u32 bankIndex);
+    void renderSpriteBank(u32 bankIndex, const SpriteStrip& strip);
     void renderSpriteLine(const u32* palette, s32 xPos, s32 yPos, u32 tileNumber, u32 line,
                           bool flipX, u32 xZoom);
     

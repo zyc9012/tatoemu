@@ -26,11 +26,6 @@ Video::Video()
     , m_enableGraphics(true)
     , m_enableSprites(true)
     , m_enableText(true)
-    , m_bankXPos(0)
-    , m_bankYPos(0)
-    , m_bankXZoom(0)
-    , m_bankYZoom(0)
-    , m_bankSize(0)
     , m_spriteTileMask(0)
     , m_maxSpriteTile(0)
     , m_screenWidth(320)
@@ -59,11 +54,7 @@ void Video::reset() {
     m_graphicsRAMPointer = 0;
     m_graphicsRAMBank = 0;
     m_graphicsRAMModulo = 0;
-    m_bankXPos = 0;
-    m_bankYPos = 0;
-    m_bankXZoom = 0;
-    m_bankYZoom = 0;
-    m_bankSize = 0;
+    m_strip = {};
 
     m_screenWidth = m_cartridge->getGameInfo()->screenWidth;
     m_screenHeight = m_cartridge->getGameInfo()->screenHeight;
@@ -238,12 +229,8 @@ void Video::step(u32 cycles) {
 }
 
 void Video::newFrame() {
-    // Reset bank position for first sprite
-    m_bankXPos = 0;
-    m_bankYPos = 0;
-    m_bankXZoom = 0;
-    m_bankYZoom = 0;
-    m_bankSize = 0;
+    // Start the first strip afresh
+    m_strip = {};
 
     // Reset slice rendering
     m_sliceStart = 0x10;
@@ -366,36 +353,36 @@ void Video::renderSprites() {
         // Check if this is a chained sprite (bit 6 of attrib02)
         if (attrib02 & 0x40) {
             // Chained sprite - continues previous sprite horizontally
-            m_bankXPos += m_bankXZoom + 1;
+            m_strip.x += m_strip.xZoom + 1;
         } else {
             // New sprite strip
-            m_bankYPos = (0x0200 - (attrib02 >> 7)) & 0x01FF;
-            m_bankXPos = (attrib03 >> 7);
+            m_strip.y = (0x0200 - (attrib02 >> 7)) & 0x01FF;
+            m_strip.x = (attrib03 >> 7);
             
-            m_bankXPos -= getLeftCrop();
+            m_strip.x -= getLeftCrop();
             
             u16 attrib01 = readGraphicsRAM16(0x10000 + bank * 2);
-            m_bankYZoom = attrib01 & 0xFF;
-            m_bankSize = attrib02 & 0x3F;
+            m_strip.yZoom = attrib01 & 0xFF;
+            m_strip.size = attrib02 & 0x3F;
         }
         
         // Skip if size is 0
-        if (m_bankSize == 0) {
+        if (m_strip.size == 0) {
             continue;
         }
         
         // Get X zoom
         u16 attrib01 = readGraphicsRAM16(0x10000 + bank * 2);
-        m_bankXZoom = (attrib01 >> 8) & 0x0F;
+        m_strip.xZoom = (attrib01 >> 8) & 0x0F;
         
         // Handle X position wraparound
-        if (m_bankXPos >= 0x01E0) {
-            m_bankXPos -= 0x200;
+        if (m_strip.x >= 0x01E0) {
+            m_strip.x -= 0x200;
         }
         
         // Only render if sprite is visible
-        if (m_bankXPos >= -static_cast<s32>(m_bankXZoom) && m_bankXPos < static_cast<s32>(m_screenWidth)) {
-            renderSpriteBank(bank);
+        if (m_strip.x >= -static_cast<s32>(m_strip.xZoom) && m_strip.x < static_cast<s32>(m_screenWidth)) {
+            renderSpriteBank(bank, m_strip);
         }
     }
 
@@ -458,19 +445,19 @@ void Video::calcSpriteBankLimit() {
     m_maxSpriteBank = maxSpriteBank;
 }
 
-void Video::renderSpriteBank(u32 bankIndex) {
+void Video::renderSpriteBank(u32 bankIndex, const SpriteStrip& strip) {
     // Get sprite tile data base pointer (64 bytes per sprite tile)
     u32 tileDataBase = bankIndex * 0x80;
     
     // Get zoom table for Y zoom
-    const u8* zoomTable = &m_zoomROM[m_bankYZoom * 256];
+    const u8* zoomTable = &m_zoomROM[strip.yZoom * 256];
     
     // Calculate number of lines to render
-    u32 linesTotal = (m_bankSize >= 0x20) ? 0x01FF : ((m_bankSize << 4) - 1);
+    u32 linesTotal = (strip.size >= 0x20) ? 0x01FF : ((strip.size << 4) - 1);
     u32 linesDone = 0;
     
     while (linesDone <= linesTotal) {
-        u32 line = (m_bankYPos + linesDone) & 0x01FF;
+        u32 line = (strip.y + linesDone) & 0x01FF;
         u32 yPos = line;
         
         // Skip lines outside visible area
@@ -489,31 +476,31 @@ void Video::renderSpriteBank(u32 bankIndex) {
         u32 endLine = (linesDone < 0x0100 && linesTotal >= 0x0100) ? 0xFF : (linesTotal & 0xFF);
         
         // Handle wraparound for full-size sprite strips
-        if (m_bankSize > 0x10 && m_bankYZoom != 0xFF) {
-            if (m_bankSize <= 0x20) {
+        if (strip.size > 0x10 && strip.yZoom != 0xFF) {
+            if (strip.size <= 0x20) {
                 if (linesDone >= 0x0100) {
-                    if (static_cast<s32>(linesDone) < (0x01FF - static_cast<s32>(m_bankYZoom))) {
-                        linesDone = (0x01FF - m_bankYZoom);
+                    if (static_cast<s32>(linesDone) < (0x01FF - static_cast<s32>(strip.yZoom))) {
+                        linesDone = (0x01FF - strip.yZoom);
                         continue;
                     }
-                    startLine -= 0xFF - m_bankYZoom;
-                    endLine -= 0xFF - m_bankYZoom;
+                    startLine -= 0xFF - strip.yZoom;
+                    endLine -= 0xFF - strip.yZoom;
                 }
             } else {
                 // Full strip with full wrap
                 if (linesDone >= 0x0100) {
-                    startLine -= 0xFF - m_bankYZoom;
+                    startLine -= 0xFF - strip.yZoom;
                     if (static_cast<s32>(startLine) < 0) {
-                        startLine = m_bankYZoom - ((-static_cast<s32>(startLine) - 1) % (m_bankYZoom + 1));
+                        startLine = strip.yZoom - ((-static_cast<s32>(startLine) - 1) % (strip.yZoom + 1));
                         startTile = 0;
                     }
                 } else {
-                    if (static_cast<s32>(startLine) > static_cast<s32>(m_bankYZoom)) {
-                        startLine %= m_bankYZoom + 1;
+                    if (static_cast<s32>(startLine) > static_cast<s32>(strip.yZoom)) {
+                        startLine %= strip.yZoom + 1;
                         startTile = 0x10;
                     }
                 }
-                endLine = m_bankYZoom;
+                endLine = strip.yZoom;
             }
         }
         
@@ -577,8 +564,8 @@ void Video::renderSpriteBank(u32 bankIndex) {
                     tileLine ^= 0x0F;
                 }
                 
-                renderSpriteLine(tilePalette, m_bankXPos, yPos - 0x10, tileNumber, tileLine,
-                                 tileAttrib & 1, m_bankXZoom);
+                renderSpriteLine(tilePalette, strip.x, yPos - 0x10, tileNumber, tileLine,
+                                 tileAttrib & 1, strip.xZoom);
             }
             
             yPos++;
