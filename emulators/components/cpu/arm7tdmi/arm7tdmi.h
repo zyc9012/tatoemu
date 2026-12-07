@@ -241,6 +241,13 @@ private:
 
     // --- Exception handling ---
     void checkIRQState();
+    // Most instructions end with no exception pending; this skips the full
+    // check for them
+    void checkIRQStateIfPending() {
+        if (m_pendingIRQ | m_pendingFiq | m_pendingAbtD | m_pendingAbtP | m_pendingUnd | m_pendingSwi) {
+            checkIRQState();
+        }
+    }
     bool evalCondition(u32 cond);
 
     // --- State ---

@@ -408,7 +408,7 @@ void ARM7TDMI::setIRQLine(int line, int state) {
     case IRQ_ABORT_PREFETCH: m_pendingAbtP = state & 1; break;
     case IRQ_UNDEFINED:      m_pendingUnd  = state & 1; break;
     }
-    checkIRQState();
+    checkIRQStateIfPending();
 }
 
 
@@ -1860,7 +1860,7 @@ int ARM7TDMI::execute(int cycles) {
             }
         }
 
-        checkIRQState();
+        checkIRQStateIfPending();
         remaining -= m_cycles;
         m_totalCycles += m_cycles;
 
