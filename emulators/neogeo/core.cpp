@@ -165,6 +165,9 @@ bool Core::loadState(const fs::path& filename) {
     m_cartridge->loadState(&buf);
     m_controller->loadState(&buf);
     m_upd4990a->loadState(&buf);
+    // States are saved between frames, where the clock's cycle reference is
+    // the CPU's overshoot into the next frame
+    m_upd4990a->endFrame(m_cpu->getFrameCycles());
     
     return true;
 }
