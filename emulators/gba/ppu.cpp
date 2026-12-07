@@ -431,18 +431,12 @@ void PPU::renderTextBG(int bg, int y, [[maybe_unused]] u16 dispcnt, u8* palette,
     int tileRow = srcY / 8;
     int tileYOffset = srcY & 7;
     
-    for (int x = 0; x < SCREEN_WIDTH; x++) {
-        int effectiveX = x - (x % mH);
-        int srcX = (effectiveX + scrollX) & ((mapWidth * 8) - 1);
-        int tileCol = srcX / 8;
-        int tileXOffset = srcX & 7;
-        
-        // Calculate screen block offset
-        // For 64-wide maps, second half uses next screen block
+    // The map entry of the tile at a map column on this row. For 64-wide maps
+    // the second half is the next screen block.
+    auto mapEntryAt = [&](int tileCol) -> u16 {
         u32 mapOffset = screenBase;
         int localCol = tileCol;
         int localRow = tileRow;
-        
         if (mapWidth == 64 && tileCol >= 32) {
             mapOffset += 0x800;
             localCol -= 32;
@@ -451,39 +445,50 @@ void PPU::renderTextBG(int bg, int y, [[maybe_unused]] u16 dispcnt, u8* palette,
             mapOffset += (mapWidth == 64) ? 0x1000 : 0x800;
             localRow -= 32;
         }
-        
         u32 mapAddr = mapOffset + (localRow * 32 + localCol) * 2;
-        u16 mapEntry = *reinterpret_cast<u16*>(&vram[mapAddr & 0x1FFFF]);
-        
+        return *reinterpret_cast<u16*>(&vram[mapAddr & 0x1FFFF]);
+    };
+
+    // The palette index of pixel tileXOffset of a tile on this row; 0 is
+    // transparent
+    auto colorIndexAt = [&](u16 mapEntry, int tileXOffset) -> u32 {
         int tileIndex = mapEntry & 0x3FF;
-        bool hFlip = (mapEntry & (1 << 10)) != 0;
-        bool vFlip = (mapEntry & (1 << 11)) != 0;
-        int palIndex = (mapEntry >> 12) & 0xF;
-        
-        int pixelX = hFlip ? (7 - tileXOffset) : tileXOffset;
-        int pixelY = vFlip ? (7 - tileYOffset) : tileYOffset;
-        
-        u8 colorIndex;
+        int pixelX = (mapEntry & (1 << 10)) ? (7 - tileXOffset) : tileXOffset;
+        int pixelY = (mapEntry & (1 << 11)) ? (7 - tileYOffset) : tileYOffset;
         if (is8bpp) {
-            // 8bpp: 64 bytes per tile
-            u32 tileAddr = charBase + tileIndex * 64 + pixelY * 8 + pixelX;
-            colorIndex = vram[tileAddr & 0x1FFFF];
-        } else {
-            // 4bpp: 32 bytes per tile
-            u32 tileAddr = charBase + tileIndex * 32 + pixelY * 4 + pixelX / 2;
-            u8 byte = vram[tileAddr & 0x1FFFF];
-            colorIndex = (pixelX & 1) ? (byte >> 4) : (byte & 0xF);
-            if (colorIndex != 0) colorIndex += palIndex * 16;
+            return vram[(charBase + tileIndex * 64 + pixelY * 8 + pixelX) & 0x1FFFF];
         }
-        
-        if (colorIndex == 0) continue; // Transparent
-        
-        // Check window visibility for this BG layer
-        if (!(windowFlags[x] & layerBit)) continue;
-        
-        // Place pixel into compositing buffers
+        u8 byte = vram[(charBase + tileIndex * 32 + pixelY * 4 + pixelX / 2) & 0x1FFFF];
+        u32 colorIndex = (pixelX & 1) ? (byte >> 4) : (byte & 0xF);
+        return colorIndex != 0 ? colorIndex + ((mapEntry >> 12) & 0xF) * 16 : 0;
+    };
+
+    auto plot = [&](int x, u32 colorIndex) {
+        if (colorIndex == 0 || !(windowFlags[x] & layerBit)) return;
         u16 color555 = *reinterpret_cast<u16*>(&palette[colorIndex * 2]);
         placePixel(top, bot, x, color555, layer, priority);
+    };
+
+    int mapMask = (mapWidth * 8) - 1;
+    if (mH == 1) {
+        // One map lookup per tile
+        int srcX = scrollX & mapMask;
+        for (int x = 0; x < SCREEN_WIDTH;) {
+            int tileXOffset = srcX & 7;
+            int count = std::min(8 - tileXOffset, SCREEN_WIDTH - x);
+            u16 mapEntry = mapEntryAt(srcX >> 3);
+            for (int i = 0; i < count; i++) {
+                plot(x + i, colorIndexAt(mapEntry, tileXOffset + i));
+            }
+            x += count;
+            srcX = (srcX + count) & mapMask;
+        }
+        return;
+    }
+
+    for (int x = 0; x < SCREEN_WIDTH; x++) {
+        int srcX = (x - (x % mH) + scrollX) & mapMask;
+        plot(x, colorIndexAt(mapEntryAt(srcX >> 3), srcX & 7));
     }
 }
 
