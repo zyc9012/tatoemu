@@ -98,16 +98,18 @@ private:
 
     u32 mapCHR(u16 address);
     void updatePRGBanks();
+    // Maps a $8000-$DFFF window to ROM or, with bit 7 of the register clear, RAM
+    void mapPRGWindow(u16 address, u32 sizeKB, u8 bankReg);
+    u8* getPRGRAMBank(u8 bankReg);
     void updateCHRBanks();
     u8 readExRAM(u16 address);
     void writeExRAM(u16 address, u8 value);
-    s8 getPRGRAMBank(u16 address);  // Returns RAM bank (0-7) or -1 for ROM
     bool isInSplitRegion() const;   // Check if nametable address is in split screen region
     
     // PRG mode and banks
     u8 m_prgMode;           // PRG banking mode (0-3)
     u8 m_prgBankRegs[5];    // PRG bank registers
-    u32 m_prgBankOffset[4]; // Calculated PRG offsets
+    std::array<u8*, 4> m_prgRAMPages{};  // RAM mapped at each $8000 page, or null for ROM
     bool m_prgRAMProtect1;
     bool m_prgRAMProtect2;
     

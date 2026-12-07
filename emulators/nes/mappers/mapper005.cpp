@@ -253,7 +253,6 @@ void Mapper005::reset() {
     
     std::memset(m_prgBankRegs, 0xFF, sizeof(m_prgBankRegs));
     std::memset(m_chrBankRegs, 0, sizeof(m_chrBankRegs));
-    std::memset(m_prgBankOffset, 0, sizeof(m_prgBankOffset));
     std::memset(m_chrBankOffset, 0, sizeof(m_chrBankOffset));
     std::memset(m_chrBgBankOffset, 0, sizeof(m_chrBgBankOffset));
     m_exRAM.fill(0);
@@ -266,58 +265,48 @@ void Mapper005::reset() {
 }
 
 void Mapper005::updatePRGBanks() {
-    const auto& prg = m_cartridge->getPRG();
-    u32 prgSize = prg.size();
-    u32 prgBanks8k = prgSize / 0x2000;
-    
+    // $6000-$7FFF is always RAM
+    mapPRGRAM(getPRGRAMBank(m_prgBankRegs[0]), m_prgRAMProtect1 && m_prgRAMProtect2);
+
+    // $E000-$FFFF is always ROM; the windows below it can hold RAM instead
+    m_prgRAMPages.fill(nullptr);
     switch (m_prgMode) {
         case 0:  // 32KB mode
-            {
-                u8 bank = (m_prgBankRegs[4] & 0x7C) >> 2;
-                u32 offset = (bank % (prgBanks8k / 4)) * 0x8000;
-                m_prgBankOffset[0] = offset;
-                m_prgBankOffset[1] = offset + 0x2000;
-                m_prgBankOffset[2] = offset + 0x4000;
-                m_prgBankOffset[3] = offset + 0x6000;
-            }
+            mapPRG(0x8000, 32, (m_prgBankRegs[4] & 0x7C) >> 2);
             break;
-            
         case 1:  // 16KB + 16KB mode
-            {
-                u8 bank0 = (m_prgBankRegs[2] & 0x7E) >> 1;
-                u8 bank1 = (m_prgBankRegs[4] & 0x7E) >> 1;
-                m_prgBankOffset[0] = ((bank0 % (prgBanks8k / 2)) * 0x4000);
-                m_prgBankOffset[1] = m_prgBankOffset[0] + 0x2000;
-                m_prgBankOffset[2] = ((bank1 % (prgBanks8k / 2)) * 0x4000);
-                m_prgBankOffset[3] = m_prgBankOffset[2] + 0x2000;
-            }
+            mapPRGWindow(0x8000, 16, m_prgBankRegs[2]);
+            mapPRG(0xC000, 16, (m_prgBankRegs[4] & 0x7E) >> 1);
             break;
-            
         case 2:  // 16KB + 8KB + 8KB mode
-            {
-                u8 bank0 = (m_prgBankRegs[2] & 0x7E) >> 1;
-                u8 bank1 = m_prgBankRegs[3] & 0x7F;
-                u8 bank2 = m_prgBankRegs[4] & 0x7F;
-                m_prgBankOffset[0] = ((bank0 % (prgBanks8k / 2)) * 0x4000);
-                m_prgBankOffset[1] = m_prgBankOffset[0] + 0x2000;
-                m_prgBankOffset[2] = (bank1 % prgBanks8k) * 0x2000;
-                m_prgBankOffset[3] = (bank2 % prgBanks8k) * 0x2000;
-            }
+            mapPRGWindow(0x8000, 16, m_prgBankRegs[2]);
+            mapPRGWindow(0xC000, 8, m_prgBankRegs[3]);
+            mapPRG(0xE000, 8, m_prgBankRegs[4] & 0x7F);
             break;
-            
         case 3:  // 8KB x 4 mode
-            {
-                u8 bank0 = m_prgBankRegs[1] & 0x7F;
-                u8 bank1 = m_prgBankRegs[2] & 0x7F;
-                u8 bank2 = m_prgBankRegs[3] & 0x7F;
-                u8 bank3 = m_prgBankRegs[4] & 0x7F;
-                m_prgBankOffset[0] = (bank0 % prgBanks8k) * 0x2000;
-                m_prgBankOffset[1] = (bank1 % prgBanks8k) * 0x2000;
-                m_prgBankOffset[2] = (bank2 % prgBanks8k) * 0x2000;
-                m_prgBankOffset[3] = (bank3 % prgBanks8k) * 0x2000;
-            }
+            mapPRGWindow(0x8000, 8, m_prgBankRegs[1]);
+            mapPRGWindow(0xA000, 8, m_prgBankRegs[2]);
+            mapPRGWindow(0xC000, 8, m_prgBankRegs[3]);
+            mapPRG(0xE000, 8, m_prgBankRegs[4] & 0x7F);
             break;
     }
+}
+
+void Mapper005::mapPRGWindow(u16 address, u32 sizeKB, u8 bankReg) {
+    if (bankReg & 0x80) {
+        mapPRG(address, sizeKB, (bankReg & 0x7F) / (sizeKB / 8));
+        return;
+    }
+    // Every page of a RAM window shows the same 8 KB bank
+    for (u32 page = 0; page < sizeKB / 8; page++) {
+        u16 pageAddress = address + page * 0x2000;
+        m_prgRAMPages[(pageAddress >> 13) & 0x03] = getPRGRAMBank(bankReg);
+        mapPRGPage(pageAddress, getPRGRAMBank(bankReg));
+    }
+}
+
+u8* Mapper005::getPRGRAMBank(u8 bankReg) {
+    return m_prgRAMExt.data() + (bankReg & 0x07) * 0x2000;
 }
 
 void Mapper005::updateCHRBanks() {
@@ -437,58 +426,6 @@ void Mapper005::updateCHRBanks() {
     }
 }
 
-s8 Mapper005::getPRGRAMBank(u16 address) {
-    // Determine which PRG bank register controls this address based on PRG mode
-    u8 regIndex;
-    bool isRAM;
-    
-    if (m_prgMode == 0) {
-        // Mode 0: Register 4 ($5117) controls $8000-$FFFF (always ROM)
-        return -1;  // ROM
-    } else if (m_prgMode == 1) {
-        // Mode 1: Register 2 ($5115) controls $8000-$BFFF, Register 4 ($5117) controls $C000-$FFFF
-        if (address < 0xC000) {
-            regIndex = 2;
-            isRAM = (m_prgBankRegs[2] & 0x80) == 0;
-        } else {
-            return -1;  // Register 4 always uses ROM
-        }
-    } else if (m_prgMode == 2) {
-        // Mode 2: Register 2 ($5115) controls $8000-$BFFF, Register 3 ($5116) controls $C000-$DFFF, Register 4 ($5117) controls $E000-$FFFF
-        if (address < 0xC000) {
-            regIndex = 2;
-            isRAM = (m_prgBankRegs[2] & 0x80) == 0;
-        } else if (address < 0xE000) {
-            regIndex = 3;
-            isRAM = (m_prgBankRegs[3] & 0x80) == 0;
-        } else {
-            return -1;  // Register 4 always uses ROM
-        }
-    } else {  // m_prgMode == 3
-        // Mode 3: Register 1 ($5114) controls $8000-$9FFF, Register 2 ($5115) controls $A000-$BFFF, 
-        //         Register 3 ($5116) controls $C000-$DFFF, Register 4 ($5117) controls $E000-$FFFF
-        if (address < 0xA000) {
-            regIndex = 1;
-            isRAM = (m_prgBankRegs[1] & 0x80) == 0;
-        } else if (address < 0xC000) {
-            regIndex = 2;
-            isRAM = (m_prgBankRegs[2] & 0x80) == 0;
-        } else if (address < 0xE000) {
-            regIndex = 3;
-            isRAM = (m_prgBankRegs[3] & 0x80) == 0;
-        } else {
-            return -1;  // Register 4 always uses ROM
-        }
-    }
-    
-    // Return RAM bank if it's RAM, otherwise -1 for ROM
-    if (isRAM) {
-        return m_prgBankRegs[regIndex] & 0x07;  // Lower 3 bits select bank (0-7)
-    } else {
-        return -1;  // ROM
-    }
-}
-
 bool Mapper005::isInSplitRegion() const {
     if ((m_splitMode & 0x80) && m_exRAMMode < 2) {
         u16 cycle = m_cartridge->getPPU()->getCycle();
@@ -536,31 +473,8 @@ u8 Mapper005::cpuRead(u16 address) {
     } else if (address >= 0x5C00 && address < 0x6000) {
         // ExRAM
         return readExRAM(address - 0x5C00);
-    } else if (address >= 0x6000 && address < 0x8000) {
-        // PRG RAM
-        u8 bank = m_prgBankRegs[0] & 0x07;  // Lower 3 bits select bank (0-7)
-        u16 offset = address & 0x1FFF;  // Offset within 8KB bank
-        return m_prgRAMExt[(bank * 0x2000) + offset];
-    } else if (address >= 0x8000) {
-        // PRG ROM/RAM - Determine if this address maps to RAM or ROM
-        s8 ramBank = getPRGRAMBank(address);
-        
-        if (ramBank >= 0) {
-            // PRG RAM
-            u16 offset = address & 0x1FFF;  // Offset within 8KB bank
-            return m_prgRAMExt[(ramBank * 0x2000) + offset];
-        } else {
-            // PRG ROM
-            u8 bank = (address - 0x8000) / 0x2000;
-            u16 offset = address & 0x1FFF;
-            
-            const auto& prg = m_cartridge->getPRG();
-            u32 prgOffset = m_prgBankOffset[bank] + offset;
-            prgOffset = prgOffset % prg.size();
-            return prg[prgOffset];
-        }
     }
-    return 0;
+    return Mapper::cpuRead(address);
 }
 
 void Mapper005::cpuWrite(u16 address, u8 value) {
@@ -583,9 +497,11 @@ void Mapper005::cpuWrite(u16 address, u8 value) {
                 break;
             case 0x5102:  // PRG RAM protect 1
                 m_prgRAMProtect1 = (value & 0x03) == 0x02;
+                updatePRGBanks();
                 break;
             case 0x5103:  // PRG RAM protect 2
                 m_prgRAMProtect2 = (value & 0x03) == 0x01;
+                updatePRGBanks();
                 break;
             case 0x5104:  // Extended RAM mode
                 m_exRAMMode = value & 0x03;
@@ -680,22 +596,13 @@ void Mapper005::cpuWrite(u16 address, u8 value) {
         // ExRAM
         writeExRAM(address - 0x5C00, value);
     } else if (address >= 0x6000 && address < 0x8000) {
-        // PRG RAM (if write-enabled)
-        if (m_prgRAMProtect1 && m_prgRAMProtect2) {
-            u8 bank = m_prgBankRegs[0] & 0x07;  // Lower 3 bits select bank (0-7)
-            u16 offset = address & 0x1FFF;  // Offset within 8KB bank
-            m_prgRAMExt[(bank * 0x2000) + offset] = value;
-        }
+        writePRGRAM(address, value);
     } else if (address >= 0x8000) {
-        // PRG RAM/ROM writes - Check if this address maps to RAM
-        s8 ramBank = getPRGRAMBank(address);
-        
-        // Write to PRG RAM if mapped and write-enabled
-        if (ramBank >= 0 && m_prgRAMProtect1 && m_prgRAMProtect2) {
-            u16 offset = address & 0x1FFF;
-            m_prgRAMExt[(ramBank * 0x2000) + offset] = value;
+        // Only windows holding RAM take writes
+        u8* page = m_prgRAMPages[(address >> 13) & 0x03];
+        if (page && m_prgRAMProtect1 && m_prgRAMProtect2) {
+            page[address & 0x1FFF] = value;
         }
-        // ROM writes are ignored
     }
 }
 

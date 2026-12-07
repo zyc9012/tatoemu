@@ -76,6 +76,10 @@ void Mapper::mapCHRPage(u16 address, u8* page, bool writable) {
     m_chrPageWritable[index] = page && writable;
 }
 
+void Mapper::mapPRGPage(u16 address, u8* page) {
+    m_prgPages[((address - 0x8000) >> 13) & 0x03] = page ? page : s_unmappedPage.data();
+}
+
 u32 Mapper::getPRGBankCount(u32 sizeKB) const {
     return std::max<u32>(1, static_cast<u32>(m_cartridge->getPRG().size()) / (sizeKB * 0x400));
 }
