@@ -825,7 +825,10 @@ void PPU::step() {
         // Background fetching
         if ((m_cycle >= 1 && m_cycle <= 256) || (m_cycle >= 321 && m_cycle <= 336)) {
             updateShifters();
-            fetchBackgroundTile();
+            // The PPU makes no fetches while rendering is disabled
+            if (isRenderingEnabled()) {
+                fetchBackgroundTile();
+            }
         }
         
         // Render pixel
@@ -876,7 +879,10 @@ void PPU::step() {
         // Background fetching (for next frame's first scanline)
         if ((m_cycle >= 1 && m_cycle <= 256) || (m_cycle >= 321 && m_cycle <= 336)) {
             updateShifters();
-            fetchBackgroundTile();
+            // The PPU makes no fetches while rendering is disabled
+            if (isRenderingEnabled()) {
+                fetchBackgroundTile();
+            }
         }
         
         // Transfer vertical position during cycles 280-304
