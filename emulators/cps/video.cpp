@@ -145,20 +145,6 @@ u8 Video::readVRAM8(u32 address) {
     return 0;
 }
 
-u16 Video::readVRAM16(u32 address) {
-    if (address + 1 < VRAM_SIZE) {
-        // CPS1 VRAM is big-endian from 68000 perspective
-        return (static_cast<u16>(m_vram[address]) << 8) | m_vram[address + 1];
-    }
-    return 0;
-}
-
-u32 Video::readVRAM32(u32 address) {
-    u32 high = readVRAM16(address);
-    u32 low = readVRAM16(address + 2);
-    return (high << 16) | low;
-}
-
 void Video::writeVRAM8(u32 address, u8 value) {
     if (address < VRAM_SIZE) {
         m_vram[address] = value;
@@ -166,20 +152,6 @@ void Video::writeVRAM8(u32 address, u8 value) {
         // depends on CPS registers which can change
         m_paletteNeedsUpdate = true;
     }
-}
-
-void Video::writeVRAM16(u32 address, u16 value) {
-    if (address + 1 < VRAM_SIZE) {
-        // Big-endian write
-        m_vram[address] = (value >> 8) & 0xFF;
-        m_vram[address + 1] = value & 0xFF;
-        m_paletteNeedsUpdate = true;
-    }
-}
-
-void Video::writeVRAM32(u32 address, u32 value) {
-    writeVRAM16(address, (value >> 16) & 0xFFFF);
-    writeVRAM16(address + 2, value & 0xFFFF);
 }
 
 // ============================================================================

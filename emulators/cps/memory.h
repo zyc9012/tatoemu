@@ -125,14 +125,6 @@ private:
     u8 readPort(u16 port);
     void writePort(u16 port, u8 value);
     
-    // Helper methods (now use virtual Video methods)
-    u8 readVRAM8(u32 address);
-    u16 readVRAM16(u32 address);
-    u32 readVRAM32(u32 address);
-    void writeVRAM8(u32 address, u8 value);
-    void writeVRAM16(u32 address, u16 value);
-    void writeVRAM32(u32 address, u32 value);
-    
     // CPS1-specific: Protection calculation
     u16 m_protCalc[2];
     

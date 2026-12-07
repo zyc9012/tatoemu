@@ -50,11 +50,7 @@ public:
     // VRAM access (from Memory class)
     const u8* getVRAMData() const { return m_vram.data(); }
     u8 readVRAM8(u32 address);
-    u16 readVRAM16(u32 address);
-    u32 readVRAM32(u32 address);
     void writeVRAM8(u32 address, u8 value);
-    void writeVRAM16(u32 address, u16 value);
-    void writeVRAM32(u32 address, u32 value);
     
     // CPS Register access
     u8 readRegister8(u8 reg);

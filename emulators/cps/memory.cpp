@@ -214,7 +214,7 @@ u8 Memory::readSlow8(u32 address) {
     
     // VRAM (0x900000-0x92FFFF)
     if (address >= 0x900000 && address <= 0x92FFFF) {
-        return readVRAM8(address - 0x900000);
+        return m_video->readVRAM8(address - 0x900000);
     }
     
     // QSound shared RAM (0xF18000-0xF19FFF and 0xF1E000-0xF1FFFF, CPS1 QSound only)
@@ -421,7 +421,7 @@ void Memory::writeSlow8(u32 address, u8 value) {
 
     // VRAM (0x900000-0x92FFFF)
     if (address >= 0x900000 && address <= 0x92FFFF) {
-        writeVRAM8(address - 0x900000, value);
+        m_video->writeVRAM8(address - 0x900000, value);
         return;
     }
     
@@ -472,34 +472,6 @@ void Memory::writeSlow16(u32 address, u16 value) {
 void Memory::write32(u32 address, u32 value) {
     write16(address, (value >> 16) & 0xFFFF);
     write16(address + 2, value & 0xFFFF);
-}
-
-// ============================================================================
-// VRAM Access (forwarded to Video)
-// ============================================================================
-
-u8 Memory::readVRAM8(u32 address) {
-    return m_video->readVRAM8(address);
-}
-
-u16 Memory::readVRAM16(u32 address) {
-    return m_video->readVRAM16(address);
-}
-
-u32 Memory::readVRAM32(u32 address) {
-    return m_video->readVRAM32(address);
-}
-
-void Memory::writeVRAM8(u32 address, u8 value) {
-    m_video->writeVRAM8(address, value);
-}
-
-void Memory::writeVRAM16(u32 address, u16 value) {
-    m_video->writeVRAM16(address, value);
-}
-
-void Memory::writeVRAM32(u32 address, u32 value) {
-    m_video->writeVRAM32(address, value);
 }
 
 // ============================================================================
@@ -922,18 +894,7 @@ u8 Memory::readZ80Slow(u32 address) {
         
         // CPS2: Z80 RAM (0xF000-0xFFFF)
         if (address >= 0xF000 && address <= 0xFFFF) {
-            if (m_board != Board::CPS2) {
-                // Special registers in RAM area
-                if (address == 0xF008) {
-                    return m_soundCommand;
-                }
-                if (address == 0xF00A) {
-                    return m_soundFade;
-                }
-            } else {
-                // Regular RAM access (offset 0x1000-0x1FFF in m_soundRAM)
-                return m_soundRAM[0x1000 + (address - 0xF000)];
-            }
+            return m_soundRAM[0x1000 + (address - 0xF000)];
         }
     }
     
