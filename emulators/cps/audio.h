@@ -24,7 +24,15 @@ public:
     void reset();
 
     // Called at end of frame — catches up Z80, renders all samples, mixes, outputs.
-    void endFrame(double gameSpeed);
+    void endFrame();
+    // A faster game speed spreads each output sample over more Z80 cycles, so
+    // the pitch stays the same. Takes effect from the next frame.
+    void setGameSpeed(double gameSpeed);
+    // Runs the sound CPU, and the samples it produces, up to the 68000's
+    // position in the frame. Called before the 68000 writes a CPS1 sound
+    // latch; otherwise the Z80 would only see the latch's last value of the
+    // frame and lose any command written before it.
+    void syncToCPU();
     
     void setSoundCPU(SoundCPU* soundCPU);
     void setCPU(CPU* cpu) { m_cpu = cpu; }
@@ -73,6 +81,10 @@ private:
     // Z80 cycle of the next output sample, counted from the start of the
     // frame. Fractional, so the sample rate stays exact across frames.
     double m_nextSampleCycle = 0.0;
+    double m_cyclesPerSample = 0.0;
+    double m_gameSpeed = 1.0;
+    void updateSamplePeriod();
+    void runTo(u32 targetZ80Cycle);
 
     // Stereo interleaved mix buffer (L,R,L,R,...) — flushed when full
     static constexpr u32 MIX_BUFFER_SIZE = 2048;

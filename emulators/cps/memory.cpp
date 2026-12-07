@@ -672,6 +672,7 @@ void Memory::writePort(u16 port, u8 value) {
             // The Z80 reads this from 0xF008
             if (port == 0x181) {
                 // Store sound command (Z80 reads from 0xF008)
+                m_audio->syncToCPU();
                 m_soundCommand = value;
                 return;
             }
@@ -681,6 +682,7 @@ void Memory::writePort(u16 port, u8 value) {
             // The Z80 reads this from 0xF00A
             if (port == 0x189) {
                 // Store fade value (Z80 reads from 0xF00A)
+                m_audio->syncToCPU();
                 m_soundFade = value;
                 return;
             }

@@ -90,7 +90,7 @@ void Core::update() {
         nextCPUCycles = cyclesToNextEvent(m_cpu->getFrameCycles());
     }
 
-    m_audio->endFrame(m_gameSpeed);
+    m_audio->endFrame();
     m_cpu->endFrame();
     m_soundCPU->endFrame();
 }
@@ -129,7 +129,7 @@ bool Core::loadState(const fs::path& filename) {
 }
 
 void Core::updateGameSpeed(double gameSpeed) {
-    m_gameSpeed = gameSpeed;
+    m_audio->setGameSpeed(gameSpeed);
 }
 
 void Core::setAudioSampleRate(u32 sampleRate) {

@@ -64,6 +64,7 @@ void Audio::reset() {
     m_soundCPUCyclesPerFrame = timing.soundCPUCyclesPerFrame;
     m_soundCPUFrequency = timing.soundCPUFrequency;
     m_nextSampleCycle = 0.0;
+    updateSamplePeriod();
 
     // Set ROM data
     setROMData();
@@ -94,6 +95,8 @@ void Audio::setSampleRate(u32 sampleRate) {
     } else {
         m_qsound.setSampleRate(sampleRate);
     }
+
+    updateSamplePeriod();
 }
 
 void Audio::setVolume(float volume) {
@@ -190,24 +193,34 @@ void Audio::runSoundCPUTo(s32 targetZ80Cycle) {
     }
 }
 
-void Audio::endFrame(double gameSpeed) {
-    // A faster game speed spreads each output sample over more Z80 cycles, so
-    // the pitch stays the same
-    double cyclesPerSample = static_cast<double>(m_soundCPUFrequency) / m_sampleRate *
-                             (gameSpeed > 0.0 ? gameSpeed : 1.0);
+void Audio::setGameSpeed(double gameSpeed) {
+    m_gameSpeed = gameSpeed > 0.0 ? gameSpeed : 1.0;
+    updateSamplePeriod();
+}
 
+void Audio::updateSamplePeriod() {
+    m_cyclesPerSample = static_cast<double>(m_soundCPUFrequency) / m_sampleRate * m_gameSpeed;
+}
+
+void Audio::runTo(u32 targetZ80Cycle) {
     // Interleave: run the Z80 up to each sample, then render and mix it
-    m_mixPos = 0;
-    while (m_nextSampleCycle < m_soundCPUCyclesPerFrame) {
+    while (m_nextSampleCycle < targetZ80Cycle) {
         runSoundCPUTo(static_cast<s32>(m_nextSampleCycle));
         renderAndMixOneSample();
-        m_nextSampleCycle += cyclesPerSample;
+        m_nextSampleCycle += m_cyclesPerSample;
     }
+    runSoundCPUTo(static_cast<s32>(targetZ80Cycle));
+}
+
+void Audio::syncToCPU() {
+    BoardTiming timing = getBoardTiming(m_board);
+    u64 cpuCycles = m_cpu->getFrameCycles();
+    runTo(static_cast<u32>(cpuCycles * timing.soundCPUFrequency / timing.cpuFrequency));
+}
+
+void Audio::endFrame() {
+    runTo(m_soundCPUCyclesPerFrame);
     m_nextSampleCycle -= m_soundCPUCyclesPerFrame;
-
-    // Ensure Z80 has reached end of frame
-    runSoundCPUTo(static_cast<s32>(m_soundCPUCyclesPerFrame));
-
     flushMixBuffer();
 }
 

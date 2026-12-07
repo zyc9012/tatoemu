@@ -76,9 +76,6 @@ private:
     std::unique_ptr<Cartridge> m_cartridge;
     std::unique_ptr<Controller> m_controller;
     
-    // Frame timing
-    double m_gameSpeed = 1.0;
-
     // Compute cycles to next event (scanline boundary, frame end)
     u32 cyclesToNextEvent(u32 currentCycles) const;
 };
