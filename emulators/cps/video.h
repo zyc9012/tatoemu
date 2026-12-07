@@ -178,16 +178,9 @@ private:
     void renderScroll3(const u8* base, s32 scrollX, s32 scrollY, s32 startLine, s32 endLine);
     
     // Tile rendering (internal)
-    void drawTile8x8(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask = 0);
-    void drawTile16x16(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask = 0, bool useZ = false);
-    void drawTile32x32(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask = 0);
+    template <u32 Size>
+    void drawTile(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, u16 mask = 0, bool useZ = false);
     
-    // Pixel plotting
-    inline void plotPixel(s32 x, s32 y, u32 color);
-    inline void plotPixelWithZ(s32 x, s32 y, u32 color);
-    inline bool isPixelVisible(s32 x, s32 y);
-    
-    // Graphics ROM access
     const u8* getGraphicsROM(u32 address) const;
     s32 graphicsROMBankMapper(u32 type, s32 code) const;
     

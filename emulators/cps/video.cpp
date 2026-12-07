@@ -872,9 +872,6 @@ void Video::renderScroll1(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
     }
 
     for (s32 y = yStart; y < yEnd; y++) {
-        // Check if this row intersects with our scanline range (CPS2 only)
-        bool clipY = (cpsVer == 2) &&
-                    (((y << 3) < startLine) || (((y << 3) + 8) >= endLine));
 
         for (s32 x = -1; x < nXTile; x++) {
             s32 fx = ix + x;
@@ -908,18 +905,16 @@ void Video::renderScroll1(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
             s32 px = sx + (x << 3);
             s32 py = sy + (y << 3);
             
-            // Determine if clipping is needed
-            bool clipCheck = (x < 0 || x >= nXTile - 1 || y < 0 || y >= nYTile - 1 || clipY);
 
             if (m_bgHiMode) {
                 // Read mask from CPS register at offset specified by maskAddr
                 u8 maskReg = m_boardConfig.maskAddr[(attrib & 0x180) >> 7];
                 u16 mask = (static_cast<u16>(m_cpsRegs[maskReg]) << 8) | m_cpsRegs[maskReg + 1];
                 if (mask != 0) {
-                    drawTile8x8(px, py, tileAddr, palette, flip, clipCheck, mask);
+                    drawTile<8>(px, py, tileAddr, palette, flip, mask);
                 }
             } else {
-                drawTile8x8(px, py, tileAddr, palette, flip, clipCheck, 0);
+                drawTile<8>(px, py, tileAddr, palette, flip);
             }
         }
     }
@@ -975,9 +970,6 @@ void Video::renderScroll2(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
     }
 
     for (s32 y = yStart; y < yEnd; y++) {
-        // Check if this row intersects with our scanline range (CPS2 only)
-        bool clipY = (cpsVer == 2) &&
-                    (((y << 4) < startLine) || (((y << 4) + 16) >= endLine));
         // Calculate row-specific scroll X for row scroll
         s32 scrollX_row = scrollX;
         if (rowScrollEnabled && rowScrollTable) {
@@ -1027,18 +1019,16 @@ void Video::renderScroll2(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
             s32 px = sx + (x << 4);
             s32 py = sy + (y << 4);
             
-            // Determine if clipping is needed
-            bool clipCheck = (x < 0 || x >= nXTile - 1 || y < 0 || y >= nYTile - 1 || clipY);
             
             if (m_bgHiMode) {
                 // Read mask from CPS register at offset specified by maskAddr
                 u8 maskReg = m_boardConfig.maskAddr[(attrib & 0x180) >> 7];
                 u16 mask = (static_cast<u16>(m_cpsRegs[maskReg]) << 8) | m_cpsRegs[maskReg + 1];
                 if (mask != 0) {
-                    drawTile16x16(px, py, tileAddr, palette, flip, clipCheck, mask);
+                    drawTile<16>(px, py, tileAddr, palette, flip, mask);
                 }
             } else {
-                drawTile16x16(px, py, tileAddr, palette, flip, clipCheck, 0);
+                drawTile<16>(px, py, tileAddr, palette, flip);
             }
             
         }
@@ -1078,9 +1068,6 @@ void Video::renderScroll3(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
     }
 
     for (s32 y = yStart; y < yEnd; y++) {
-        // Check if this row intersects with our scanline range (CPS2 only)
-        bool clipY = (cpsVer == 2) &&
-                    (((y << 5) < startLine) || (((y << 5) + 32) >= endLine));
 
         for (s32 x = -1; x < nXTile; x++) {
             s32 fx = ix + x;
@@ -1117,18 +1104,16 @@ void Video::renderScroll3(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
             s32 px = sx + (x << 5);
             s32 py = sy + (y << 5);
             
-            // Determine if clipping is needed
-            bool clipCheck = (x < 0 || x >= nXTile - 1 || y < 0 || y >= nYTile - 1 || clipY);
             
             if (m_bgHiMode) {
                 // Read mask from CPS register at offset specified by maskAddr
                 u8 maskReg = m_boardConfig.maskAddr[(attrib & 0x180) >> 7];
                 u16 mask = (static_cast<u16>(m_cpsRegs[maskReg]) << 8) | m_cpsRegs[maskReg + 1];
                 if (mask != 0) {
-                    drawTile32x32(px, py, tileAddr, palette, flip, clipCheck, mask);
+                    drawTile<32>(px, py, tileAddr, palette, flip, mask);
                 }
             } else {
-                drawTile32x32(px, py, tileAddr, palette, flip, clipCheck, 0);
+                drawTile<32>(px, py, tileAddr, palette, flip);
             }
         }
     }
@@ -1231,12 +1216,8 @@ void Video::renderSpritesCPS1() {
                 // Calculate tile ROM address (16x16 = 128 bytes per tile)
                 u32 tileAddr = tile << 7;
                 
-                // Check if clipping needed
-                bool clipCheck = (px < 0 || py < 0 || 
-                                  px + 16 > SCREEN_WIDTH || 
-                                  py + 16 > SCREEN_HEIGHT);
                 
-                drawTile16x16(px, py, tileAddr, palette, flip, clipCheck);
+                drawTile<16>(px, py, tileAddr, palette, flip);
             }
         }
     }
@@ -1369,13 +1350,9 @@ void Video::renderSpritesCPS2(s32 levelFrom, s32 levelTo) {
                 // Calculate tile ROM address
                 u32 tileAddr = tile << 7;
                 
-                // Check if clipping needed
-                bool clipCheck = (px < 0 || py < 0 || 
-                                  px + 16 > SCREEN_WIDTH || 
-                                  py + 16 > SCREEN_HEIGHT);
                 
                 // Draw with Z-buffer support if needed
-                drawTile16x16(px, py, tileAddr, palette, flip, clipCheck, 0, useZBuffer);
+                drawTile<16>(px, py, tileAddr, palette, flip, 0, useZBuffer);
             }
         }
         
@@ -1392,236 +1369,57 @@ void Video::renderSpritesCPS2(s32 levelFrom, s32 levelTo) {
 // Tile Drawing Functions
 // ============================================================================
 
-inline void Video::plotPixel(s32 x, s32 y, u32 color) {
-    if (x >= 0 && x < SCREEN_WIDTH && y >= 0 && y < SCREEN_HEIGHT) {
-        m_frameBuffer[y * SCREEN_WIDTH + x] = color;
-    }
-}
+// Decoded graphics hold 8 pixels per 32-bit word, pixel 0 in the top nibble;
+// 8x8 tiles use the left half of a 16-pixel row. With a non-zero mask, colour c
+// is drawn only where bit c ^ 15 of the mask is set. Sprites in useZ mode keep
+// to what they haven't covered at this or a higher priority.
+template <u32 Size>
+void Video::drawTile(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, u16 mask, bool useZ) {
+    constexpr u32 words = Size / 8;
+    constexpr s32 rowBytes = Size == 8 ? 8 : Size / 2;
 
-inline void Video::plotPixelWithZ(s32 x, s32 y, u32 color) {
-    if (x >= 0 && x < SCREEN_WIDTH && y >= 0 && y < SCREEN_HEIGHT) {
-        u32 offset = y * SCREEN_WIDTH + x;
-        // Only draw if Z-buffer allows (sprite hasn't been drawn here yet at this Z level)
-        if (m_zBuffer[offset] < m_currentZValue) {
-            m_frameBuffer[offset] = color;
-            m_zBuffer[offset] = m_currentZValue;
-        }
-    }
-}
-
-inline bool Video::isPixelVisible(s32 x, s32 y) {
-    return (x >= 0 && x < SCREEN_WIDTH && y >= 0 && y < SCREEN_HEIGHT);
-}
-
-void Video::drawTile8x8(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask) {
-    // Check bounds
     tileAddr &= m_graphicsMask;
     if (tileAddr >= m_graphicsLen) return;
-    
+
     const u8* tileData = m_decodedGraphics.data() + tileAddr;
     const u32* pal = m_palette.data() + (palette << 4);
-    
-    // Format: 8-byte stride per row (4 bytes left + 4 bytes right)
-    // For 8x8 tiles, only the left half is used
-    s32 tileAdd = 8;  // 8 bytes per row in decoded format
-    
+    s32 rowStep = rowBytes;
     if (flip & 2) {
-        // Vertical flip
-        tileData += 7 * tileAdd;
-        tileAdd = -tileAdd;
+        tileData += (Size - 1) * rowBytes;
+        rowStep = -rowBytes;
     }
-    
-    for (s32 ty = 0; ty < 8; ty++, tileData += tileAdd) {
-        s32 py = y + ty;
-        
-        if (clipCheck && (py < 0 || py >= SCREEN_HEIGHT)) continue;
-        
-        // Get 8 pixels from decoded graphics (left half only)
-        // Format: pixel 0 in bits 28-31, pixel 1 in bits 24-27, etc.
-        u32 pix = *reinterpret_cast<const u32*>(tileData);
-        
-        if (flip & 1) {
-            // Horizontal flip - read pixels from right to left
-            // Pixel order becomes: 7,6,5,4,3,2,1,0
-            for (s32 tx = 0; tx < 8; tx++) {
-                s32 px = x + tx;
-                // Extract from low nibble first for flipped
-                u8 c = (pix >> (tx * 4)) & 0x0F;
-                
-                // Draw: if no mask draw all, if mask only draw where bit is SET
-                if (c && (!clipCheck || isPixelVisible(px, py))) {
-                    if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                        plotPixel(px, py, pal[c]);
-                    }
-                }
-            }
-        } else {
-            // Normal - read pixels from left to right
-            // Pixel 0 from bits 28-31, pixel 1 from bits 24-27, etc.
-            for (s32 tx = 0; tx < 8; tx++) {
-                s32 px = x + tx;
-                u8 c = (pix >> ((7 - tx) * 4)) & 0x0F;
-                
-                // Draw: if no mask draw all, if mask only draw where bit is SET
-                if (c && (!clipCheck || isPixelVisible(px, py))) {
-                    if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                        plotPixel(px, py, pal[c]);
-                    }
-                }
-            }
+    bool flipX = flip & 1;
+
+    // Clip to the screen once for the whole tile
+    s32 firstX = std::max(0, -x);
+    s32 lastX = std::min<s32>(Size, SCREEN_WIDTH - x);
+    s32 firstY = std::max(0, -y);
+    s32 lastY = std::min<s32>(Size, SCREEN_HEIGHT - y);
+    if (firstX >= lastX || firstY >= lastY) return;
+    tileData += firstY * rowStep;
+
+    for (s32 ty = firstY; ty < lastY; ty++, tileData += rowStep) {
+        u32 row[words];
+        std::memcpy(row, tileData, sizeof(row));
+        u32 any = 0;
+        for (u32 w = 0; w < words; w++) {
+            any |= row[w];
         }
-    }
-}
+        if (any == 0) continue;
 
-void Video::drawTile16x16(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask, bool useZ) {
-    tileAddr &= m_graphicsMask;
-    if (tileAddr >= m_graphicsLen) return;
-    
-    const u8* tileData = m_decodedGraphics.data() + tileAddr;
-    const u32* pal = m_palette.data() + (palette << 4);
-    
-    s32 tileAdd = 8;  // Bytes per row (16 pixels = two 32-bit words)
-    
-    if (flip & 2) {
-        // Vertical flip
-        tileData += 15 * tileAdd;
-        tileAdd = -tileAdd;
-    }
+        u32 lineOffset = (y + ty) * SCREEN_WIDTH + x;
+        for (s32 tx = firstX; tx < lastX; tx++) {
+            u32 word = row[flipX ? words - 1 - (tx >> 3) : (tx >> 3)];
+            u32 shift = flipX ? (tx & 7) * 4 : (7 - (tx & 7)) * 4;
+            u32 c = (word >> shift) & 0x0F;
+            if (c == 0 || (mask != 0 && !(mask & (1 << (c ^ 15))))) continue;
 
-    auto plotFunc = [useZ, this](s32 x, s32 y, u32 color) {
-        if (useZ) {
-            plotPixelWithZ(x, y, color);
-        } else {
-            plotPixel(x, y, color);
-        }
-    };
-
-    for (s32 ty = 0; ty < 16; ty++, tileData += tileAdd) {
-        s32 py = y + ty;
-        
-        if (clipCheck && (py < 0 || py >= SCREEN_HEIGHT)) continue;
-        
-        // Get 16 pixels (two 32-bit words)
-        const u32* pixData = reinterpret_cast<const u32*>(tileData);
-        
-        if (flip & 1) {
-            // Horizontal flip - swap word order and reverse pixel order
-            u32 pix1 = pixData[1];  // Second word drawn first
-            u32 pix0 = pixData[0];
-            
-            // Draw second word's pixels reversed (pixels 8-15 become 0-7)
-            for (s32 tx = 0; tx < 8; tx++) {
-                s32 px = x + tx;
-                u8 c = (pix1 >> (tx * 4)) & 0x0F;
-                
-                // Draw: if no mask draw all, if mask only draw where bit is SET
-                if (c && (!clipCheck || isPixelVisible(px, py))) {
-                    if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                        plotFunc(px, py, pal[c]);
-                    }
-                }
+            u32 offset = lineOffset + tx;
+            if (useZ) {
+                if (m_zBuffer[offset] >= m_currentZValue) continue;
+                m_zBuffer[offset] = m_currentZValue;
             }
-            // Draw first word's pixels reversed
-            for (s32 tx = 0; tx < 8; tx++) {
-                s32 px = x + 8 + tx;
-                u8 c = (pix0 >> (tx * 4)) & 0x0F;
-
-                // Draw: if no mask draw all, if mask only draw where bit is SET
-                if (c && (!clipCheck || isPixelVisible(px, py))) {
-                    if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                        plotFunc(px, py, pal[c]);
-                    }
-                }
-            }
-        } else {
-            // Normal - pixels in order
-            u32 pix0 = pixData[0];
-            u32 pix1 = pixData[1];
-            
-            // Draw first word (pixels 0-7)
-            for (s32 tx = 0; tx < 8; tx++) {
-                s32 px = x + tx;
-                u8 c = (pix0 >> ((7 - tx) * 4)) & 0x0F;
-                
-                // Draw: if no mask draw all, if mask only draw where bit is SET
-                if (c && (!clipCheck || isPixelVisible(px, py))) {
-                    if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                        plotFunc(px, py, pal[c]);
-                    }
-                }
-            }
-            // Draw second word (pixels 8-15)
-            for (s32 tx = 0; tx < 8; tx++) {
-                s32 px = x + 8 + tx;
-                u8 c = (pix1 >> ((7 - tx) * 4)) & 0x0F;
-                
-                // Draw: if no mask draw all, if mask only draw where bit is SET
-                if (c && (!clipCheck || isPixelVisible(px, py))) {
-                    if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                        plotFunc(px, py, pal[c]);
-                    }
-                }
-            }
-        }
-    }
-}
-
-void Video::drawTile32x32(s32 x, s32 y, u32 tileAddr, u32 palette, u32 flip, bool clipCheck, u16 mask) {
-    tileAddr &= m_graphicsMask;
-    if (tileAddr >= m_graphicsLen) return;
-    
-    const u8* tileData = m_decodedGraphics.data() + tileAddr;
-    const u32* pal = m_palette.data() + (palette << 4);
-    
-    s32 tileAdd = 16;  // Bytes per row (32 pixels = four 32-bit words)
-    
-    if (flip & 2) {
-        // Vertical flip
-        tileData += 31 * tileAdd;
-        tileAdd = -tileAdd;
-    }
-    
-    for (s32 ty = 0; ty < 32; ty++, tileData += tileAdd) {
-        s32 py = y + ty;
-        
-        if (clipCheck && (py < 0 || py >= SCREEN_HEIGHT)) continue;
-        
-        // Get 32 pixels (four 32-bit words)
-        const u32* pixData = reinterpret_cast<const u32*>(tileData);
-        
-        if (flip & 1) {
-            // Horizontal flip - reverse word order and pixel order
-            for (s32 w = 0; w < 4; w++) {
-                u32 pix = pixData[3 - w];  // Reverse word order
-                for (s32 tx = 0; tx < 8; tx++) {
-                    s32 px = x + (w * 8) + tx;
-                    // Reverse pixel order within word
-                    u8 c = (pix >> (tx * 4)) & 0x0F;
-                    
-                    // Draw: if no mask draw all, if mask only draw where bit is SET
-                    if (c && (!clipCheck || isPixelVisible(px, py))) {
-                        if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                            plotPixel(px, py, pal[c]);
-                        }
-                    }
-                }
-            }
-        } else {
-            // Normal - pixels in order
-            for (s32 w = 0; w < 4; w++) {
-                u32 pix = pixData[w];
-                for (s32 tx = 0; tx < 8; tx++) {
-                    s32 px = x + (w * 8) + tx;
-                    u8 c = (pix >> ((7 - tx) * 4)) & 0x0F;
-                    
-                    // Draw: if no mask draw all, if mask only draw where bit is SET
-                    if (c && (!clipCheck || isPixelVisible(px, py))) {
-                        if (mask == 0 || (mask & (1 << (c ^ 15)))) {
-                            plotPixel(px, py, pal[c]);
-                        }
-                    }
-                }
-            }
+            m_frameBuffer[offset] = pal[c];
         }
     }
 }
