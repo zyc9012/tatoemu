@@ -31,6 +31,7 @@ bool Core::initialize() {
     m_memory->setTimer(m_timer.get());
     m_memory->setDMA(m_dma.get());
     m_memory->setAPU(m_apu.get());
+    m_memory->setSyncHandler([](void* core) { static_cast<Core*>(core)->syncComponents(); }, this);
     
     m_cpu->setMemory(m_memory.get());
     m_ppu->setMemory(m_memory.get());
@@ -132,28 +133,65 @@ bool Core::loadROM(const fs::path& filename) {
 }
 
 void Core::update() {
+    m_eventBudget = cyclesToNextEvent();
+
     // Run until we've executed enough cycles for one frame
     while (m_cyclesThisFrame < CYCLES_PER_FRAME) {
         // Step the CPU one instruction. While it is halted, skip straight to
         // the next cycle on which anything can happen.
         u32 haltCycles = 1;
         if (m_memory->isHalted()) {
-            haltCycles = std::min({ CYCLES_PER_FRAME - m_cyclesThisFrame,
-                                    m_ppu->cyclesToNextEvent(),
-                                    m_timer->cyclesToNextOverflow(),
-                                    m_apu->cyclesToNextEvent() });
+            syncComponents();
+            haltCycles = m_eventBudget = cyclesToNextEvent();
         }
         u32 cycles = m_cpu->step(haltCycles);
-        
-        // Step other components
-        m_ppu->step(cycles);
-        m_timer->step(cycles);
-        m_apu->step(cycles);
-        
         m_cyclesThisFrame += cycles;
+
+        if (m_pendingCycles + cycles < m_eventBudget) {
+            m_pendingCycles += cycles;
+            continue;
+        }
+
+        // This instruction reaches an event. The components take the cycles
+        // before it and then its own, as they would one instruction at a time.
+        if (m_pendingCycles > 0) {
+            stepComponents(m_pendingCycles);
+            m_pendingCycles = 0;
+        }
+        stepComponents(cycles);
+        m_eventBudget = cyclesToNextEvent();
     }
     
     m_cyclesThisFrame -= CYCLES_PER_FRAME;
+}
+
+u32 Core::cyclesToNextEvent() const {
+    return std::min({ CYCLES_PER_FRAME - m_cyclesThisFrame,
+                      m_ppu->cyclesToNextEvent(),
+                      m_timer->cyclesToNextOverflow(),
+                      m_apu->cyclesToNextEvent() });
+}
+
+void Core::stepComponents(u32 cycles) {
+    m_stepping = true;
+    m_ppu->step(cycles);
+    m_timer->step(cycles);
+    m_apu->step(cycles);
+    m_stepping = false;
+}
+
+void Core::syncComponents() {
+    // DMA started by a component event goes through the I/O registers too
+    if (m_stepping) {
+        return;
+    }
+    if (m_pendingCycles > 0) {
+        stepComponents(m_pendingCycles);
+        m_pendingCycles = 0;
+    }
+    // The access may change when the next event is, e.g. by starting a timer,
+    // so the current instruction ends the batch
+    m_eventBudget = 0;
 }
 
 bool Core::saveState(const fs::path& filename) {

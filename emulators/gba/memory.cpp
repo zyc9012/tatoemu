@@ -164,6 +164,7 @@ u8 Memory::read8(u32 address, bool isPeek) {
             value = m_iwram[offset & 0x7FFF];
             break;
         case REGION_IO:
+            syncComponents();
             if (offset >= 0x800 && offset <= 0x803) {
                 value = (m_exWaitcnt >> ((offset & 3) * 8)) & 0xFF;
             } else {
@@ -229,6 +230,7 @@ u16 Memory::read16(u32 address, bool isFetch, bool isPeek) {
             value = *reinterpret_cast<u16*>(&m_iwram[offset & 0x7FFF]);
             break;
         case REGION_IO:
+            syncComponents();
             if (offset == 0x800) {
                 value = m_exWaitcnt & 0xFFFF;
             } else if (offset == 0x802) {
@@ -301,6 +303,7 @@ u32 Memory::read32(u32 address, bool isFetch, bool isPeek) {
             value = *reinterpret_cast<u32*>(&m_iwram[offset & 0x7FFF]);
             break;
         case REGION_IO:
+            syncComponents();
             if (offset == 0x800) {
                 value = m_exWaitcnt;
             } else {
@@ -361,6 +364,7 @@ void Memory::write8(u32 address, u8 value, bool isPoke) {
             m_iwram[offset & 0x7FFF] = value;
             break;
         case REGION_IO:
+            syncComponents();
             if (offset >= 0x800 && offset <= 0x803) {
                 int shift = (offset & 3) * 8;
                 m_exWaitcnt = (m_exWaitcnt & ~(0xFFu << shift)) | (static_cast<u32>(value) << shift);
@@ -420,6 +424,7 @@ void Memory::write16(u32 address, u16 value, bool isPoke) {
             *reinterpret_cast<u16*>(&m_iwram[offset & 0x7FFF]) = value;
             break;
         case REGION_IO:
+            syncComponents();
             if (offset == 0x800) {
                 m_exWaitcnt = (m_exWaitcnt & 0xFFFF0000) | value;
             } else if (offset == 0x802) {
@@ -479,6 +484,7 @@ void Memory::write32(u32 address, u32 value, bool isPoke) {
             *reinterpret_cast<u32*>(&m_iwram[offset & 0x7FFF]) = value;
             break;
         case REGION_IO:
+            syncComponents();
             if (offset == 0x800) {
                 u16 lo = value & 0xFFFF;
                 u16 hi = (value >> 16) & 0xFF00;

@@ -35,6 +35,13 @@ public:
     bool hasBIOS() const { return m_hasBIOS; }
 
     // Halt state (set by BIOS HLE or HALTCNT writes)
+    // Called before every I/O register access, so that the components the
+    // registers belong to have caught up with the CPU
+    void setSyncHandler(void (*handler)(void*), void* context) {
+        m_syncHandler = handler;
+        m_syncContext = context;
+    }
+
     bool isHalted() const { return m_halted; }
     void setHalted(bool halted) { m_halted = halted; }
 
@@ -102,6 +109,12 @@ private:
     u8 m_palette[PALETTE_SIZE];
     u8 m_vram[VRAM_SIZE];
     u8 m_oam[OAM_SIZE];
+
+    void (*m_syncHandler)(void*) = nullptr;
+    void* m_syncContext = nullptr;
+    void syncComponents() {
+        if (m_syncHandler) m_syncHandler(m_syncContext);
+    }
 
     bool m_hasBIOS = false;
     bool m_halted = false;

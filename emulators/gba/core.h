@@ -79,8 +79,18 @@ private:
     std::unique_ptr<GPIO> m_gpio;
     
     u32 m_cyclesThisFrame;
-    
-    // Frame timing
+
+    // The PPU, timers and APU run behind the CPU and catch up in batches. A
+    // batch ends on the instruction that reaches the next event, or before
+    // the CPU touches an I/O register. In between, stepping them in one go
+    // gives the same result as stepping them after every instruction.
+    u32 m_pendingCycles = 0;     // Cycles the components are behind the CPU
+    u32 m_eventBudget = 0;       // Cycles from their position to the next event
+    bool m_stepping = false;     // Inside stepComponents()
+
+    u32 cyclesToNextEvent() const;
+    void stepComponents(u32 cycles);
+    void syncComponents();
 };
 
 } // namespace gba
