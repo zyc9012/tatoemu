@@ -426,10 +426,11 @@ void APU::DMCChannel::startSample() {
 
 void APU::DMCChannel::readSampleByte() {
     if (sampleLength > 0 && sampleBufferEmpty && memory) {
-        // Read sample byte from memory
-        // Note: This causes CPU stall in real hardware (DMA)
-        // We simplify by doing immediate read
+        // The DMA fetch halts the CPU for (typically) 4 cycles. Raster code that
+        // is cycle-counted around DMC playback depends on it, e.g. Metal Slader
+        // Glory re-enables rendering mid-frame and shakes its text box without it.
         sampleBuffer = memory->read8(sampleAddress);
+        cpu->stall(4);
         sampleBufferEmpty = false;
         
         // Advance address (wrap from $FFFF to $8000)
