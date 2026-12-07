@@ -806,6 +806,12 @@ void Memory::visitState(Visit visit) {
     visit(m_wsNonseq32);
     visit(m_wsSeq16);
     visit(m_wsSeq32);
+    visit(m_exWaitcnt);
+    visit(m_prefetchEnabled);
+    visit(m_prefetchCount);
+    visit(m_prefetchHeadAddr);
+    visit(m_fetchRegion);
+    visit(m_lastFetchAddr);
 }
 
 void Memory::saveState(Buffer* buf) {
