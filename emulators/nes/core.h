@@ -75,9 +75,6 @@ private:
     void runBusCycle(bool isWrite);
     void stepPPU(u32 dots);
     void clockCPUCycle();
-    
-    // Frame timing
-    double m_gameSpeed = 1.0;
 };
 
 } // namespace nes

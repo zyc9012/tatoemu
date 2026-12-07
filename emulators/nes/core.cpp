@@ -107,7 +107,7 @@ void Core::runBusCycle(bool isWrite) {
 }
 
 void Core::clockCPUCycle() {
-    m_apu->step(1, m_gameSpeed);
+    m_apu->step();
     m_cartridge->clockCPU();
 }
 
@@ -151,7 +151,7 @@ bool Core::loadState(const fs::path& filename) {
 }
 
 void Core::updateGameSpeed(double gameSpeed) {
-    m_gameSpeed = gameSpeed;
+    m_apu->setGameSpeed(gameSpeed);
 }
 
 } // namespace nes

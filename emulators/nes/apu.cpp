@@ -522,6 +522,12 @@ void APU::setSampleRate(u32 sampleRate) {
     m_sampleRate = sampleRate;
     // NTSC CPU runs at 1.789773 MHz
     m_cyclesPerSample = 1789773.0 / sampleRate;
+    m_samplePeriod = m_cyclesPerSample * m_gameSpeed;
+}
+
+void APU::setGameSpeed(double gameSpeed) {
+    m_gameSpeed = gameSpeed;
+    m_samplePeriod = m_cyclesPerSample * m_gameSpeed;
 }
 
 void APU::buildMixerTables() {
@@ -570,79 +576,77 @@ void APU::reset() {
     writeRegister(0x4015, 0);
 }
 
-void APU::step(u32 cpuCycles, double gameSpeed) {
-    for (u32 i = 0; i < cpuCycles; i++) {
-        m_totalCycles++;
-        m_oddCycle = !m_oddCycle;
-        
-        // Triangle channel timer clocks every CPU cycle
-        m_triangle.clockTimer();
-        
-        // DMC timer also clocks every CPU cycle (rate table values are in CPU cycles)
-        m_dmc.clockTimer();
-        
-        // Clock expansion audio (VRC6, etc.) every CPU cycle
-        m_cartridge->clockAudio();
-        
-        // Pulse and Noise channels clock every other CPU cycle (APU cycle)
-        if (m_oddCycle) {
-            m_pulse1.clockTimer();
-            m_pulse2.clockTimer();
-            m_noise.clockTimer();
-        }
-        
-        // Handle frame counter reset delay
-        if (m_frameCounter.resetDelay) {
-            m_frameCounter.resetCounter--;
-            if (m_frameCounter.resetCounter == 0) {
-                m_frameCounter.resetDelay = false;
-                m_frameCounter.cycleCounter = 0;
-                m_frameCounter.step = 0;
-                m_lastFrameCycle = m_totalCycles;
-                
-                // 5-step mode clocks immediately
-                if (m_frameCounter.mode) {
-                    clockQuarterFrame();
-                    clockHalfFrame();
-                }
-            }
-        }
-        
-        // Frame counter
-        m_frameCounter.cycleCounter++;
-        
-        const FrameCounterStep* steps = m_frameCounter.mode ? FRAME_STEPS_5 : FRAME_STEPS_4;
-        u8 stepCount = m_frameCounter.mode ? std::size(FRAME_STEPS_5) : std::size(FRAME_STEPS_4);
-        // A mode switch can leave the step past the end of the 4-step sequence
-        // until the pending reset lands
-        if (m_frameCounter.step < stepCount &&
-            m_frameCounter.cycleCounter >= steps[m_frameCounter.step].cycle) {
-            const FrameCounterStep& current = steps[m_frameCounter.step];
-            if (m_frameCounter.step == stepCount - 1) {
-                m_frameCounter.cycleCounter = 0;
-                m_frameCounter.step = 0;
-                if (!m_frameCounter.mode && !m_frameCounter.irqInhibit) {
-                    m_frameCounter.irqFlag = true;
-                    m_cpu->irq(1);
-                }
-            } else {
-                m_frameCounter.step++;
-            }
-            if (current.quarterFrame) {
+void APU::step() {
+    m_totalCycles++;
+    m_oddCycle = !m_oddCycle;
+    
+    // Triangle channel timer clocks every CPU cycle
+    m_triangle.clockTimer();
+    
+    // DMC timer also clocks every CPU cycle (rate table values are in CPU cycles)
+    m_dmc.clockTimer();
+    
+    // Clock expansion audio (VRC6, etc.) every CPU cycle
+    m_cartridge->clockAudio();
+    
+    // Pulse and Noise channels clock every other CPU cycle (APU cycle)
+    if (m_oddCycle) {
+        m_pulse1.clockTimer();
+        m_pulse2.clockTimer();
+        m_noise.clockTimer();
+    }
+    
+    // Handle frame counter reset delay
+    if (m_frameCounter.resetDelay) {
+        m_frameCounter.resetCounter--;
+        if (m_frameCounter.resetCounter == 0) {
+            m_frameCounter.resetDelay = false;
+            m_frameCounter.cycleCounter = 0;
+            m_frameCounter.step = 0;
+            m_lastFrameCycle = m_totalCycles;
+            
+            // 5-step mode clocks immediately
+            if (m_frameCounter.mode) {
                 clockQuarterFrame();
-            }
-            if (current.halfFrame) {
                 clockHalfFrame();
             }
         }
-        
-        // Generate audio sample
-        m_sampleCounter += 1.0;
-        if (m_sampleCounter >= m_cyclesPerSample * gameSpeed) {
-            m_sampleCounter -= m_cyclesPerSample * gameSpeed;
-            float sample = mix();
-            outputSample(sample);
+    }
+    
+    // Frame counter
+    m_frameCounter.cycleCounter++;
+    
+    const FrameCounterStep* steps = m_frameCounter.mode ? FRAME_STEPS_5 : FRAME_STEPS_4;
+    u8 stepCount = m_frameCounter.mode ? std::size(FRAME_STEPS_5) : std::size(FRAME_STEPS_4);
+    // A mode switch can leave the step past the end of the 4-step sequence
+    // until the pending reset lands
+    if (m_frameCounter.step < stepCount &&
+        m_frameCounter.cycleCounter >= steps[m_frameCounter.step].cycle) {
+        const FrameCounterStep& current = steps[m_frameCounter.step];
+        if (m_frameCounter.step == stepCount - 1) {
+            m_frameCounter.cycleCounter = 0;
+            m_frameCounter.step = 0;
+            if (!m_frameCounter.mode && !m_frameCounter.irqInhibit) {
+                m_frameCounter.irqFlag = true;
+                m_cpu->irq(1);
+            }
+        } else {
+            m_frameCounter.step++;
         }
+        if (current.quarterFrame) {
+            clockQuarterFrame();
+        }
+        if (current.halfFrame) {
+            clockHalfFrame();
+        }
+    }
+    
+    // Generate audio sample
+    m_sampleCounter += 1.0;
+    if (m_sampleCounter >= m_samplePeriod) {
+        m_sampleCounter -= m_samplePeriod;
+        float sample = mix();
+        outputSample(sample);
     }
 }
 

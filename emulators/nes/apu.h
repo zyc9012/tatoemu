@@ -260,7 +260,7 @@ public:
     void setAudioDevice(AudioDevice* audioDevice) { m_audioDevice = audioDevice; }
     
     void reset();
-    void step(u32 cpuCycles, double gameSpeed = 1.0);
+    void step();  // Runs one CPU cycle
     
     // Register access
     u8 readStatus();              // $4015 read
@@ -268,6 +268,7 @@ public:
     
     // Audio configuration
     void setSampleRate(u32 sampleRate);
+    void setGameSpeed(double gameSpeed);
     void setVolume(float volume) { m_volume = volume; }
     
     // Frame counter (for IRQ)
@@ -320,6 +321,8 @@ private:
     float m_volume;
     double m_sampleCounter;       // For sample rate conversion
     double m_cyclesPerSample;     // CPU cycles per audio sample
+    double m_gameSpeed = 1.0;
+    double m_samplePeriod = 0;    // CPU cycles per sample at the current game speed
     
     // Audio buffer for batched output (stereo: L, R, L, R, ...)
     std::vector<float> m_sampleBuffer;
