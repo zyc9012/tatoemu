@@ -1,23 +1,34 @@
 #pragma once
 
 #include "../cartridge.h"
+#include <array>
 
 namespace nes {
 
+// Base class for cartridge mappers. Most mappers only decode their registers
+// and switch banks with mapPRG()/mapCHR(); the default bus accessors then read
+// and write through the resulting page tables.
 class Mapper {
 public:
-    Mapper(Cartridge* cartridge) : m_cartridge(cartridge) {}
+    explicit Mapper(Cartridge* cartridge);
     virtual ~Mapper() = default;
     
     virtual void reset() {
         m_mirrorMode = m_baseMirrorMode;
     }
     
-    virtual u8 cpuRead(u16 address) = 0;
+    // $6000-$FFFF reads go through the PRG pages; anything below reads 0.
+    virtual u8 cpuRead(u16 address);
     virtual void cpuWrite(u16 address, u8 value) = 0;
     
-    virtual u8 readCHR(u16 address) = 0;
-    virtual void writeCHR(u16 address, u8 value) = 0;
+    virtual u8 readCHR(u16 address) {
+        return m_chrPages[address >> 10][address & 0x03FF];
+    }
+    virtual void writeCHR(u16 address, u8 value) {
+        if (m_chrPageWritable[address >> 10]) {
+            m_chrPages[address >> 10][address & 0x03FF] = value;
+        }
+    }
 
     // Nametable access
     virtual bool readNametable(u16 /*address*/, u8& /*value*/) { return false; }
@@ -50,9 +61,38 @@ public:
     virtual void loadState(Buffer* buf) { visitState(StateReader{buf}); }
     
 protected:
+    // PRG ROM is mapped at $8000-$FFFF in 8 KB pages and CHR in 1 KB pages.
+    // A bank larger than a page fills consecutive pages, starting at address.
+    // Bank numbers wrap at the end of the ROM.
+    void mapPRG(u16 address, u32 sizeKB, u32 bank);
+    void mapCHR(u16 address, u32 sizeKB, u32 bank);
+    // Maps one 1 KB CHR page to memory of the mapper's own, such as CIRAM
+    void mapCHRPage(u16 address, u8* page, bool writable);
+    u32 getPRGBankCount(u32 sizeKB) const;
+
+    // The 8 KB window at $6000-$7FFF. The no-argument form maps the
+    // cartridge's PRG RAM; a null page leaves the window reading 0.
+    void mapPRGRAM();
+    void mapPRGRAM(u8* page, bool writable);
+    void writePRGRAM(u16 address, u8 value);
+
     Cartridge* m_cartridge;
     MirrorMode m_baseMirrorMode;
     MirrorMode m_mirrorMode;
+
+    // Whether mapCHR() makes its pages writable
+    bool m_chrWritable = true;
+
+private:
+    std::array<u8*, 4> m_prgPages;
+    u8* m_prgRAMPage;
+    bool m_prgRAMWritable = false;
+    std::array<u8*, 8> m_chrPages;
+    std::array<bool, 8> m_chrPageWritable{};
+
+    // Backs every page that maps nothing, so reads return 0. Unmapped pages
+    // are never writable, so it stays zero.
+    static std::array<u8, 0x2000> s_unmappedPage;
 };
 
 } // namespace nes

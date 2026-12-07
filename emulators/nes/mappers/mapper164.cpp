@@ -10,25 +10,18 @@ Mapper164::Mapper164(Cartridge* cartridge)
 void Mapper164::reset() {
     Mapper::reset();
     m_prgBank = 0x0F;
-    const auto& prg = m_cartridge->getPRG();
-    u32 prgSize = prg.size();
-    m_prgBankOffset = (m_prgBank % (prgSize / 0x8000)) * 0x8000;
-    m_chrBankOffset = 0;
+    updateBanks();
 }
 
-u8 Mapper164::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000) {
-        const auto& prg = m_cartridge->getPRG();
-        return prg[m_prgBankOffset + (address & 0x7FFF)];
-    }
-    return 0;
+void Mapper164::updateBanks() {
+    mapPRGRAM();
+    mapPRG(0x8000, 32, m_prgBank);
+    mapCHR(0x0000, 8, 0);
 }
 
 void Mapper164::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
     } else if (address >= 0x5000 && address < 0x6000) {
         switch (address & 0x7300) {
             case 0x5000:
@@ -39,28 +32,17 @@ void Mapper164::cpuWrite(u16 address, u8 value) {
                 break;
         }
 
-        const auto& prg = m_cartridge->getPRG();
-        u32 prgSize = prg.size();
-        m_prgBankOffset = (m_prgBank % (prgSize / 0x8000)) * 0x8000;
+        updateBanks();
     }
-}
-
-u8 Mapper164::readCHR(u16 address) {
-    const auto& chr = m_cartridge->getCHR();
-    return chr[m_chrBankOffset + (address & 0x1FFF)];
-}
-
-void Mapper164::writeCHR(u16 address, u8 value) {
-    // CHR RAM only
-    m_cartridge->getCHR()[m_chrBankOffset + (address & 0x1FFF)] = value;
 }
 
 template <typename Visit>
 void Mapper164::visitState(Visit visit) {
     Mapper::visitState(visit);
     visit(m_prgBank);
-    visit(m_prgBankOffset);
-    visit(m_chrBankOffset);
+    // Bank offsets used to be stored here; keep the space so states still load
+    u32 unusedOffsets[2] = {};
+    visit(unusedOffsets);
 }
 
 void Mapper164::saveState(Buffer* buf) {
@@ -69,6 +51,7 @@ void Mapper164::saveState(Buffer* buf) {
 
 void Mapper164::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    updateBanks();
 }
 
 } // namespace nes

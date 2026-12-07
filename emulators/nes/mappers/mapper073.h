@@ -10,10 +10,7 @@ public:
     Mapper073(Cartridge* cartridge);
     void reset() override;
     
-    u8 cpuRead(u16 address) override;
     void cpuWrite(u16 address, u8 value) override;
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     void scanlineCounter() override;
     void clockAudio() override;  // Used to clock the IRQ timer every CPU cycle
@@ -23,6 +20,7 @@ public:
     
 private:
     template <typename Visit> void visitState(Visit visit);
+    void updateBanks();
 
     u8 m_prgBank;           // 16KB PRG bank
     

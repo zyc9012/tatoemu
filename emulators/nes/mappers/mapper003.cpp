@@ -9,37 +9,24 @@ Mapper003::Mapper003(Cartridge* cartridge)
 
 void Mapper003::reset() {
     Mapper::reset();
+    m_chrWritable = false;  // CHR ROM
     m_chrBank = 0;
+    updateBanks();
 }
 
-u8 Mapper003::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000) {
-        const auto& prg = m_cartridge->getPRG();
-        return prg[(address - 0x8000) % prg.size()];
-    }
-    return 0;
+void Mapper003::updateBanks() {
+    mapPRGRAM();
+    mapPRG(0x8000, 32, 0);
+    mapCHR(0x0000, 8, m_chrBank);
 }
 
 void Mapper003::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
     } else if (address >= 0x8000) {
         m_chrBank = value & 0x03;  // Usually only 2 bits used
+        updateBanks();
     }
-}
-
-u8 Mapper003::readCHR(u16 address) {
-    const auto& chr = m_cartridge->getCHR();
-    u32 offset = (m_chrBank % (chr.size() / 0x2000)) * 0x2000;
-    return chr[offset + (address & 0x1FFF)];
-}
-
-void Mapper003::writeCHR(u16 address, u8 value) {
-    (void)address;
-    (void)value;
-    // CHR ROM - ignore writes
 }
 
 template <typename Visit>
@@ -54,7 +41,7 @@ void Mapper003::saveState(Buffer* buf) {
 
 void Mapper003::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    updateBanks();
 }
 
 } // namespace nes
-

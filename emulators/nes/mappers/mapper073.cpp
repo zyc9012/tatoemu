@@ -15,28 +15,19 @@ void Mapper073::reset() {
     m_irqEnable = false;
     m_irqEnableOnAck = false;
     m_irqMode = false;
+    updateBanks();
 }
 
-u8 Mapper073::cpuRead(u16 address) {
-    const auto& prg = m_cartridge->getPRG();
-    
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000 && address < 0xC000) {
-        // Switchable 16KB bank
-        u32 prgBanks16k = prg.size() / 0x4000;
-        u32 offset = (m_prgBank % prgBanks16k) * 0x4000;
-        return prg[offset + (address & 0x3FFF)];
-    } else if (address >= 0xC000) {
-        // Fixed to last 16KB bank
-        return prg[prg.size() - 0x4000 + (address & 0x3FFF)];
-    }
-    return 0;
+void Mapper073::updateBanks() {
+    mapPRGRAM();
+    mapPRG(0x8000, 16, m_prgBank);
+    mapPRG(0xC000, 16, getPRGBankCount(16) - 1);  // Fixed to last bank
+    mapCHR(0x0000, 8, 0);
 }
 
 void Mapper073::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
         return;
     }
     
@@ -75,16 +66,9 @@ void Mapper073::cpuWrite(u16 address, u8 value) {
         case 0xF000:
             // PRG bank select
             m_prgBank = value & 0x0F;
+            updateBanks();
             break;
     }
-}
-
-u8 Mapper073::readCHR(u16 address) {
-    return m_cartridge->getCHR()[address & 0x1FFF];
-}
-
-void Mapper073::writeCHR(u16 address, u8 value) {
-    m_cartridge->getCHR()[address & 0x1FFF] = value;
 }
 
 void Mapper073::scanlineCounter() {
@@ -136,6 +120,7 @@ void Mapper073::saveState(Buffer* buf) {
 
 void Mapper073::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    updateBanks();
 }
 
 } // namespace nes

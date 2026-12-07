@@ -9,8 +9,6 @@ Mapper162::Mapper162(Cartridge* cartridge)
 
 void Mapper162::reset() {
     Mapper::reset();
-    m_prgBankOffset = 0;
-    m_chrBankOffset = 0;
     m_regs[0] = 3;
     m_regs[1] = 0;
     m_regs[2] = 0;
@@ -19,10 +17,6 @@ void Mapper162::reset() {
 }
 
 void Mapper162::updateState() {
-    const auto& prg = m_cartridge->getPRG();
-
-    u32 prgSize = prg.size();
-
     // PRG banking logic based on regs[3] & 0x5
     u32 prgBank;
     switch (m_regs[3] & 0x5) {
@@ -43,26 +37,14 @@ void Mapper162::updateState() {
             break;
     }
 
-    // 32KB PRG banking
-    m_prgBankOffset = (prgBank % (prgSize / 0x8000)) * 0x8000;
-
-    // CHR is fixed to bank 0
-    m_chrBankOffset = 0;
-}
-
-u8 Mapper162::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000) {
-        const auto& prg = m_cartridge->getPRG();
-        return prg[m_prgBankOffset + (address & 0x7FFF)];
-    }
-    return 0;
+    mapPRGRAM();
+    mapPRG(0x8000, 32, prgBank);
+    mapCHR(0x0000, 8, 0);  // CHR is fixed to bank 0
 }
 
 void Mapper162::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
     } else if (address >= 0x5000 && address < 0x6000) {
         // Register write
         m_regs[(address >> 8) & 0x03] = value;
@@ -70,22 +52,13 @@ void Mapper162::cpuWrite(u16 address, u8 value) {
     }
 }
 
-u8 Mapper162::readCHR(u16 address) {
-    const auto& chr = m_cartridge->getCHR();
-    return chr[m_chrBankOffset + (address & 0x1FFF)];
-}
-
-void Mapper162::writeCHR(u16 address, u8 value) {
-    // CHR RAM only
-    m_cartridge->getCHR()[m_chrBankOffset + (address & 0x1FFF)] = value;
-}
-
 template <typename Visit>
 void Mapper162::visitState(Visit visit) {
     Mapper::visitState(visit);
     visit(m_regs);
-    visit(m_prgBankOffset);
-    visit(m_chrBankOffset);
+    // Bank offsets used to be stored here; keep the space so states still load
+    u32 unusedOffsets[2] = {};
+    visit(unusedOffsets);
 }
 
 void Mapper162::saveState(Buffer* buf) {

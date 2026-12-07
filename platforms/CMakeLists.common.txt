@@ -17,6 +17,7 @@ set(COMMON_SOURCES
     ${CMAKE_SOURCE_DIR}/emulators/nes/cartridge.cpp
     ${CMAKE_SOURCE_DIR}/emulators/nes/controller.cpp
     ${CMAKE_SOURCE_DIR}/emulators/nes/core.cpp
+    ${CMAKE_SOURCE_DIR}/emulators/nes/mappers/mapper.cpp
     ${CMAKE_SOURCE_DIR}/emulators/nes/mappers/mapper000.cpp
     ${CMAKE_SOURCE_DIR}/emulators/nes/mappers/mapper001.cpp
     ${CMAKE_SOURCE_DIR}/emulators/nes/mappers/mapper002.cpp

@@ -12,24 +12,18 @@ void Mapper178::reset() {
     m_prgBank = 0;
     m_prgLow = 0;
     m_prgHigh = 0;
+    updateBanks();
 }
 
-u8 Mapper178::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000) {
-        const auto& prg = m_cartridge->getPRG();
-        u32 prgSize = prg.size();
-        u32 bank = m_prgBank % (prgSize / 0x8000);
-        u32 offset = bank * 0x8000;
-        return prg[offset + (address & 0x7FFF)];
-    }
-    return 0;
+void Mapper178::updateBanks() {
+    mapPRGRAM();
+    mapPRG(0x8000, 32, m_prgBank);
+    mapCHR(0x0000, 8, 0);
 }
 
 void Mapper178::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
     } else if (address >= 0x4800 && address <= 0x4802) {
         switch (address & 0x03) {
             case 0: // $4800 - Mirroring control
@@ -38,6 +32,7 @@ void Mapper178::cpuWrite(u16 address, u8 value) {
             case 1: // $4801 - PRG bank low
                 m_prgLow = (value >> 1) & 0x0F;
                 m_prgBank = m_prgLow + (m_prgHigh << 2);
+                updateBanks();
                 break;
             case 2: // $4802 - PRG bank high
                 m_prgHigh = value;
@@ -45,14 +40,6 @@ void Mapper178::cpuWrite(u16 address, u8 value) {
                 break;
         }
     }
-}
-
-u8 Mapper178::readCHR(u16 address) {
-    return m_cartridge->getCHR()[address & 0x1FFF];
-}
-
-void Mapper178::writeCHR(u16 address, u8 value) {
-    m_cartridge->getCHR()[address & 0x1FFF] = value;
 }
 
 template <typename Visit>
@@ -69,6 +56,7 @@ void Mapper178::saveState(Buffer* buf) {
 
 void Mapper178::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    updateBanks();
 }
 
 } // namespace nes
