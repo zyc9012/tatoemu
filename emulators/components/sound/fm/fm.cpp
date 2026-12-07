@@ -1232,6 +1232,7 @@ template <typename Visit>
 static void visitChannelState(Visit visit, FmChannel* ch, s32 numChannels) {
     for (s32 c = 0; c < numChannels; c++, ch++) {
         visit(ch->op1Out);
+        visit(ch->memValue);
         visit(ch->fc);
 
         for (s32 s = 0; s < 4; s++) {
@@ -1257,6 +1258,14 @@ static void visitChannelState(Visit visit, FmChannel* ch, s32 numChannels) {
             visit(slot->keyOn);
         }
     }
+}
+
+// The envelope and LFO counters, which run on from one sample to the next
+template <typename Visit>
+static void visitOpnCounters(Visit visit, FmOpn* opn) {
+    visit(opn->egCnt);
+    visit(opn->egTimer);
+    visit(opn->lfoCnt);
 }
 
 template <typename Visit>
@@ -1892,6 +1901,7 @@ void Ym2610::visitState(Visit visit) {
     visit(m_opn.slot3.fc);
     visit(m_opn.slot3.fnH);
     visit(m_opn.slot3.kcode);
+    visitOpnCounters(visit, &m_opn);
 
     visit(m_addrA1);
 
@@ -2417,6 +2427,7 @@ void Ym2612::visitState(Visit visit) {
     visit(m_opn.slot3.fc);
     visit(m_opn.slot3.fnH);
     visit(m_opn.slot3.kcode);
+    visitOpnCounters(visit, &m_opn);
 
     visit(m_addrA1);
 

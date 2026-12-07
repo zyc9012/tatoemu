@@ -84,9 +84,9 @@ diff old.txt new.txt
 
 Both tools set `Config::SaveFiles` to false, so a `.sav` next to the ROM
 neither affects the result nor gets overwritten, and pin `Config::FixedTime`,
-so emulated real-time clocks start at the same date on every run. The CPS and
-NeoGeo save-state round trip currently reports `MISMATCH`; rely on the audio
-and frame hashes for those cores.
+so emulated real-time clocks start at the same date on every run. Known state
+failures: some CPS games fail the round trip (they still resume identically),
+and NES games with expansion audio (VRC6, MMC5) fail the resume check.
 
 ## Layout
 
