@@ -10,25 +10,50 @@ else()
     CONFIG)
 endif()
 
+if(BUILD_STATIC AND NOT APPLE)
+  set(TATOEMU_SDL_TARGET SDL3::SDL3-static)
+else()
+  set(TATOEMU_SDL_TARGET SDL3::SDL3)
+endif()
+
 # Include common CMakeLists configuration
 include(${CMAKE_CURRENT_SOURCE_DIR}/../CMakeLists.common.txt)
 
-# Source files (common + platform-specific)
-set(SOURCES
-    ${COMMON_SOURCES}
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT ipo_supported OUTPUT ipo_error)
+    if(ipo_supported)
+        message(STATUS "Link Time Optimization (LTO) enabled")
+    else()
+        message(STATUS "LTO not supported: ${ipo_error}")
+    endif()
+endif()
+
+# Common settings, optimization flags and LTO for every native target
+function(apply_native_target_settings target_name)
+    apply_common_target_settings(${target_name})
+    target_compile_options(${target_name} PRIVATE
+        $<$<CONFIG:Release>:-O3 -DNDEBUG>
+        $<$<CONFIG:Debug>:-O0 -g>
+    )
+    if(ipo_supported)
+        set_property(TARGET ${target_name} PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+    endif()
+endfunction()
+
+# The emulator cores, shared by the app and the headless tools under tools/
+add_library(tatoemu_core OBJECT ${COMMON_SOURCES} ${COMMON_HEADERS})
+apply_native_target_settings(tatoemu_core)
+target_link_libraries(tatoemu_core PUBLIC ${TATOEMU_SDL_TARGET})
+
+# Create executable
+add_executable(tatoemu
     ${CMAKE_SOURCE_DIR}/platforms/native/main.cpp
     ${CMAKE_SOURCE_DIR}/platforms/native/configfile.cpp
     ${CMAKE_SOURCE_DIR}/platforms/native/cheat_console.cpp
 )
-
-# Header files
-set(HEADERS ${COMMON_HEADERS})
-
-# Create executable
-add_executable(tatoemu ${SOURCES} ${HEADERS})
-
-# Apply common target settings
-apply_common_target_settings(tatoemu)
+apply_native_target_settings(tatoemu)
+target_link_libraries(tatoemu PRIVATE tatoemu_core)
 
 # Set output directory to build root
 set_target_properties(tatoemu PROPERTIES
@@ -49,33 +74,13 @@ if(WIN32)
 endif()
 
 # Link SDL3
+target_link_libraries(tatoemu PUBLIC ${TATOEMU_SDL_TARGET})
 if(BUILD_STATIC AND NOT APPLE)
-  target_link_libraries(tatoemu PUBLIC SDL3::SDL3-static)
   set_target_properties(tatoemu PROPERTIES LINK_SEARCH_END_STATIC TRUE)
   target_link_options(tatoemu PRIVATE -static -s)
   if(WIN32)
     target_link_options(tatoemu PRIVATE -municode)
   endif()
-else()
-  target_link_libraries(tatoemu PUBLIC SDL3::SDL3)
-endif()
-
-# Compiler optimization flags
-target_compile_options(tatoemu PRIVATE 
-    $<$<CONFIG:Release>:-O3 -DNDEBUG>
-    $<$<CONFIG:Debug>:-O0 -g>
-)
-
-# Enable Link Time Optimization for Release builds
-if(CMAKE_BUILD_TYPE STREQUAL "Release")
-    include(CheckIPOSupported)
-    check_ipo_supported(RESULT ipo_supported OUTPUT ipo_error)
-    if(ipo_supported)
-        set_property(TARGET tatoemu PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
-        message(STATUS "Link Time Optimization (LTO) enabled")
-    else()
-        message(STATUS "LTO not supported: ${ipo_error}")
-    endif()
 endif()
 
 # Install the executable
