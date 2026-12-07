@@ -108,12 +108,12 @@ private:
     std::vector<u8> m_decodedText;
     std::vector<u8> m_decodedTextBIOS;
     
-    // Text tile transparency attributes
-    std::vector<u8> m_textTileAttrib;
-    std::vector<u8> m_textTileAttribBIOS;
+    // 1 for each text tile that is fully transparent
+    std::vector<u8> m_textTileTransparent;
+    std::vector<u8> m_textTileTransparentBIOS;
     
-    // Sprite tile transparency attributes
-    std::vector<u8> m_spriteTileAttrib;
+    // 1 for each sprite tile that is fully transparent
+    std::vector<u8> m_spriteTileTransparent;
     
     // 32-bit palette (converted from 16-bit palette in Memory's palette RAM)
     std::array<u32, 4096> m_palette;
@@ -164,6 +164,9 @@ private:
     std::array<u32, 40> m_bankLookupAddress;  // Column to address offset mapping
     std::array<u32, 40> m_bankLookupShift;    // Column to bit shift mapping
 
+    // Sprite strips the hardware draws, out of the 448 in sprite RAM
+    static constexpr u32 MAX_SPRITE_BANKS = 0x17D;
+
     // Sprite bank limit for optimization
     u32 m_maxSpriteBank;
     
@@ -181,20 +184,17 @@ private:
     
     // Sprite rendering helpers
     void renderSpriteBank(u32 bankIndex);
-    void renderSpriteLine(const u8* tileData, u32* palette, s32 xPos, s32 yPos, 
-                         u32 tileNumber, u32 line, bool flipX, bool flipY, u32 xZoom, u8 transparent);
+    void renderSpriteLine(const u32* palette, s32 xPos, s32 yPos, u32 tileNumber, u32 line,
+                          bool flipX, u32 xZoom);
     
     // Text rendering helpers  
-    void renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, const u8* textROM, const u8* attrib);
+    void renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, const u8* textROM);
     
     // Initialize decoded text and sprite attributes
     void initTextROM();
     void initSpriteROM();
     void updateTextTileAttrib(u32 offset, u32 size);
     void updateSpriteTileAttrib(u32 offset, u32 size);
-    
-    // Alpha blending helper
-    inline u32 alphaBlend(u32 dst, u32 src, u32 alpha);
     
     // Calculate sprite bank limit for optimization
     void calcSpriteBankLimit();

@@ -107,7 +107,7 @@ void Video::initSpriteROM() {
     m_spriteTileMask--;
     
     // Initialize tile transparency attributes
-    m_spriteTileAttrib.resize(m_spriteTileMask + 1, 0);
+    m_spriteTileTransparent.resize(m_spriteTileMask + 1, 0);
     
     // Scan all tiles to determine which are fully transparent
     for (u32 i = 0; i < m_maxSpriteTile; i++) {
@@ -118,12 +118,12 @@ void Video::initSpriteROM() {
                 break;
             }
         }
-        m_spriteTileAttrib[i] = transparent ? 1 : 0;
+        m_spriteTileTransparent[i] = transparent ? 1 : 0;
     }
     
     // Mark remaining tiles as transparent
     for (u32 i = m_maxSpriteTile; i <= m_spriteTileMask; i++) {
-        m_spriteTileAttrib[i] = 1;
+        m_spriteTileTransparent[i] = 1;
     }
 }
 
@@ -135,7 +135,7 @@ void Video::initTextROM() {
     if (textROMSize > 0) {
         u32 numTiles = std::max(0x1000u, textROMSize / 32);  // At least 4096 tiles
         m_decodedText.resize(numTiles * 32, 0);
-        m_textTileAttrib.resize(numTiles, 1);
+        m_textTileTransparent.resize(numTiles, 1);
         
         // Copy already-decoded text ROM from cartridge
         for (u32 i = 0; i < textROMSize; i++) {
@@ -151,14 +151,14 @@ void Video::initTextROM() {
                     break;
                 }
             }
-            m_textTileAttrib[i] = transparent ? 1 : 0;
+            m_textTileTransparent[i] = transparent ? 1 : 0;
         }
     }
     
     // Decode BIOS text ROM
     u32 biosTextSize = 0x20000;  // 128KB BIOS text ROM
     m_decodedTextBIOS.resize(biosTextSize, 0);
-    m_textTileAttribBIOS.resize(biosTextSize / 32, 1);
+    m_textTileTransparentBIOS.resize(biosTextSize / 32, 1);
     
     for (u32 i = 0; i < biosTextSize; i++) {
         m_decodedTextBIOS[i] = m_cartridge->readBIOSText8(i);
@@ -173,7 +173,7 @@ void Video::initTextROM() {
                 break;
             }
         }
-        m_textTileAttribBIOS[i] = transparent ? 1 : 0;
+        m_textTileTransparentBIOS[i] = transparent ? 1 : 0;
     }
 }
 
@@ -352,7 +352,6 @@ void Video::renderSprites() {
     m_sliceEnd = std::min((m_scanline + 248) % 264 - 5, static_cast<u32>(0xF0));
 
     // Render all sprite banks
-    constexpr u32 MAX_SPRITE_BANKS = 0x17d;  // 381 sprite banks
     u32 numBanks = std::min(m_maxSpriteBank, MAX_SPRITE_BANKS);
     
     for (u32 bank = 0; bank < numBanks; bank++) {
@@ -409,7 +408,6 @@ void Video::renderSprites() {
 void Video::calcSpriteBankLimit() {
     // Determine the highest sprite "bank" we might need to process, based on
     // the hardware per-scanline sprite strip limit (96).
-    constexpr u32 MAX_SPRITE_BANKS = 0x17d;       // 381 sprite banks
     constexpr u32 MAX_SPRITEBANK_LINE = 0x60;     // 96 sprite banks per scanline
 
     u32 maxSpriteBank = 0;
@@ -534,8 +532,8 @@ void Video::renderSpriteBank(u32 bankIndex) {
         s32 prevTile = -1;
         u32 tileNumber = 0;
         u16 tileAttrib = 0;
-        u8 transparent = 0;
-        u32* tilePalette = nullptr;
+        bool transparent = false;
+        const u32* tilePalette = nullptr;
         
         while (thisLine <= endLine) {
             u32 tile = startTile + (zoomTable[thisLine] >> 4);
@@ -564,9 +562,9 @@ void Video::renderSpriteBank(u32 bankIndex) {
                 }
                 
                 // Check transparency
-                transparent = m_spriteTileAttrib[tileNumber];
+                transparent = m_spriteTileTransparent[tileNumber] != 0;
                 
-                if (transparent != 1) {
+                if (!transparent) {
                     // Get palette for this tile
                     u32 paletteIndex = (tileAttrib & 0xFF00) >> 4;
                     tilePalette = &m_palette[paletteIndex];
@@ -574,7 +572,7 @@ void Video::renderSpriteBank(u32 bankIndex) {
             }
             
             // Render the line if not transparent
-            if (transparent != 1) {
+            if (!transparent) {
                 u32 tileLine = (zoomTable[thisLine] & 0x0F);
                 
                 // Apply Y flip
@@ -582,9 +580,8 @@ void Video::renderSpriteBank(u32 bankIndex) {
                     tileLine ^= 0x0F;
                 }
                 
-                // Render the sprite line (lineData will be read inside the function)
-                renderSpriteLine(nullptr, tilePalette, m_bankXPos, yPos - 0x10, 
-                               tileNumber, tileLine, tileAttrib & 1, tileAttrib & 2, m_bankXZoom, transparent);
+                renderSpriteLine(tilePalette, m_bankXPos, yPos - 0x10, tileNumber, tileLine,
+                                 tileAttrib & 1, m_bankXZoom);
             }
             
             yPos++;
@@ -593,12 +590,8 @@ void Video::renderSpriteBank(u32 bankIndex) {
     }
 }
 
-void Video::renderSpriteLine(const u8* /* tileData */, u32* palette, s32 xPos, s32 yPos,
-                          u32 tileNumber, u32 line, bool flipX, bool /* flipY */, u32 xZoom, u8 transparent) {
-    if (!palette) {
-        return;
-    }
-    
+void Video::renderSpriteLine(const u32* palette, s32 xPos, s32 yPos, u32 tileNumber, u32 line,
+                             bool flipX, u32 xZoom) {
     // Check if line is visible
     if (yPos < 0 || yPos >= static_cast<s32>(m_screenHeight)) {
         return;
@@ -676,15 +669,7 @@ void Video::renderSpriteLine(const u8* /* tileData */, u32* palette, s32 xPos, s
             continue;
         }
         
-        // Plot pixel with alpha blending if needed
-        u32 color = palette[colorIdx];
-        
-        if (transparent > 1) {
-            // Apply transparency/alpha blending
-            lineBuffer[screenX] = alphaBlend(lineBuffer[screenX], color, transparent);
-        } else {
-            lineBuffer[screenX] = color;
-        }
+        lineBuffer[screenX] = palette[colorIdx];
     }
 }
 
@@ -700,20 +685,20 @@ void Video::renderText() {
     // - Bits 11-0: Tile number (4096 tiles)
     
     const u8* textROM;
-    const u8* tileAttrib;
+    const u8* tileTransparent;
     bool useBIOS = m_memory->isBIOSTextROMEnabled();
     
     // Check if BIOS text ROM is enabled
     if (useBIOS) {
         textROM = m_decodedTextBIOS.data();
-        tileAttrib = m_textTileAttribBIOS.data();
+        tileTransparent = m_textTileTransparentBIOS.data();
         
         if (!textROM || m_decodedTextBIOS.empty()) {
             return;
         }
     } else {
         textROM = m_decodedText.data();
-        tileAttrib = m_textTileAttrib.data();
+        tileTransparent = m_textTileTransparent.data();
         
         if (!textROM || m_decodedText.empty()) {
             return;
@@ -785,18 +770,17 @@ void Video::renderText() {
             }
             
             // Check if tile is transparent
-            if (tileNum < m_textTileAttrib.size() && tileAttrib[tileNum] == 1) {
+            if (tileNum < m_textTileTransparent.size() && tileTransparent[tileNum] == 1) {
                 continue;  // Skip transparent tiles
             }
             
             // Render tile - rows 2-29 map to screen Y 0-223
-            renderTextTile(x * 8, (y - 2) * 8, tileNum, paletteIdx * 16, textROM, tileAttrib);
+            renderTextTile(x * 8, (y - 2) * 8, tileNum, paletteIdx * 16, textROM);
         }
     }
 }
 
-void Video::renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, 
-                        const u8* textROM, const u8* /* attrib */) {
+void Video::renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, const u8* textROM) {
     if (!textROM) {
         return;
     }
@@ -850,25 +834,6 @@ void Video::renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset,
             lineBuffer[screenX] = palette[colorIdx];
         }
     }
-}
-
-u32 Video::alphaBlend(u32 dst, u32 src, u32 alpha) {
-    // Simple alpha blending
-    u32 invAlpha = 255 - alpha;
-    
-    u32 dstR = (dst >> 16) & 0xFF;
-    u32 dstG = (dst >> 8) & 0xFF;
-    u32 dstB = dst & 0xFF;
-    
-    u32 srcR = (src >> 16) & 0xFF;
-    u32 srcG = (src >> 8) & 0xFF;
-    u32 srcB = src & 0xFF;
-    
-    u32 r = (srcR * alpha + dstR * invAlpha) / 255;
-    u32 g = (srcG * alpha + dstG * invAlpha) / 255;
-    u32 b = (srcB * alpha + dstB * invAlpha) / 255;
-    
-    return 0xFF000000 | (r << 16) | (g << 8) | b;
 }
 
 // Sprite frame timing
