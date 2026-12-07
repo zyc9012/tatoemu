@@ -9,6 +9,7 @@ Mapper010::Mapper010(Cartridge* cartridge)
 
 void Mapper010::reset() {
     Mapper::reset();
+    m_chrWritable = false;  // CHR ROM
     m_prgBank = 0;
     m_chrBank0FD = 0;
     m_chrBank0FE = 0;
@@ -16,26 +17,16 @@ void Mapper010::reset() {
     m_chrBank1FE = 0;
     m_latch0 = 0xFE;
     m_latch1 = 0xFE;
-}
-
-u8 Mapper010::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000 && address < 0xC000) {
-        const auto& prg = m_cartridge->getPRG();
-        u32 offset = (m_prgBank % (prg.size() / 0x4000)) * 0x4000;
-        return prg[offset + (address & 0x3FFF)];
-    } else if (address >= 0xC000) {
-        const auto& prg = m_cartridge->getPRG();
-        return prg[prg.size() - 0x4000 + (address & 0x3FFF)];
-    }
-    return 0;
+    updateBanks();
 }
 
 void Mapper010::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
-    } else if (address >= 0xA000 && address < 0xB000) {
+        writePRGRAM(address, value);
+        return;
+    }
+
+    if (address >= 0xA000 && address < 0xB000) {
         // PRG bank select
         m_prgBank = value & 0x0F;
     } else if (address >= 0xB000 && address < 0xC000) {
@@ -54,46 +45,31 @@ void Mapper010::cpuWrite(u16 address, u8 value) {
         // Mirroring
         m_mirrorMode = (value & 0x01) ? MirrorMode::HORIZONTAL : MirrorMode::VERTICAL;
     }
+    updateBanks();
 }
 
 u8 Mapper010::readCHR(u16 address) {
-    const auto& chr = m_cartridge->getCHR();
-    u32 chrBanks = chr.size() / 0x1000;
-    
-    if (address < 0x1000) {
-        u8 bank = (m_latch0 == 0xFD) ? m_chrBank0FD : m_chrBank0FE;
-        u32 offset = (bank % chrBanks) * 0x1000;
-        u8 value = chr[offset + (address & 0x0FFF)];
-        
-        // Update latch based on tile fetched
-        if ((address & 0x0FF8) == 0x0FD8) {
-            m_latch0 = 0xFD;
-        } else if ((address & 0x0FF8) == 0x0FE8) {
-            m_latch0 = 0xFE;
-        }
-        
-        return value;
-    } else {
-        u8 bank = (m_latch1 == 0xFD) ? m_chrBank1FD : m_chrBank1FE;
-        u32 offset = (bank % chrBanks) * 0x1000;
-        u8 value = chr[offset + (address & 0x0FFF)];
-        
-        // Update latch based on tile fetched (addresses relative to bank)
-        u16 bankAddr = address & 0x0FFF;
-        if ((bankAddr & 0x0FF8) == 0x0FD8) {
-            m_latch1 = 0xFD;
-        } else if ((bankAddr & 0x0FF8) == 0x0FE8) {
-            m_latch1 = 0xFE;
-        }
-        
-        return value;
+    u8 value = Mapper::readCHR(address);
+
+    // Fetching tile $FD or $FE of either half flips that half's latch,
+    // after this read
+    u16 tile = address & 0x0FF8;
+    u8& latch = address < 0x1000 ? m_latch0 : m_latch1;
+    u8 newLatch = tile == 0x0FD8 ? 0xFD : tile == 0x0FE8 ? 0xFE : latch;
+    if (newLatch != latch) {
+        latch = newLatch;
+        updateBanks();
     }
+    return value;
 }
 
-void Mapper010::writeCHR(u16 address, u8 value) {
-    (void)address;
-    (void)value;
-    // CHR ROM - ignore writes
+void Mapper010::updateBanks() {
+    mapPRGRAM();
+    mapPRG(0x8000, 16, m_prgBank);
+    mapPRG(0xC000, 16, getPRGBankCount(16) - 1);  // Fixed to last bank
+
+    mapCHR(0x0000, 4, m_latch0 == 0xFD ? m_chrBank0FD : m_chrBank0FE);
+    mapCHR(0x1000, 4, m_latch1 == 0xFD ? m_chrBank1FD : m_chrBank1FE);
 }
 
 template <typename Visit>
@@ -114,6 +90,7 @@ void Mapper010::saveState(Buffer* buf) {
 
 void Mapper010::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    updateBanks();
 }
 
 } // namespace nes

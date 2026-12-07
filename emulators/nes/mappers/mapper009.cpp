@@ -9,6 +9,7 @@ Mapper009::Mapper009(Cartridge* cartridge)
 
 void Mapper009::reset() {
     Mapper::reset();
+    m_chrWritable = false;  // CHR ROM
     m_prgBank = 0;
     m_leftLatch = 1;
     m_rightLatch = 1;
@@ -20,39 +21,22 @@ void Mapper009::reset() {
 }
 
 void Mapper009::updateBanks() {
-    const auto& prg = m_cartridge->getPRG();
-    const auto& chr = m_cartridge->getCHR();
-    
-    u32 prgBanks = prg.size() / 0x2000;  // 8KB banks
-    u32 chrBanks = chr.size() / 0x1000;  // 4KB banks
-    
-    // PRG: Bank 0 is switchable, banks 1-3 are fixed
-    m_prgBankOffset[0] = (m_prgBank % prgBanks) * 0x2000;
-    m_prgBankOffset[1] = (prgBanks >= 2) ? (prgBanks - 3) * 0x2000 : 0;
-    m_prgBankOffset[2] = (prgBanks >= 2) ? (prgBanks - 2) * 0x2000 : 0;
-    m_prgBankOffset[3] = (prgBanks >= 1) ? (prgBanks - 1) * 0x2000 : 0;
-    
-    // CHR: Update based on current latch states
-    if (chrBanks > 0) {
-        m_chrBankOffset[0] = (m_leftCHRPage[m_leftLatch] % chrBanks) * 0x1000;
-        m_chrBankOffset[1] = (m_rightCHRPage[m_rightLatch] % chrBanks) * 0x1000;
-    }
-}
+    u32 prgBanks = getPRGBankCount(8);
 
-u8 Mapper009::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000) {
-        u8 bank = (address - 0x8000) / 0x2000;
-        u16 offset = address & 0x1FFF;
-        return m_cartridge->getPRG()[m_prgBankOffset[bank] + offset];
-    }
-    return 0;
+    mapPRGRAM();
+    // $8000 switchable, the last three 8KB banks fixed
+    mapPRG(0x8000, 8, m_prgBank);
+    mapPRG(0xA000, 8, prgBanks - 3);
+    mapPRG(0xC000, 8, prgBanks - 2);
+    mapPRG(0xE000, 8, prgBanks - 1);
+
+    mapCHR(0x0000, 4, m_leftCHRPage[m_leftLatch]);
+    mapCHR(0x1000, 4, m_rightCHRPage[m_rightLatch]);
 }
 
 void Mapper009::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
     } else if (address >= 0xA000 && address < 0xB000) {
         // PRG bank select ($A000-$AFFF)
         m_prgBank = value & 0x0F;
@@ -88,56 +72,18 @@ void Mapper009::cpuWrite(u16 address, u8 value) {
 }
 
 u8 Mapper009::readCHR(u16 address) {
-    const auto& chr = m_cartridge->getCHR();
-    
-    if (address < 0x1000) {
-        // Left bank (4KB at $0000)
-        u8 value = chr[m_chrBankOffset[0] + (address & 0x0FFF)];
-        
-        // Check for latch triggers
-        if ((address & 0x0FF8) == 0x0FD8) {
-            // Trigger $FD latch (latch = 0)
-            if (m_leftLatch != 0) {
-                m_leftLatch = 0;
-                updateBanks();
-            }
-        } else if ((address & 0x0FF8) == 0x0FE8) {
-            // Trigger $FE latch (latch = 1)
-            if (m_leftLatch != 1) {
-                m_leftLatch = 1;
-                updateBanks();
-            }
-        }
-        
-        return value;
-    } else {
-        // Right bank (4KB at $1000)
-        u16 bankAddr = address & 0x0FFF;
-        u8 value = chr[m_chrBankOffset[1] + bankAddr];
-        
-        // Check for latch triggers (addresses relative to $1000, so $1FD8-$1FDF and $1FE8-$1FEF)
-        if ((bankAddr & 0x0FF8) == 0x0FD8) {
-            // Trigger $FD latch (latch = 0)
-            if (m_rightLatch != 0) {
-                m_rightLatch = 0;
-                updateBanks();
-            }
-        } else if ((bankAddr & 0x0FF8) == 0x0FE8) {
-            // Trigger $FE latch (latch = 1)
-            if (m_rightLatch != 1) {
-                m_rightLatch = 1;
-                updateBanks();
-            }
-        }
-        
-        return value;
-    }
-}
+    u8 value = Mapper::readCHR(address);
 
-void Mapper009::writeCHR(u16 address, u8 value) {
-    (void)address;
-    (void)value;
-    // CHR ROM - ignore writes
+    // Fetching tile $FD or $FE of either half flips that half's latch,
+    // after this read
+    u16 tile = address & 0x0FF8;
+    u8& latch = address < 0x1000 ? m_leftLatch : m_rightLatch;
+    u8 newLatch = tile == 0x0FD8 ? 0 : tile == 0x0FE8 ? 1 : latch;
+    if (newLatch != latch) {
+        latch = newLatch;
+        updateBanks();
+    }
+    return value;
 }
 
 template <typename Visit>
