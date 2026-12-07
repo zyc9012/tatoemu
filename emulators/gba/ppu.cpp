@@ -25,8 +25,19 @@ void PPU::reset() {
 }
 
 void PPU::step(int cycles) {
-    m_cycles += cycles;
-    
+    // A step can span several scanlines, e.g. when a large DMA bills its wait
+    // states to one instruction; every H-blank and line change in it happens
+    // on its own cycle
+    u32 remaining = static_cast<u32>(cycles);
+    while (remaining > 0) {
+        u32 chunk = std::min(remaining, cyclesToNextEvent());
+        m_cycles += chunk;
+        remaining -= chunk;
+        processEvents();
+    }
+}
+
+void PPU::processEvents() {
     if (m_vcount < VISIBLE_SCANLINES) {
         // Visible scanline
         if (!m_inHBlank && m_cycles >= HDRAW_CYCLES) {

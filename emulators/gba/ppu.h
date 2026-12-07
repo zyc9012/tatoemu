@@ -57,6 +57,7 @@ private:
     void renderScanline();
     void enterHBlank();
     void enterVBlank();
+    void processEvents();
     void updateDispstat();
     void latchAffineRefPoints();
     
