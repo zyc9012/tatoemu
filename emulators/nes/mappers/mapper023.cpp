@@ -13,8 +13,6 @@ void Mapper023::reset() {
     std::memset(m_prgBank, 0, sizeof(m_prgBank));
     std::memset(m_chrBank, 0, sizeof(m_chrBank));
     std::memset(m_chrBankHigh, 0, sizeof(m_chrBankHigh));
-    std::memset(m_prgBankOffset, 0, sizeof(m_prgBankOffset));
-    std::memset(m_chrBankOffset, 0, sizeof(m_chrBankOffset));
     m_prgSwapMode = 0;
     m_irqLatch = 0;
     m_irqCounter = 0;
@@ -27,49 +25,34 @@ void Mapper023::reset() {
 }
 
 void Mapper023::updateBanks() {
-    const auto& prg = m_cartridge->getPRG();
-    const auto& chr = m_cartridge->getCHR();
-    
-    u32 prgBanks8k = prg.size() / 0x2000;
-    u32 chrBanks1k = chr.size() / 0x400;
-    if (chrBanks1k == 0) chrBanks1k = 8;  // CHR RAM
-    
+    u32 prgBanks8k = getPRGBankCount(8);
+
+    mapPRGRAM();
+
     // PRG banks
     if (m_prgSwapMode & 0x02) {
         // Swap mode: $C000 switchable, $8000 fixed to second-to-last
-        m_prgBankOffset[0] = (prgBanks8k - 2) * 0x2000;
-        m_prgBankOffset[1] = (m_prgBank[1] % prgBanks8k) * 0x2000;
-        m_prgBankOffset[2] = (m_prgBank[0] % prgBanks8k) * 0x2000;
-        m_prgBankOffset[3] = (prgBanks8k - 1) * 0x2000;
+        mapPRG(0x8000, 8, prgBanks8k - 2);
+        mapPRG(0xA000, 8, m_prgBank[1]);
+        mapPRG(0xC000, 8, m_prgBank[0]);
     } else {
         // Normal mode: $8000 switchable, $C000 fixed to second-to-last
-        m_prgBankOffset[0] = (m_prgBank[0] % prgBanks8k) * 0x2000;
-        m_prgBankOffset[1] = (m_prgBank[1] % prgBanks8k) * 0x2000;
-        m_prgBankOffset[2] = (prgBanks8k - 2) * 0x2000;
-        m_prgBankOffset[3] = (prgBanks8k - 1) * 0x2000;
+        mapPRG(0x8000, 8, m_prgBank[0]);
+        mapPRG(0xA000, 8, m_prgBank[1]);
+        mapPRG(0xC000, 8, prgBanks8k - 2);
     }
-    
+    mapPRG(0xE000, 8, prgBanks8k - 1);
+
     // CHR banks (combine low and high nibbles)
     for (int i = 0; i < 8; i++) {
         u8 bank = m_chrBank[i] | (m_chrBankHigh[i] << 4);
-        m_chrBankOffset[i] = (bank % chrBanks1k) * 0x400;
+        mapCHR(i * 0x400, 1, bank);
     }
-}
-
-u8 Mapper023::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000) {
-        u8 bank = (address - 0x8000) / 0x2000;
-        u16 offset = address & 0x1FFF;
-        return m_cartridge->getPRG()[m_prgBankOffset[bank] + offset];
-    }
-    return 0;
 }
 
 void Mapper023::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
         return;
     }
     
@@ -193,18 +176,6 @@ void Mapper023::cpuWrite(u16 address, u8 value) {
             m_cartridge->getCPU()->irq(0);
             break;
     }
-}
-
-u8 Mapper023::readCHR(u16 address) {
-    u8 bank = address / 0x400;
-    u16 offset = address & 0x3FF;
-    return m_cartridge->getCHR()[m_chrBankOffset[bank] + offset];
-}
-
-void Mapper023::writeCHR(u16 address, u8 value) {
-    u8 bank = address / 0x400;
-    u16 offset = address & 0x3FF;
-    m_cartridge->getCHR()[m_chrBankOffset[bank] + offset] = value;
 }
 
 void Mapper023::clockCPU() {

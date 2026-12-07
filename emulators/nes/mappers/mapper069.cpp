@@ -12,6 +12,7 @@ Mapper069::Mapper069(Cartridge* cartridge)
 
 void Mapper069::reset() {
     Mapper::reset();
+    m_chrWritable = false;  // CHR ROM
     m_command = 0;
     m_workRAMValue = 0;
     m_irqEnabled = false;
@@ -25,34 +26,15 @@ void Mapper069::reset() {
 }
 
 void Mapper069::updateBanks() {
-    const auto& prg = m_cartridge->getPRG();
-    const auto& chr = m_cartridge->getCHR();
-    
-    u32 prgBanks = prg.size() / 0x2000;  // 8KB banks
-    u32 chrBanks = chr.size() / 0x400;   // 1KB banks
-    
     // PRG: 3 switchable banks at $8000, $A000, $C000, last bank fixed at $E000
-    if (prgBanks > 0) {
-        m_prgBankOffset[0] = (m_prgBanks[0] % prgBanks) * 0x2000;
-        m_prgBankOffset[1] = (m_prgBanks[1] % prgBanks) * 0x2000;
-        m_prgBankOffset[2] = (m_prgBanks[2] % prgBanks) * 0x2000;
-        m_prgBankOffset[3] = (prgBanks - 1) * 0x2000;
-    } else {
-        m_prgBankOffset[0] = 0;
-        m_prgBankOffset[1] = 0;
-        m_prgBankOffset[2] = 0;
-        m_prgBankOffset[3] = 0;
-    }
+    mapPRG(0x8000, 8, m_prgBanks[0]);
+    mapPRG(0xA000, 8, m_prgBanks[1]);
+    mapPRG(0xC000, 8, m_prgBanks[2]);
+    mapPRG(0xE000, 8, getPRGBankCount(8) - 1);
     
     // CHR: 8 banks of 1KB
-    if (chrBanks > 0) {
-        for (int i = 0; i < 8; i++) {
-            m_chrBankOffset[i] = (m_chrBanks[i] % chrBanks) * 0x400;
-        }
-    } else {
-        for (int i = 0; i < 8; i++) {
-            m_chrBankOffset[i] = 0;
-        }
+    for (int i = 0; i < 8; i++) {
+        mapCHR(i * 0x400, 1, m_chrBanks[i]);
     }
 }
 
@@ -61,48 +43,19 @@ void Mapper069::updateWorkRAM() {
     // Bit 6: Enable work RAM (1 = work RAM, 0 = PRG ROM)
     // Bit 7: When work RAM enabled, access type (1 = ReadWrite, 0 = ReadOnly)
     // Bits 0-5: Page number (0x3F = 6 bits, wraps since we have 32KB = 4 pages of 8KB)
-    // Note: updateWorkRAM() is called to update state, actual mapping handled in cpuRead/cpuWrite
-    (void)m_workRAMValue;
-}
-
-u8 Mapper069::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        // Work RAM area
-        if (m_workRAMValue & 0x40) {
-            // Work RAM enabled
-            // Use bits 0-5 for page selection (wraps to 4 pages of 8KB each)
-            u8 page = (m_workRAMValue & 0x3F) % 4;  // 32KB total = 4 pages
-            u16 offset = address & 0x1FFF;
-            return m_workRAM[page * 0x2000 + offset];
-        } else {
-            // PRG ROM mapped here
-            const auto& prg = m_cartridge->getPRG();
-            u32 prgBanks = prg.size() / 0x2000;
-            if (prgBanks > 0) {
-                u8 page = (m_workRAMValue & 0x3F) % prgBanks;
-                return prg[page * 0x2000 + (address & 0x1FFF)];
-            }
-            return 0;
-        }
-    } else if (address >= 0x8000) {
-        u8 bank = (address - 0x8000) / 0x2000;
-        u16 offset = address & 0x1FFF;
-        return m_cartridge->getPRG()[m_prgBankOffset[bank] + offset];
+    u8 page = m_workRAMValue & 0x3F;
+    if (m_workRAMValue & 0x40) {
+        mapPRGRAM(m_workRAM.data() + (page % 4) * 0x2000, (m_workRAMValue & 0x80) != 0);
+    } else {
+        std::vector<u8>& prg = m_cartridge->getPRG();
+        u32 prgBanks = static_cast<u32>(prg.size()) / 0x2000;
+        mapPRGRAM(prgBanks > 0 ? prg.data() + (page % prgBanks) * 0x2000 : nullptr, false);
     }
-    return 0;
 }
 
 void Mapper069::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        // Work RAM area
-        if ((m_workRAMValue & 0x40) && (m_workRAMValue & 0x80)) {
-            // Work RAM enabled AND bit 7 set = ReadWrite access
-            // Use bits 0-5 for page selection (wraps to 4 pages of 8KB each)
-            u8 page = (m_workRAMValue & 0x3F) % 4;  // 32KB total = 4 pages
-            u16 offset = address & 0x1FFF;
-            m_workRAM[page * 0x2000 + offset] = value;
-        }
-        // If bit 7 is clear, it's read-only (NoAccess), so don't write
+        writePRGRAM(address, value);
     } else if (address >= 0x8000 && address < 0xA000) {
         // Command register ($8000-$9FFF)
         m_command = value & 0x0F;
@@ -161,18 +114,6 @@ void Mapper069::cpuWrite(u16 address, u8 value) {
         // Audio register ($E000-$FFFF) - not implemented
         (void)value;
     }
-}
-
-u8 Mapper069::readCHR(u16 address) {
-    u8 bank = address / 0x400;
-    u16 offset = address & 0x03FF;
-    return m_cartridge->getCHR()[m_chrBankOffset[bank] + offset];
-}
-
-void Mapper069::writeCHR(u16 address, u8 value) {
-    // CHR ROM - ignore writes (or handle CHR RAM if present)
-    (void)address;
-    (void)value;
 }
 
 void Mapper069::clockAudio() {

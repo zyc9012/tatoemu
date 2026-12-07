@@ -10,10 +10,7 @@ public:
     Mapper023(Cartridge* cartridge);
     void reset() override;
     
-    u8 cpuRead(u16 address) override;
     void cpuWrite(u16 address, u8 value) override;
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     void clockCPU() override;
     
@@ -39,8 +36,6 @@ private:
     bool m_irqEnableOnAck;
     bool m_irqMode;         // 0 = scanline, 1 = cycle
     
-    u32 m_prgBankOffset[4];
-    u32 m_chrBankOffset[8];
 };
 
 } // namespace nes

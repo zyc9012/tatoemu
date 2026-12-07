@@ -77,10 +77,7 @@ public:
     Mapper024(Cartridge* cartridge);
     void reset() override;
     
-    u8 cpuRead(u16 address) override;
     void cpuWrite(u16 address, u8 value) override;
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     void scanlineCounter() override;
     
@@ -102,11 +99,9 @@ private:
     // PRG banking
     u8 m_prgBank16k;           // 16KB bank at $8000-$BFFF
     u8 m_prgBank8k;            // 8KB bank at $C000-$DFFF
-    u32 m_prgBankOffset[4];    // Calculated PRG offsets for 8KB banks
     
     // CHR banking
     u8 m_chrBank[8];           // 1KB CHR banks
-    u32 m_chrBankOffset[8];    // Calculated CHR offsets
     
     // Banking mode (controls mirroring and PPU banking)
     u8 m_bankingMode;

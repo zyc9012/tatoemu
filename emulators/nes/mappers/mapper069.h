@@ -10,10 +10,7 @@ public:
     Mapper069(Cartridge* cartridge);
     void reset() override;
     
-    u8 cpuRead(u16 address) override;
     void cpuWrite(u16 address, u8 value) override;
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     void clockAudio() override;
     
@@ -34,8 +31,6 @@ private:
     bool m_irqCounterEnabled;
     u16 m_irqCounter;
     
-    u32 m_prgBankOffset[4];
-    u32 m_chrBankOffset[8];
     
     // Work RAM (8KB, can be mapped to $6000-$7FFF)
     std::vector<u8> m_workRAM;

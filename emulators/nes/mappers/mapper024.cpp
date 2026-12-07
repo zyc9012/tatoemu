@@ -264,30 +264,28 @@ void Mapper024::reset() {
     m_irqPrescaler = 341;
     
     std::memset(m_chrBank, 0, sizeof(m_chrBank));
-    std::memset(m_chrBankOffset, 0, sizeof(m_chrBankOffset));
-    std::memset(m_prgBankOffset, 0, sizeof(m_prgBankOffset));
     
     m_audio.reset();
     updateBanks();
 }
 
 void Mapper024::updateBanks() {
-    const auto& prg = m_cartridge->getPRG();
-    const auto& chr = m_cartridge->getCHR();
-    
-    u32 prgBanks8k = prg.size() / 0x2000;
-    u32 chrBanks1k = chr.size() / 0x400;
-    if (chrBanks1k == 0) chrBanks1k = 8;  // CHR RAM
-    
+    // PRG RAM at $6000-$7FFF (if enabled)
+    if (m_bankingMode & 0x80) {
+        mapPRGRAM();
+    } else {
+        mapPRGRAM(nullptr, false);
+    }
+
     // PRG banking:
     // $8000-$BFFF: 16KB switchable (uses m_prgBank16k, selects 2 consecutive 8KB banks)
     // $C000-$DFFF: 8KB switchable (uses m_prgBank8k)
     // $E000-$FFFF: Fixed to last 8KB bank
     u8 bank16k = (m_prgBank16k & 0x0F) * 2;  // Convert to 8KB bank index
-    m_prgBankOffset[0] = (bank16k % prgBanks8k) * 0x2000;
-    m_prgBankOffset[1] = ((bank16k + 1) % prgBanks8k) * 0x2000;
-    m_prgBankOffset[2] = ((m_prgBank8k & 0x1F) % prgBanks8k) * 0x2000;
-    m_prgBankOffset[3] = (prgBanks8k - 1) * 0x2000;  // Fixed to last bank
+    mapPRG(0x8000, 8, bank16k);
+    mapPRG(0xA000, 8, bank16k + 1);
+    mapPRG(0xC000, 8, m_prgBank8k & 0x1F);
+    mapPRG(0xE000, 8, getPRGBankCount(8) - 1);  // Fixed to last bank
     
     // CHR banking - depends on banking mode bits 0-1 and bit 5
     // Bit 5: 0 = 1KB pages, 1 = 2KB pages (mask & or)
@@ -297,39 +295,29 @@ void Mapper024::updateBanks() {
     switch (m_bankingMode & 0x03) {
         case 0:
             // Mode 0: 8 x 1KB banks
-            m_chrBankOffset[0] = (m_chrBank[0] % chrBanks1k) * 0x400;
-            m_chrBankOffset[1] = (m_chrBank[1] % chrBanks1k) * 0x400;
-            m_chrBankOffset[2] = (m_chrBank[2] % chrBanks1k) * 0x400;
-            m_chrBankOffset[3] = (m_chrBank[3] % chrBanks1k) * 0x400;
-            m_chrBankOffset[4] = (m_chrBank[4] % chrBanks1k) * 0x400;
-            m_chrBankOffset[5] = (m_chrBank[5] % chrBanks1k) * 0x400;
-            m_chrBankOffset[6] = (m_chrBank[6] % chrBanks1k) * 0x400;
-            m_chrBankOffset[7] = (m_chrBank[7] % chrBanks1k) * 0x400;
+            for (int i = 0; i < 8; i++) {
+                mapCHR(i * 0x400, 1, m_chrBank[i]);
+            }
             break;
             
         case 1:
             // Mode 1: 4 x 2KB banks (registers 0-3 each select 2 consecutive 1KB banks)
-            m_chrBankOffset[0] = ((m_chrBank[0] & mask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[1] = (((m_chrBank[0] & mask) | orMask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[2] = ((m_chrBank[1] & mask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[3] = (((m_chrBank[1] & mask) | orMask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[4] = ((m_chrBank[2] & mask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[5] = (((m_chrBank[2] & mask) | orMask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[6] = ((m_chrBank[3] & mask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[7] = (((m_chrBank[3] & mask) | orMask) % chrBanks1k) * 0x400;
+            for (int i = 0; i < 4; i++) {
+                mapCHR(i * 0x800, 1, m_chrBank[i] & mask);
+                mapCHR(i * 0x800 + 0x400, 1, (m_chrBank[i] & mask) | orMask);
+            }
             break;
             
         case 2:
         case 3:
             // Mode 2/3: 4 x 1KB + 2 x 2KB (first 4KB uses 1KB banks, second 4KB uses 2KB)
-            m_chrBankOffset[0] = (m_chrBank[0] % chrBanks1k) * 0x400;
-            m_chrBankOffset[1] = (m_chrBank[1] % chrBanks1k) * 0x400;
-            m_chrBankOffset[2] = (m_chrBank[2] % chrBanks1k) * 0x400;
-            m_chrBankOffset[3] = (m_chrBank[3] % chrBanks1k) * 0x400;
-            m_chrBankOffset[4] = ((m_chrBank[4] & mask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[5] = (((m_chrBank[4] & mask) | orMask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[6] = ((m_chrBank[5] & mask) % chrBanks1k) * 0x400;
-            m_chrBankOffset[7] = (((m_chrBank[5] & mask) | orMask) % chrBanks1k) * 0x400;
+            for (int i = 0; i < 4; i++) {
+                mapCHR(i * 0x400, 1, m_chrBank[i]);
+            }
+            for (int i = 0; i < 2; i++) {
+                mapCHR(0x1000 + i * 0x800, 1, m_chrBank[4 + i] & mask);
+                mapCHR(0x1000 + i * 0x800 + 0x400, 1, (m_chrBank[4 + i] & mask) | orMask);
+            }
             break;
     }
 }
@@ -402,28 +390,9 @@ void Mapper024::updateMirroring() {
     }
 }
 
-u8 Mapper024::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        // PRG RAM at $6000-$7FFF (if enabled by banking mode bit 7)
-        if (m_bankingMode & 0x80) {
-            return m_cartridge->getPRGRAM()[address & 0x1FFF];
-        }
-        return 0;  // Open bus if disabled
-    } else if (address >= 0x8000) {
-        // PRG ROM
-        u8 bank = (address - 0x8000) / 0x2000;
-        u16 offset = address & 0x1FFF;
-        return m_cartridge->getPRG()[m_prgBankOffset[bank] + offset];
-    }
-    return 0;
-}
-
 void Mapper024::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        // PRG RAM at $6000-$7FFF (if enabled)
-        if (m_bankingMode & 0x80) {
-            m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
-        }
+        writePRGRAM(address, value);
         return;
     }
     
@@ -536,19 +505,6 @@ void Mapper024::clockIRQ() {
     } else {
         m_irqCounter++;
     }
-}
-
-u8 Mapper024::readCHR(u16 address) {
-    u8 bank = address / 0x400;
-    u16 offset = address & 0x3FF;
-    return m_cartridge->getCHR()[m_chrBankOffset[bank] + offset];
-}
-
-void Mapper024::writeCHR(u16 address, u8 value) {
-    // CHR RAM support
-    u8 bank = address / 0x400;
-    u16 offset = address & 0x3FF;
-    m_cartridge->getCHR()[m_chrBankOffset[bank] + offset] = value;
 }
 
 void Mapper024::scanlineCounter() {
