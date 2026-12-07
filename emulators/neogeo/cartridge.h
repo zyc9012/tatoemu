@@ -40,6 +40,7 @@ public:
     u8 readROM8(u32 address);
     u16 readROM16(u32 address);
     u32 getProgramROMSize() const { return static_cast<u32>(m_programROM.size()); }
+    const u8* getProgramROMData() const { return m_programROM.data(); }
     
     // Graphics ROM access (for Video - sprite ROMs)
     u8 readSpriteROM8(u32 address) const;
@@ -52,6 +53,8 @@ public:
     
     // BIOS ROM access
     u8 readBIOS68K8(u32 address) const;
+    const u8* getBIOS68KData() const { return m_bios68kROM.data(); }
+    u32 getBIOS68KSize() const { return static_cast<u32>(m_bios68kROM.size()); }
     u8 readBIOSZ808(u32 address) const;
     u8 readBIOSText8(u32 address) const;
     u8 readZoomROM8(u32 address) const;

@@ -77,9 +77,47 @@ void Memory::reset() {
 
     // Install memory hijacker for specific games
     m_memoryHijacker = initProtections(this, m_cartridge);
+
+    mapPages();
+}
+
+void Memory::mapPages() {
+    m_readPages.fill(nullptr);
+
+    const u8* rom = m_cartridge->getProgramROMData();
+    u32 romSize = m_cartridge->getProgramROMSize();
+    for (u32 page = 0; page < 0x10; page++) {
+        m_readPages[page] = mapROMPage(rom, romSize, page << 16);
+    }
+    for (u32 page = 0x10; page < 0x20; page++) {
+        m_readPages[page] = m_workRAM.data();
+    }
+    for (u32 page = 0x20; page < 0x30; page++) {
+        m_readPages[page] = mapROMPage(rom, romSize, m_programROMBank + ((page - 0x20) << 16));
+    }
+    // 0xC00000 starts with the switchable BIOS vector table
+    const u8* bios = m_cartridge->getBIOS68KData();
+    u32 biosSize = m_cartridge->getBIOS68KSize();
+    for (u32 page = 0xC1; page < 0xD0; page++) {
+        m_readPages[page] = mapROMPage(bios, biosSize, (page << 16) & 0x7FFFF);
+    }
+}
+
+// A page of ROM, or null if it runs past the end, where reads return 0
+const u8* Memory::mapROMPage(const u8* data, u32 size, u32 offset) const {
+    return offset + 0x10000 <= size ? data + offset : nullptr;
 }
 
 u8 Memory::read8(u32 address) {
+    if (address >= 0x400) {
+        if (const u8* page = m_readPages[address >> 16]) {
+            return page[address & 0xFFFF];
+        }
+    }
+    return readSlow8(address);
+}
+
+u8 Memory::readSlow8(u32 address) {
     // Vector table (0x000000-0x0003FF) - can be BIOS or cartridge
     if (address < 0x400) {
         return m_cartridge->readVectorTable8(address);
@@ -179,6 +217,14 @@ u16 Memory::read16(u32 address) {
         }
     }
 
+    // A word that doesn't straddle two pages
+    if (address >= 0x400 && (address & 0xFFFF) != 0xFFFF) {
+        if (const u8* page = m_readPages[address >> 16]) {
+            const u8* bytes = page + (address & 0xFFFF);
+            return static_cast<u16>((bytes[0] << 8) | bytes[1]);
+        }
+    }
+
     // Video controller
     if (address >= 0x3C0000 && address <= 0x3C000F) {
         return m_video->readRegister(address);
@@ -217,6 +263,7 @@ void Memory::write8(u32 address, u8 value) {
             newBank = 0x100000;
         }
         m_programROMBank = newBank;
+        mapPages();
         return;
     }
     
@@ -610,6 +657,7 @@ void Memory::saveState(Buffer* buf) {
 
 void Memory::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    mapPages();
 }
 
 

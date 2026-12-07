@@ -140,6 +140,14 @@ private:
 
     // Memory hijacker
     std::unique_ptr<MemoryHijacker> m_memoryHijacker;
+
+    // Plain memory that the 68000 reads directly, per 64 KB page; null pages
+    // go through readSlow8(). Accesses below 0x400 never use it, since the
+    // vector table there is switchable.
+    std::array<const u8*, 256> m_readPages{};
+    void mapPages();
+    const u8* mapROMPage(const u8* data, u32 size, u32 offset) const;
+    u8 readSlow8(u32 address);
     
     // Helper methods
     u8 readPalette8(u32 address);
