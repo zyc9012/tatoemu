@@ -231,10 +231,21 @@ public:
         u8 resetCounter;      // Cycles until reset
         
         void reset();
-        
-        // Step timings (in CPU cycles)
-        static const u32 STEP_CYCLES_4[4];
-        static const u32 STEP_CYCLES_5[5];
+    };
+
+    // One step of the frame counter sequence: the CPU cycle it fires on and
+    // which units it clocks
+    struct FrameCounterStep {
+        u32 cycle;
+        bool quarterFrame;
+        bool halfFrame;
+    };
+    static constexpr FrameCounterStep FRAME_STEPS_4[] = {
+        {7457, true, false}, {14913, true, true}, {22371, true, false}, {29829, true, true},
+    };
+    static constexpr FrameCounterStep FRAME_STEPS_5[] = {
+        {7457, true, false}, {14913, true, true}, {22371, true, false}, {29829, false, false},
+        {37281, true, true},
     };
 
     // ============================================================

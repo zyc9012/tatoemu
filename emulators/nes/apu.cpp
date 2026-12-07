@@ -5,6 +5,7 @@
 #include <cstring>
 #include <cmath>
 #include <algorithm>
+#include <iterator>
 
 namespace nes {
 
@@ -54,8 +55,6 @@ const u16 APU::DMCChannel::DMC_RATE_TABLE_PAL[16] = {
 };
 
 // Frame counter step timings (in CPU cycles from reset)
-const u32 APU::FrameCounter::STEP_CYCLES_4[4] = {7457, 14913, 22371, 29829};
-const u32 APU::FrameCounter::STEP_CYCLES_5[5] = {7457, 14913, 22371, 29829, 37281};
 
 // ============================================================
 // Envelope Implementation
@@ -612,89 +611,29 @@ void APU::step(u32 cpuCycles, double gameSpeed) {
         // Frame counter
         m_frameCounter.cycleCounter++;
         
-        // Check for frame counter steps
-        bool clockQuarter = false;
-        bool clockHalf = false;
-        
-        if (!m_frameCounter.mode) {
-            // 4-step mode
-            switch (m_frameCounter.step) {
-                case 0:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_4[0]) {
-                        clockQuarter = true;
-                        m_frameCounter.step++;
-                    }
-                    break;
-                case 1:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_4[1]) {
-                        clockQuarter = true;
-                        clockHalf = true;
-                        m_frameCounter.step++;
-                    }
-                    break;
-                case 2:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_4[2]) {
-                        clockQuarter = true;
-                        m_frameCounter.step++;
-                    }
-                    break;
-                case 3:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_4[3]) {
-                        clockQuarter = true;
-                        clockHalf = true;
-                        m_frameCounter.cycleCounter = 0;
-                        m_frameCounter.step = 0;
-                        if (!m_frameCounter.irqInhibit) {
-                            m_frameCounter.irqFlag = true;
-                            m_cpu->irq(1);
-                        }
-                    }
-                    break;
+        const FrameCounterStep* steps = m_frameCounter.mode ? FRAME_STEPS_5 : FRAME_STEPS_4;
+        u8 stepCount = m_frameCounter.mode ? std::size(FRAME_STEPS_5) : std::size(FRAME_STEPS_4);
+        // A mode switch can leave the step past the end of the 4-step sequence
+        // until the pending reset lands
+        if (m_frameCounter.step < stepCount &&
+            m_frameCounter.cycleCounter >= steps[m_frameCounter.step].cycle) {
+            const FrameCounterStep& current = steps[m_frameCounter.step];
+            if (m_frameCounter.step == stepCount - 1) {
+                m_frameCounter.cycleCounter = 0;
+                m_frameCounter.step = 0;
+                if (!m_frameCounter.mode && !m_frameCounter.irqInhibit) {
+                    m_frameCounter.irqFlag = true;
+                    m_cpu->irq(1);
+                }
+            } else {
+                m_frameCounter.step++;
             }
-        } else {
-            // 5-step mode
-            switch (m_frameCounter.step) {
-                case 0:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_5[0]) {
-                        clockQuarter = true;
-                        m_frameCounter.step++;
-                    }
-                    break;
-                case 1:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_5[1]) {
-                        clockQuarter = true;
-                        clockHalf = true;
-                        m_frameCounter.step++;
-                    }
-                    break;
-                case 2:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_5[2]) {
-                        clockQuarter = true;
-                        m_frameCounter.step++;
-                    }
-                    break;
-                case 3:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_5[3]) {
-                        // Nothing happens on step 4 in 5-step mode
-                        m_frameCounter.step++;
-                    }
-                    break;
-                case 4:
-                    if (m_frameCounter.cycleCounter >= FrameCounter::STEP_CYCLES_5[4]) {
-                        clockQuarter = true;
-                        clockHalf = true;
-                        m_frameCounter.cycleCounter = 0;
-                        m_frameCounter.step = 0;
-                    }
-                    break;
+            if (current.quarterFrame) {
+                clockQuarterFrame();
             }
-        }
-        
-        if (clockQuarter) {
-            clockQuarterFrame();
-        }
-        if (clockHalf) {
-            clockHalfFrame();
+            if (current.halfFrame) {
+                clockHalfFrame();
+            }
         }
         
         // Generate audio sample
