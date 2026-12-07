@@ -15,7 +15,7 @@ public:
     u8 readCHR(u16 address) override;
     void writeCHR(u16 address, u8 value) override;
     
-    void scanlineCounter() override;
+    void clockCPU() override;
     
     void saveState(Buffer* buf) override;
     void loadState(Buffer* buf) override;
@@ -34,7 +34,7 @@ private:
     u8 m_irqLatch;
     u8 m_irqCounter;
     u8 m_irqPrescaler;
-    u16 m_irqPrescalerCounter;
+    s16 m_irqPrescalerCounter;
     bool m_irqEnable;
     bool m_irqEnableOnAck;
     bool m_irqMode;         // 0 = scanline, 1 = cycle

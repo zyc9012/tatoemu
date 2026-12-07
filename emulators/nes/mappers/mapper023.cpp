@@ -207,29 +207,24 @@ void Mapper023::writeCHR(u16 address, u8 value) {
     m_cartridge->getCHR()[m_chrBankOffset[bank] + offset] = value;
 }
 
-void Mapper023::scanlineCounter() {
+void Mapper023::clockCPU() {
+    // The VRC4 IRQ counts CPU cycles, including during vblank and with
+    // rendering off. Scanline mode just divides them down by 341/3.
     if (!m_irqEnable) return;
-    
-    if (m_irqMode) {
-        // Cycle mode
-        m_irqPrescalerCounter--;
-        if (m_irqPrescalerCounter <= 0) {
-            m_irqPrescalerCounter = 341;
-            if (m_irqCounter == 0xFF) {
-                m_irqCounter = m_irqLatch;
-                m_cartridge->getCPU()->irq(1);
-            } else {
-                m_irqCounter++;
-            }
+
+    if (!m_irqMode) {
+        m_irqPrescalerCounter -= 3;
+        if (m_irqPrescalerCounter > 0) {
+            return;
         }
+        m_irqPrescalerCounter += 341;
+    }
+
+    if (m_irqCounter == 0xFF) {
+        m_irqCounter = m_irqLatch;
+        m_cartridge->getCPU()->irq(1);
     } else {
-        // Scanline mode
-        if (m_irqCounter == 0xFF) {
-            m_irqCounter = m_irqLatch;
-            m_cartridge->getCPU()->irq(1);
-        } else {
-            m_irqCounter++;
-        }
+        m_irqCounter++;
     }
 }
 
