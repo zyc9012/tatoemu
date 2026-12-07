@@ -21,6 +21,14 @@ void Mapper163::reset() {
     m_prgBank = 0;
     m_chrBank0 = 0;
     m_chrBank1 = 0;
+    updateBanks();
+}
+
+void Mapper163::updateBanks() {
+    mapPRGRAM();
+    mapPRG(0x8000, 32, m_prgBank);
+    mapCHR(0x0000, 4, m_chrBank0);
+    mapCHR(0x1000, 4, m_chrBank1);
 }
 
 void Mapper163::updateState() {
@@ -32,15 +40,6 @@ void Mapper163::updateState() {
 }
 
 u8 Mapper163::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        // PRG RAM
-        const auto& prgRAM = m_cartridge->getPRGRAM();
-        if (address < 0x6000 + prgRAM.size()) {
-            return prgRAM[address - 0x6000];
-        }
-        return 0;
-    }
-    
     // Register reads ($5000-$5FFF)
     if (address >= 0x5000 && address <= 0x5FFF) {
         switch (address & 0x7700) {
@@ -57,31 +56,13 @@ u8 Mapper163::cpuRead(u16 address) {
         return 4;  // Default return value
     }
     
-    // PRG ROM ($8000-$FFFF)
-    if (address >= 0x8000) {
-        const auto& prg = m_cartridge->getPRG();
-        // PRG page size is 0x8000 (32KB)
-        u32 prgSize = prg.size();
-        u32 banks = prgSize / 0x8000;
-        if (banks == 0) banks = 1;
-        
-        u32 offset = (m_prgBank % banks) * 0x8000;
-        u32 addr = (address - 0x8000) + offset;
-        if (addr < prgSize) {
-            return prg[addr];
-        }
-    }
-    
-    return 0;
+    // PRG RAM and ROM
+    return Mapper::cpuRead(address);
 }
 
 void Mapper163::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        // PRG RAM
-        auto& prgRAM = m_cartridge->getPRGRAM();
-        if (address < 0x6000 + prgRAM.size()) {
-            prgRAM[address - 0x6000] = value;
-        }
+        writePRGRAM(address, value);
         return;
     }
     
@@ -130,6 +111,7 @@ void Mapper163::cpuWrite(u16 address, u8 value) {
             }
         }
     }
+    updateBanks();
 }
 
 u8 Mapper163::readCHR(u16 address) {
@@ -138,68 +120,18 @@ u8 Mapper163::readCHR(u16 address) {
         PPU* ppu = m_cartridge->getPPU();
         if (ppu && ppu->getCycle() > 256) {
             u16 scanline = ppu->getScanline();
-            if (scanline == 239) {
-                m_chrBank0 = 0;
-                m_chrBank1 = 0;
-            } else if (scanline == 127) {
-                m_chrBank0 = 1;
-                m_chrBank1 = 1;
+            if (scanline == 239 || scanline == 127) {
+                u8 bank = scanline == 127 ? 1 : 0;
+                if (m_chrBank0 != bank || m_chrBank1 != bank) {
+                    m_chrBank0 = bank;
+                    m_chrBank1 = bank;
+                    updateBanks();
+                }
             }
         }
     }
-    
-    const auto& chr = m_cartridge->getCHR();
-    if (chr.empty()) {
-        return 0;
-    }
-    
-    // CHR page size is 0x1000 (4KB)
-    u32 chrSize = chr.size();
-    u32 banks = chrSize / 0x1000;
-    if (banks == 0) banks = 1;
-    
-    u8 bank;
-    if (address < 0x1000) {
-        // First 4KB
-        bank = m_chrBank0 % banks;
-    } else {
-        // Second 4KB
-        bank = m_chrBank1 % banks;
-    }
-    
-    u32 offset = bank * 0x1000;
-    u32 addr = (address & 0x0FFF) + offset;
-    
-    if (addr < chrSize) {
-        return chr[addr];
-    }
-    
-    return 0;
-}
 
-void Mapper163::writeCHR(u16 address, u8 value) {
-    // CHR RAM (if no CHR ROM or if CHR RAM is used)
-    auto& chr = m_cartridge->getCHR();
-    if (!chr.empty()) {
-        // CHR page size is 0x1000 (4KB)
-        u32 chrSize = chr.size();
-        u32 banks = chrSize / 0x1000;
-        if (banks == 0) banks = 1;
-        
-        u8 bank;
-        if (address < 0x1000) {
-            bank = m_chrBank0 % banks;
-        } else {
-            bank = m_chrBank1 % banks;
-        }
-        
-        u32 offset = bank * 0x1000;
-        u32 addr = (address & 0x0FFF) + offset;
-        
-        if (addr < chrSize) {
-            chr[addr] = value;
-        }
-    }
+    return Mapper::readCHR(address);
 }
 
 template <typename Visit>
@@ -219,6 +151,7 @@ void Mapper163::saveState(Buffer* buf) {
 
 void Mapper163::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    updateBanks();
 }
 
 } // namespace nes

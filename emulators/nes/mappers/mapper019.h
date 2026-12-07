@@ -11,11 +11,8 @@ public:
     
     void reset() override;
     
-    u8 cpuRead(u16 address) override;
     void cpuWrite(u16 address, u8 value) override;
     
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     void scanlineCounter() override {}
     void clockAudio() override; // Used to tick the IRQ timer every CPU cycle
@@ -29,6 +26,7 @@ public:
 private:
     template <typename Visit> void visitState(Visit visit);
 
+    void updateBanks();
     void updateCHRMapping(u8 bankIndex, u8 value);
     
     // PRG: three 8KB switchable banks at $8000/$A000/$C000, last bank fixed

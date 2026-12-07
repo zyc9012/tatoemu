@@ -477,6 +477,10 @@ void Cartridge::writeCIRAM(u16 address, u8 value) {
     m_ppu->writeCIRAM(address, value);
 }
 
+u8* Cartridge::getCIRAM() {
+    return m_ppu->getCIRAM();
+}
+
 bool Cartridge::readNametable(u16 address, u8& value) {
     return m_mapper->readNametable(address, value);
 }

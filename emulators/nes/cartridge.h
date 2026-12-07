@@ -59,6 +59,7 @@ public:
     // Internal VRAM access (from PPU)
     u8 readCIRAM(u16 address) const;
     void writeCIRAM(u16 address, u8 value);
+    u8* getCIRAM();
 
     // Nametable access (for mappers that override VRAM)
     bool readNametable(u16 address, u8& value);
