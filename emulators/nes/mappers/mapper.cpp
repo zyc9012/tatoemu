@@ -56,18 +56,25 @@ void Mapper::mapPRG(u16 address, u32 sizeKB, u32 bank) {
 }
 
 void Mapper::mapCHR(u16 address, u32 sizeKB, u32 bank) {
+    if (m_cartridge->getCHR().empty()) {
+        return;
+    }
+    u32 first = (address & 0x1FFF) >> 10;
+    for (u32 page = 0; page < sizeKB && first + page < 8; page++) {
+        m_chrPages[first + page] = getCHRPage(sizeKB, bank, page);
+        m_chrPageWritable[first + page] = m_cartridge->hasCHRRAM();
+    }
+}
+
+u8* Mapper::getCHRPage(u32 sizeKB, u32 bank, u32 page) const {
     std::vector<u8>& chr = m_cartridge->getCHR();
     if (chr.empty()) {
-        return;
+        return s_unmappedPage.data();
     }
     u32 size = static_cast<u32>(chr.size());
     u32 bankSize = sizeKB * 0x400;
     u32 offset = (bank % std::max<u32>(1, size / bankSize)) * bankSize;
-    u32 first = (address & 0x1FFF) >> 10;
-    for (u32 page = 0; page < sizeKB && first + page < 8; page++) {
-        m_chrPages[first + page] = chr.data() + (offset + page * 0x400) % size;
-        m_chrPageWritable[first + page] = m_cartridge->hasCHRRAM();
-    }
+    return chr.data() + (offset + page * 0x400) % size;
 }
 
 void Mapper::mapCHRPage(u16 address, u8* page, bool writable) {

@@ -253,8 +253,6 @@ void Mapper005::reset() {
     
     std::memset(m_prgBankRegs, 0xFF, sizeof(m_prgBankRegs));
     std::memset(m_chrBankRegs, 0, sizeof(m_chrBankRegs));
-    std::memset(m_chrBankOffset, 0, sizeof(m_chrBankOffset));
-    std::memset(m_chrBgBankOffset, 0, sizeof(m_chrBgBankOffset));
     m_exRAM.fill(0);
     m_prgRAMExt.fill(0);
     
@@ -310,119 +308,27 @@ u8* Mapper005::getPRGRAMBank(u8 bankReg) {
 }
 
 void Mapper005::updateCHRBanks() {
-    const auto& chr = m_cartridge->getCHR();
-    u32 chrSize = chr.size();
-    
-    // Calculate offsets for sprite banks (registers 0-7)
-    // and background banks (registers 8-11)
-    switch (m_chrMode) {
-        case 0:  // 8KB mode - 1 bank
-            {
-                // Sprite banks: use register 7
-                u16 bank = m_chrBankRegs[7] & 0x3FF;  // 10-bit bank number
-                u32 chrBanks8k = chrSize / 0x2000;
-                u32 offset = (bank % chrBanks8k) * 0x2000;
-                for (int i = 0; i < 8; i++) {
-                    m_chrBankOffset[i] = offset + (i * 0x400);
-                }
-                
-                // Background banks: use register 11
-                bank = m_chrBankRegs[11] & 0x3FF;
-                offset = (bank % chrBanks8k) * 0x2000;
-                for (int i = 0; i < 8; i++) {
-                    m_chrBgBankOffset[i] = offset + (i * 0x400);
-                }
-            }
-            break;
-            
-        case 1:  // 4KB mode - 2 banks
-            {
-                u32 chrBanks4k = chrSize / 0x1000;
-                
-                // Sprite banks: use registers 3 and 7
-                u16 bank0 = m_chrBankRegs[3] & 0x3FF;
-                u16 bank1 = m_chrBankRegs[7] & 0x3FF;
-                u32 offset0 = (bank0 % chrBanks4k) * 0x1000;
-                u32 offset1 = (bank1 % chrBanks4k) * 0x1000;
-                
-                m_chrBankOffset[0] = offset0;
-                m_chrBankOffset[1] = offset0 + 0x400;
-                m_chrBankOffset[2] = offset0 + 0x800;
-                m_chrBankOffset[3] = offset0 + 0xC00;
-                m_chrBankOffset[4] = offset1;
-                m_chrBankOffset[5] = offset1 + 0x400;
-                m_chrBankOffset[6] = offset1 + 0x800;
-                m_chrBankOffset[7] = offset1 + 0xC00;
-                
-                // Background banks: use registers 11 (both halves)
-                bank0 = m_chrBankRegs[11] & 0x3FF;
-                offset0 = (bank0 % chrBanks4k) * 0x1000;
-                m_chrBgBankOffset[0] = offset0;
-                m_chrBgBankOffset[1] = offset0 + 0x400;
-                m_chrBgBankOffset[2] = offset0 + 0x800;
-                m_chrBgBankOffset[3] = offset0 + 0xC00;
-                m_chrBgBankOffset[4] = offset0;
-                m_chrBgBankOffset[5] = offset0 + 0x400;
-                m_chrBgBankOffset[6] = offset0 + 0x800;
-                m_chrBgBankOffset[7] = offset0 + 0xC00;
-            }
-            break;
-            
-        case 2:  // 2KB mode - 4 banks
-            {
-                u32 chrBanks2k = chrSize / 0x800;
-                
-                // Sprite banks: use registers 1, 3, 5, 7
-                u16 bank0 = m_chrBankRegs[1] & 0x3FF;
-                u16 bank1 = m_chrBankRegs[3] & 0x3FF;
-                u16 bank2 = m_chrBankRegs[5] & 0x3FF;
-                u16 bank3 = m_chrBankRegs[7] & 0x3FF;
-                
-                m_chrBankOffset[0] = ((bank0 % chrBanks2k) * 0x800);
-                m_chrBankOffset[1] = m_chrBankOffset[0] + 0x400;
-                m_chrBankOffset[2] = ((bank1 % chrBanks2k) * 0x800);
-                m_chrBankOffset[3] = m_chrBankOffset[2] + 0x400;
-                m_chrBankOffset[4] = ((bank2 % chrBanks2k) * 0x800);
-                m_chrBankOffset[5] = m_chrBankOffset[4] + 0x400;
-                m_chrBankOffset[6] = ((bank3 % chrBanks2k) * 0x800);
-                m_chrBankOffset[7] = m_chrBankOffset[6] + 0x400;
-                
-                // Background banks: use registers 9, 11, 9, 11 (as per reference)
-                bank0 = m_chrBankRegs[9] & 0x3FF;
-                bank1 = m_chrBankRegs[11] & 0x3FF;
-                
-                m_chrBgBankOffset[0] = ((bank0 % chrBanks2k) * 0x800);
-                m_chrBgBankOffset[1] = m_chrBgBankOffset[0] + 0x400;
-                m_chrBgBankOffset[2] = ((bank1 % chrBanks2k) * 0x800);
-                m_chrBgBankOffset[3] = m_chrBgBankOffset[2] + 0x400;
-                m_chrBgBankOffset[4] = ((bank0 % chrBanks2k) * 0x800);
-                m_chrBgBankOffset[5] = m_chrBgBankOffset[4] + 0x400;
-                m_chrBgBankOffset[6] = ((bank1 % chrBanks2k) * 0x800);
-                m_chrBgBankOffset[7] = m_chrBgBankOffset[6] + 0x400;
-            }
-            break;
-            
-        case 3:  // 1KB mode - 8 banks
-            {
-                u32 chrBanks1k = chrSize / 0x400;
-                
-                // Sprite banks: use registers 0-7
-                for (int i = 0; i < 8; i++) {
-                    u16 bank = m_chrBankRegs[i] & 0x3FF;
-                    m_chrBankOffset[i] = (bank % chrBanks1k) * 0x400;
-                }
-                
-                // Background banks: use registers 8, 9, 10, 11, 8, 9, 10, 11
-                m_chrBgBankOffset[0] = ((m_chrBankRegs[8] & 0x3FF) % chrBanks1k) * 0x400;
-                m_chrBgBankOffset[1] = ((m_chrBankRegs[9] & 0x3FF) % chrBanks1k) * 0x400;
-                m_chrBgBankOffset[2] = ((m_chrBankRegs[10] & 0x3FF) % chrBanks1k) * 0x400;
-                m_chrBgBankOffset[3] = ((m_chrBankRegs[11] & 0x3FF) % chrBanks1k) * 0x400;
-                m_chrBgBankOffset[4] = ((m_chrBankRegs[8] & 0x3FF) % chrBanks1k) * 0x400;
-                m_chrBgBankOffset[5] = ((m_chrBankRegs[9] & 0x3FF) % chrBanks1k) * 0x400;
-                m_chrBgBankOffset[6] = ((m_chrBankRegs[10] & 0x3FF) % chrBanks1k) * 0x400;
-                m_chrBgBankOffset[7] = ((m_chrBankRegs[11] & 0x3FF) % chrBanks1k) * 0x400;
-            }
-            break;
+    // Banks are 8, 4, 2 or 1 KB in CHR modes 0-3. Each bank takes the last
+    // register of its group in $5120-$5127.
+    u32 sizeKB = 8 >> m_chrMode;
+    for (u32 first = 0; first < 8; first += sizeKB) {
+        mapCHRBank(m_spriteCHRPages, first, sizeKB, m_chrBankRegs[first + sizeKB - 1]);
+    }
+
+    // The background only has $5128-$512B, so below 8 KB they cover 4 KB and
+    // repeat in both pattern tables
+    if (sizeKB == 8) {
+        mapCHRBank(m_bgCHRPages, 0, 8, m_chrBankRegs[11]);
+    } else {
+        for (u32 first = 0; first < 8; first += sizeKB) {
+            mapCHRBank(m_bgCHRPages, first, sizeKB, m_chrBankRegs[8 + (first & 3) + sizeKB - 1]);
+        }
+    }
+}
+
+void Mapper005::mapCHRBank(CHRPages& pages, u32 first, u32 sizeKB, u16 bank) {
+    for (u32 page = 0; page < sizeKB; page++) {
+        pages[first + page] = getCHRPage(sizeKB, bank & 0x3FF, page);
     }
 }
 
@@ -619,7 +525,7 @@ void Mapper005::writeExRAM(u16 address, u8 value) {
     }
 }
 
-u32 Mapper005::mapCHR(u16 address) {
+u8& Mapper005::getCHRByte(u16 address) {
     // Determine if this is a background fetch from PPU state.
     PPU* ppu = m_cartridge->getPPU();
     bool isBgFetch = ppu->isFetchingBackgroundPattern();
@@ -627,9 +533,7 @@ u32 Mapper005::mapCHR(u16 address) {
     // Handle split screen mode CHR banking (highest priority)
     if (isBgFetch && m_inSplitRegion) {
         // Use split CHR bank (4KB bank from $5202)
-        u32 bankIndex = m_splitBank & 0x3F;  // 6-bit bank number
-        
-        return bankIndex * 0x1000 + (address & 0x0FFF);
+        return getCHRPage(4, m_splitBank & 0x3F, (address >> 10) & 0x03)[address & 0x3FF];
     }
     
     // Handle ExRAM Mode 1 banking (uses captured ExRAM byte for bank selection)
@@ -640,36 +544,33 @@ u32 Mapper005::mapCHR(u16 address) {
         // Pattern data for the current background tile comes from the 4KB bank
         // selected by bits 0-5 of the *captured* ExRAM byte.
         // Upper bits from $5130 are also used: bits 6-7 of bank come from $5130
-        u32 bankIndex = (m_capturedExRAM & 0x3F) | (m_chrUpperBits << 6);
-        
-        return bankIndex * 0x1000 + (address & 0x0FFF);
+        u32 bank = (m_capturedExRAM & 0x3F) | (m_chrUpperBits << 6);
+        return getCHRPage(4, bank, (address >> 10) & 0x03)[address & 0x3FF];
     }
 
-    const u32* bankOffset;
+    const CHRPages* pages;
 
     if (ppu->getSpriteHeight() == 16) {
         if (isBgFetch) {
-            bankOffset = m_chrBgBankOffset;
+            pages = &m_bgCHRPages;
         } else if (ppu->isFetchingSpritePattern()) {
-            bankOffset = m_chrBankOffset;
+            pages = &m_spriteCHRPages;
         } else {
-            bankOffset = (m_lastCHRReg >= 0x5120 && m_lastCHRReg <= 0x5127) ? m_chrBankOffset : m_chrBgBankOffset;
+            pages = (m_lastCHRReg >= 0x5120 && m_lastCHRReg <= 0x5127) ? &m_spriteCHRPages : &m_bgCHRPages;
         }
     } else {
-        bankOffset = m_chrBankOffset;
+        pages = &m_spriteCHRPages;
     }
 
-    u8 bank = address / 0x400;
-    u16 offset = address & 0x3FF;
-    return bankOffset[bank] + offset;
+    return (*pages)[(address >> 10) & 0x07][address & 0x3FF];
 }
 
 u8 Mapper005::readCHR(u16 address) {
-    return m_cartridge->getCHR()[mapCHR(address)];
+    return getCHRByte(address);
 }
 
 void Mapper005::writeCHR(u16 address, u8 value) {
-    m_cartridge->getCHR()[mapCHR(address)] = value;
+    getCHRByte(address) = value;
 }
 
 bool Mapper005::readNametable(u16 address, u8& value) {

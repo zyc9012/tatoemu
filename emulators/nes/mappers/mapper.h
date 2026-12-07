@@ -75,6 +75,9 @@ protected:
     // Maps one 8 KB PRG page at $8000-$FFFF to memory of the mapper's own, for
     // reads only; a null page reads 0
     void mapPRGPage(u16 address, u8* page);
+    // The 1 KB page at index page of a CHR bank, wrapped as mapCHR() does. It
+    // reads 0 if the cartridge has no CHR.
+    u8* getCHRPage(u32 sizeKB, u32 bank, u32 page) const;
     u32 getPRGBankCount(u32 sizeKB) const;
 
     // The 8 KB window at $6000-$7FFF. The no-argument form maps the

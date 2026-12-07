@@ -96,12 +96,16 @@ public:
 private:
     template <typename Visit> void visitState(Visit visit);
 
-    u32 mapCHR(u16 address);
+    using CHRPages = std::array<u8*, 8>;
+    // The CHR byte at address for the PPU's current fetch; background and
+    // sprite fetches can see different banks
+    u8& getCHRByte(u16 address);
     void updatePRGBanks();
     // Maps a $8000-$DFFF window to ROM or, with bit 7 of the register clear, RAM
     void mapPRGWindow(u16 address, u32 sizeKB, u8 bankReg);
     u8* getPRGRAMBank(u8 bankReg);
     void updateCHRBanks();
+    void mapCHRBank(CHRPages& pages, u32 first, u32 sizeKB, u16 bank);
     u8 readExRAM(u16 address);
     void writeExRAM(u16 address, u8 value);
     bool isInSplitRegion() const;   // Check if nametable address is in split screen region
@@ -117,8 +121,8 @@ private:
     u8 m_chrMode;           // CHR banking mode (0-3)
     u8 m_chrUpperBits;      // CHR upper bits from $5130 (bits 8-9 of 10-bit banks)
     u16 m_chrBankRegs[12];  // CHR bank registers (extended to 10 bits)
-    u32 m_chrBankOffset[8]; // Calculated CHR offsets
-    u32 m_chrBgBankOffset[8]; // Calculated CHR offsets for background fetches
+    CHRPages m_spriteCHRPages{};  // Pages from $5120-$5127
+    CHRPages m_bgCHRPages{};      // Pages from $5128-$512B, for background fetches
     u16 m_lastCHRReg;       // Last written CHR register (0x5120-0x5127 for sprite, 0x5128-0x512B for BG)
     
     // Nametable mapping
