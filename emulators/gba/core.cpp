@@ -139,7 +139,7 @@ void Core::update() {
         // Step other components
         m_ppu->step(cycles);
         m_timer->step(cycles);
-        m_apu->step(cycles, m_gameSpeed);
+        m_apu->step(cycles);
         
         m_cyclesThisFrame += cycles;
     }
@@ -187,7 +187,7 @@ bool Core::loadState(const fs::path& filename) {
 }
 
 void Core::updateGameSpeed(double gameSpeed) {
-    m_gameSpeed = gameSpeed;
+    m_apu->setGameSpeed(gameSpeed);
 }
 
 } // namespace gba

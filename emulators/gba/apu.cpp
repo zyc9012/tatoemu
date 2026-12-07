@@ -48,6 +48,7 @@ APU::APU()
     , m_volume(1.0f)
     , m_capacitorLeft(0.0f)
     , m_capacitorRight(0.0f) {
+    updateSamplePeriod();
 }
 
 APU::~APU() {}
@@ -71,6 +72,7 @@ void APU::reset() {
     m_frameSequencerTimer = 0;
     m_frameSequencerStep = 0;
     m_sampleTimer = 0;
+    updateSamplePeriod();
     m_capacitorLeft = 0.0f;
     m_capacitorRight = 0.0f;
 }
@@ -78,19 +80,24 @@ void APU::reset() {
 // ---------------------------------------------------------------
 // step() — called every CPU cycle batch
 // ---------------------------------------------------------------
-void APU::step(u32 cycles, double gameSpeed) {
+void APU::setSampleRate(u32 sampleRate) {
+    m_sampleRate = sampleRate;
+    updateSamplePeriod();
+}
+
+void APU::setGameSpeed(double gameSpeed) {
+    m_gameSpeed = gameSpeed > 0.0 ? gameSpeed : 1.0;
+    updateSamplePeriod();
+}
+
+void APU::updateSamplePeriod() {
+    m_cyclesPerSample = static_cast<double>(CPU_FREQUENCY) / m_sampleRate * m_gameSpeed;
+}
+
+void APU::step(u32 cycles) {
     if (!m_masterEnable) {
         // Still generate silence to keep the audio buffer filled
-        m_sampleTimer += cycles;
-        u32 cyclesPerSample = (CPU_FREQUENCY * gameSpeed) / m_sampleRate;
-        while (m_sampleTimer >= cyclesPerSample) {
-            m_sampleTimer -= cyclesPerSample;
-            // Push silence
-            if (m_audioDevice) {
-                float silence[2] = {0.0f, 0.0f};
-                m_audioDevice->writeSamples(silence, sizeof(silence));
-            }
-        }
+        generateSamples(cycles);
         return;
     }
 
@@ -164,8 +171,7 @@ void APU::step(u32 cycles, double gameSpeed) {
         m_noise.frequencyTimer -= rem;
     }
 
-    // --- Sample generation (batched) ---
-    generateSample(gameSpeed, cycles);
+    generateSamples(cycles);
 }
 
 // ---------------------------------------------------------------
@@ -200,13 +206,21 @@ void APU::clockFrameSequencer() {
 // ---------------------------------------------------------------
 // Sample generation and mixing
 // ---------------------------------------------------------------
-void APU::generateSample(double gameSpeed, u32 cycles) {
+void APU::generateSamples(u32 cycles) {
     m_sampleTimer += cycles;
-    u32 cyclesPerSample = (CPU_FREQUENCY * gameSpeed) / m_sampleRate;
+    while (m_sampleTimer >= m_cyclesPerSample) {
+        m_sampleTimer -= m_cyclesPerSample;
+        float samples[2] = { 0.0f, 0.0f };
+        if (m_masterEnable) {
+            mixSample(samples);
+        }
+        if (m_audioDevice) {
+            m_audioDevice->writeSamples(samples, sizeof(samples));
+        }
+    }
+}
 
-    if (m_sampleTimer < cyclesPerSample) return;
-    m_sampleTimer -= cyclesPerSample;
-
+void APU::mixSample(float* out) {
     // --- PSG channel outputs (0..15 range) ---
     s16 ch1 = m_square1.getOutput();
     s16 ch2 = m_square2.getOutput();
@@ -282,10 +296,8 @@ void APU::generateSample(double gameSpeed, u32 cycles) {
     leftFiltered  = std::clamp(leftFiltered,  -1.0f, 1.0f);
     rightFiltered = std::clamp(rightFiltered, -1.0f, 1.0f);
 
-    float samples[2] = { leftFiltered, rightFiltered };
-    if (m_audioDevice) {
-        m_audioDevice->writeSamples(samples, sizeof(samples));
-    }
+    out[0] = leftFiltered;
+    out[1] = rightFiltered;
 }
 
 // ---------------------------------------------------------------

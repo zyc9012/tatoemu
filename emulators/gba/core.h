@@ -81,7 +81,6 @@ private:
     u32 m_cyclesThisFrame;
     
     // Frame timing
-    double m_gameSpeed = 1.0;
 };
 
 } // namespace gba

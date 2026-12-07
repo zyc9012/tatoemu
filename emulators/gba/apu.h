@@ -22,7 +22,7 @@ public:
     void setAudioDevice(AudioDevice* device) { m_audioDevice = device; }
 
     void reset();
-    void step(u32 cycles, double gameSpeed = 1.0);
+    void step(u32 cycles);
 
     // IO register access
     u8 readRegister(u32 offset) const;
@@ -36,7 +36,10 @@ public:
     void loadState(Buffer* buf);
 
     // Configuration
-    void setSampleRate(u32 sampleRate) { m_sampleRate = sampleRate; }
+    void setSampleRate(u32 sampleRate);
+    // A faster game speed spreads each output sample over more CPU cycles, so
+    // the pitch stays the same
+    void setGameSpeed(double gameSpeed);
     void setVolume(float volume) { m_volume = volume; }
 
 private:
@@ -160,7 +163,9 @@ private:
     void clockFrameSequencer();
 
     // Sample generation and output
-    void generateSample(double gameSpeed, u32 cycles);
+    void generateSamples(u32 cycles);
+    void mixSample(float* out);
+    void updateSamplePeriod();
 
     // Duty cycle patterns (same as GB)
     static constexpr u8 DUTY_PATTERNS[4][8] = {
@@ -205,8 +210,10 @@ private:
     u8 m_frameSequencerStep;
 
     // Sample generation
-    u32 m_sampleTimer;
+    double m_sampleTimer;
     u32 m_sampleRate;
+    double m_gameSpeed = 1.0;
+    double m_cyclesPerSample = 0.0;
     float m_volume;
 
     // High-pass filter state
