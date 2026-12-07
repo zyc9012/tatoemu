@@ -86,28 +86,12 @@ public:
     void saveNVRAM();
     void loadNVRAM();
     
-    // Video controller access (for Video)
-    u16 readVideoController(u32 address);
-    void writeVideoController(u32 address, u16 value);
-    
     // Palette access (for Video)
     u16 readPalette16(u32 address) const;
     bool isPaletteDarkened() const { return m_darkenPalette; }
     
     // Text ROM selection (for Video)
     bool isBIOSTextROMEnabled() const { return m_biosTextROMEnabled; }
-
-    // IRQ control access (for Video)
-    u16 getIRQControl() const { return m_irqControl; }
-
-    // IRQ timer
-    u32 getTargetIRQCycles() const { return m_targetIRQCycles; }
-    void reloadIRQTimer(u8 bit);
-    void endFrame() { m_targetIRQCycles -= CPU_CYCLES_PER_FRAME; }
-
-    // IRQ
-    void vblankIRQ();
-    void timerIRQ();
 
 private:
     template <typename Visit> void visitState(Visit visit);
@@ -139,12 +123,6 @@ private:
     u8 m_paletteBank;          // Current palette bank (0 or 1)
     bool m_darkenPalette;      // Shadow/darken palette flag
     bool m_biosTextROMEnabled; // True when BIOS text ROM is enabled
-    
-    // Video controller registers
-    u16 m_irqControl;          // IRQ control register
-    u32 m_irqOffset;           // IRQ offset register
-    u32 m_targetIRQCycles;     // Target IRQ cycles
-    u8 m_irqAcknowledge;       // IRQ acknowledge
     
     // 68K ROM banking (for games > 1MB)
     u32 m_programROMBank;  // Bank offset for 0x200000-0x2FFFFF area

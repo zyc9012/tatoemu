@@ -87,31 +87,12 @@ void Core::update() {
     // Run until we complete a frame
     m_video->newFrame();
 
-    u32 nextCPUCycles = cyclesToNextEvent(m_cpu->getFrameCycles());
-
+    // Run the CPU up to each video event: a scanline, the timer interrupt or
+    // the end of the frame
     while (m_cpu->getFrameCycles() < CPU_CYCLES_PER_FRAME) {
-        // Execute CPU cycles
         u32 oldCycles = m_cpu->getFrameCycles();
-        u32 cpuCycles = m_cpu->step(nextCPUCycles);
-        u32 newCycles = m_cpu->getFrameCycles();
-
-        // Run Video
-        m_video->step(cpuCycles);
-
-        // Check for IRQ timer
-        u32 targetIRQCycles = m_memory->getTargetIRQCycles();
-        u16 irqControl = m_memory->getIRQControl();
-        if ((irqControl & 0x10) &&
-            // Skip timer IRQ for zedblade
-            m_cartridge->getGameId() != 0x76) {
-            if (oldCycles < targetIRQCycles && newCycles >= targetIRQCycles) {
-                m_memory->timerIRQ();
-                m_video->renderSprites();
-            }
-        }
-
-        // Compute step size to land precisely on the next event
-        nextCPUCycles = cyclesToNextEvent(newCycles);
+        m_cpu->step(cyclesToNextEvent(oldCycles));
+        m_video->step(oldCycles, m_cpu->getFrameCycles());
     }
 
     // Update watchdog timer
@@ -128,7 +109,7 @@ void Core::update() {
     m_audio->endFrame(m_gameSpeed);
     m_cpu->endFrame();
     m_soundCPU->endFrame();
-    m_memory->endFrame();
+    m_video->endFrame();
     m_upd4990a->endFrame(m_cpu->getFrameCycles());
 }
 
@@ -185,27 +166,8 @@ void Core::setAudioVolume(float volume) {
 }
 
 u32 Core::cyclesToNextEvent(u32 currentCycles) const {
-    // Start with cycles to end of frame
-    u32 next = CPU_CYCLES_PER_FRAME - currentCycles;
-
-    // Cycles to next scanline boundary
-    u32 toScanline = m_video->cyclesToNextScanline();
-    if (toScanline < next) {
-        next = toScanline;
-    }
-
-    // Cycles to timer IRQ
-    u16 irqControl = m_memory->getIRQControl();
-    if ((irqControl & 0x10) && m_cartridge->getGameId() != 0x76) {
-        u32 targetIRQCycles = m_memory->getTargetIRQCycles();
-        if (targetIRQCycles > currentCycles) {
-            u32 toIRQ = targetIRQCycles - currentCycles;
-            if (toIRQ < next) {
-                next = toIRQ;
-            }
-        }
-    }
-
+    u32 next = std::min(CPU_CYCLES_PER_FRAME - currentCycles,
+                        m_video->cyclesToNextEvent(currentCycles));
     // Ensure we always step at least 1 cycle
     return next > 0 ? next : 1;
 }

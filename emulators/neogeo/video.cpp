@@ -23,6 +23,10 @@ Video::Video()
     , m_graphicsRAMPointer(0)
     , m_graphicsRAMBank(0)
     , m_graphicsRAMModulo(0)
+    , m_irqControl(0)
+    , m_irqOffset(0)
+    , m_timerIRQCycle(0)
+    , m_irqAcknowledge(0xFF)
     , m_enableGraphics(true)
     , m_enableSprites(true)
     , m_enableText(true)
@@ -54,6 +58,10 @@ void Video::reset() {
     m_graphicsRAMPointer = 0;
     m_graphicsRAMBank = 0;
     m_graphicsRAMModulo = 0;
+    m_irqControl = 0;
+    m_irqOffset = 0;
+    m_timerIRQCycle = 0;
+    m_irqAcknowledge = 0xFF;
     m_strip = {};
 
     m_screenWidth = m_cartridge->getGameInfo()->screenWidth;
@@ -194,8 +202,8 @@ void Video::initTextBankSwitching() {
     }
 }
 
-void Video::step(u32 cycles) {
-    m_cycles += cycles;
+void Video::step(u32 oldFrameCycles, u32 newFrameCycles) {
+    m_cycles += newFrameCycles - oldFrameCycles;
     
     if (m_cycles >= CPU_CYCLES_PER_SCANLINE) {
         m_cycles -= CPU_CYCLES_PER_SCANLINE;
@@ -219,13 +227,27 @@ void Video::step(u32 cycles) {
             updateSpriteFrame();
 
             // Trigger VBlank interrupt
-            m_memory->vblankIRQ();
+            vblankIRQ();
         }
 
         if (!m_displayStarted && m_scanline >= DISPLAY_START_SCANLINE) {
             startDisplay();
         }
     }
+
+    if (isTimerIRQEnabled() && oldFrameCycles < m_timerIRQCycle &&
+        newFrameCycles >= m_timerIRQCycle) {
+        timerIRQ();
+        renderSprites();
+    }
+}
+
+u32 Video::cyclesToNextEvent(u32 frameCycles) const {
+    u32 next = CPU_CYCLES_PER_SCANLINE - m_cycles;
+    if (isTimerIRQEnabled() && m_timerIRQCycle > frameCycles) {
+        next = std::min(next, m_timerIRQCycle - frameCycles);
+    }
+    return next;
 }
 
 void Video::newFrame() {
@@ -818,12 +840,118 @@ void Video::renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, const u
 
 // Sprite frame timing
 void Video::updateSpriteFrame() {
-    if ((m_memory->getIRQControl() & 0x08) == 0) {
+    if ((m_irqControl & 0x08) == 0) {
         if (++m_spriteFrameTimer > m_spriteFrameSpeed) {
             m_spriteFrameTimer = 0;
             m_spriteFrame++;
         }
     }
+}
+
+u16 Video::readRegister(u32 address) {
+    switch (address & 0x0E) {
+        case 0x00:
+        case 0x02:
+            return readVRAM();
+            
+        case 0x04:
+            // Modulo, back in words
+            return static_cast<u16>(m_graphicsRAMModulo >> 1);
+            
+        case 0x06: {
+            // Scanline and sprite frame. Worked out from the CPU's cycle count,
+            // which unlike m_scanline is exact in the middle of a CPU step.
+            u32 scanline = ((m_cpu->getFrameCycles() / CPU_CYCLES_PER_SCANLINE) + 248) % 264;
+            return static_cast<u16>(((scanline + SCANLINE_OFFSET) << 7) | (m_spriteFrame & 7));
+        }
+            
+        default:
+            return 0;
+    }
+}
+
+void Video::writeRegister(u32 address, u16 value) {
+    switch (address & 0x0E) {
+        case 0x00:
+            setVRAMPointer(value);
+            break;
+            
+        case 0x02:
+            writeVRAM(value);
+            break;
+            
+        case 0x04:
+            // Modulo, in words
+            m_graphicsRAMModulo = static_cast<s32>(static_cast<s16>(value)) << 1;
+            break;
+            
+        case 0x06:
+            // IRQ control + sprite frame speed
+            m_irqControl = value;
+            m_spriteFrameSpeed = (value >> 8) & 0xFF;
+            break;
+            
+        case 0x08:
+            // IRQ offset (high word)
+            m_irqOffset = (m_irqOffset & 0x0000FFFF) | ((value & 0x7FFF) << 16);
+            break;
+            
+        case 0x0A:
+            // IRQ offset (low word)
+            m_irqOffset = (m_irqOffset & 0xFFFF0000) | value;
+            reloadIRQTimer(5);
+            break;
+            
+        case 0x0C:
+            // IRQ acknowledge
+            m_irqAcknowledge |= (value & 7);
+            if ((m_irqAcknowledge & 7) == 7) {
+                m_cpu->irq(0);
+            } else {
+                if ((m_irqAcknowledge & 1) == 0) {
+                    m_cpu->irq(3);
+                }
+                if ((m_irqAcknowledge & 2) == 0) {
+                    m_cpu->irq(2);
+                }
+                if ((m_irqAcknowledge & 4) == 0) {
+                    m_cpu->irq(1);
+                }
+            }
+            break;
+    }
+}
+
+void Video::vblankIRQ() {
+    m_irqAcknowledge &= ~4;
+    m_cpu->irq(1);
+    reloadIRQTimer(6);
+}
+
+void Video::timerIRQ() {
+    m_irqAcknowledge &= ~2;
+    m_cpu->irq(2);
+    reloadIRQTimer(7);
+}
+
+void Video::reloadIRQTimer(u8 bit) {
+    // Bit 4 = 1: Enable timer interrupt.
+    // Bit 5 = 1: Reload counter as soon as REG_TIMERLOW is written to.
+    // Bit 6 = 1: Reload counter at the beginning of the hblank of the first vblank line (start of each frame).
+    // Bit 7 = 1: Reload counter when it reaches 0.
+    if (m_irqControl & 0x10) {
+        if (m_irqControl & (1 << bit)) {
+            m_timerIRQCycle = m_cpu->getFrameCycles() + static_cast<u32>(static_cast<u64>(m_irqOffset) * CPU_FREQUENCY / IRQ_TIMER_FREQUENCY);
+        }
+    } else {
+        m_timerIRQCycle = 0;
+    }
+}
+
+bool Video::isTimerIRQEnabled() const {
+    // Zed Blade runs without the timer interrupt
+    constexpr u32 zedBladeGameId = 0x76;
+    return (m_irqControl & 0x10) && m_cartridge->getGameId() != zedBladeGameId;
 }
 
 // Video controller VRAM access
@@ -884,6 +1012,10 @@ void Video::visitState(Visit visit) {
     visit(m_graphicsRAMPointer);
     visit(m_graphicsRAMBank);
     visit(m_graphicsRAMModulo);
+    visit(m_irqControl);
+    visit(m_irqOffset);
+    visit(m_timerIRQCycle);
+    visit(m_irqAcknowledge);
 }
 
 void Video::saveState(Buffer* buf) {

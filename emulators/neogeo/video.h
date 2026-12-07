@@ -29,9 +29,6 @@ public:
     void step(u32 cycles);
     void newFrame();
 
-    // Sprite rendering
-    void renderSprites();
-    
     // Component connections
     void setCPU(CPU* cpu) { m_cpu = cpu; }
     void setCartridge(Cartridge* cartridge) { m_cartridge = cartridge; }
@@ -56,34 +53,23 @@ public:
     // Get Graphics RAM base for direct access by Memory class
     u8* getGraphicsRAM() { return m_graphicsRAM.data(); }
     
-    // Video controller interface (for auto-increment VRAM access)
-    u16 readVRAM();
-    void writeVRAM(u16 value);
-    void setVRAMPointer(u16 pointer) {
-        // Pointer is a word address with bank selection in bit 15
-        m_graphicsRAMPointer = pointer << 1;
-        m_graphicsRAMBank = (pointer & 0x8000) ? 0x10000 : 0x00000;
-    }
-    void setVRAMModulo(s16 modulo) { 
-        // Modulo is in words, convert to bytes
-        m_graphicsRAMModulo = static_cast<s32>(modulo) << 1; 
-    }
-    s16 getVRAMModulo() const { 
-        // Convert byte modulo back to word modulo
-        return static_cast<s16>(m_graphicsRAMModulo >> 1); 
-    }
-    u32 getScanline() const { return m_scanline; }
-    u32 cyclesToNextScanline() const { return CPU_CYCLES_PER_SCANLINE - m_cycles; }
+    // The video controller registers at 0x3C0000-0x3C000F
+    u16 readRegister(u32 address);
+    void writeRegister(u32 address, u16 value);
+
+    // Runs the video controller over the CPU cycles from oldFrameCycles to
+    // newFrameCycles, counted from the start of the frame: it advances the
+    // scanline, raises vblank and fires the timer interrupt.
+    void step(u32 oldFrameCycles, u32 newFrameCycles);
+    // CPU cycles from frameCycles to the next scanline or timer interrupt
+    u32 cyclesToNextEvent(u32 frameCycles) const;
+    // The CPU's frame cycle count goes back by a frame; so does the timer
+    void endFrame() { m_timerIRQCycle -= CPU_CYCLES_PER_FRAME; }
     
     // Rendering control
     void setEnableGraphics(bool enable) { m_enableGraphics = enable; }
     void setEnableSprites(bool enable) { m_enableSprites = enable; }
     void setEnableText(bool enable) { m_enableText = enable; }
-    
-    // Sprite frame control
-    void setSpriteFrameSpeed(u8 speed) { m_spriteFrameSpeed = speed; }
-    void updateSpriteFrame();
-    u32 getSpriteFrame() const { return m_spriteFrame; }
     
     // Save/Load state
     void saveState(Buffer* buf);
@@ -132,6 +118,12 @@ private:
     u32 m_graphicsRAMBank;     // Current VRAM bank (0x00000 or 0x10000)
     s32 m_graphicsRAMModulo;   // VRAM modulo in bytes (added to pointer after each access)
     
+    // Interrupts and the timer
+    u16 m_irqControl;          // REG_LSPCMODE: timer mode and sprite frame speed
+    u32 m_irqOffset;           // Timer reload value, in 6 MHz pixel clocks
+    u32 m_timerIRQCycle;       // Frame CPU cycle the timer interrupt fires on
+    u8 m_irqAcknowledge;       // Interrupts acknowledged and not raised since
+    
     // Rendering enable flags
     bool m_enableGraphics;
     bool m_enableSprites;
@@ -176,6 +168,24 @@ private:
     // Sprite bank limit for optimization
     u32 m_maxSpriteBank;
     
+    // VRAM access through the video controller. The pointer is a word
+    // address with the bank in bit 15; only writes advance it, by the modulo.
+    u16 readVRAM();
+    void writeVRAM(u16 value);
+    void setVRAMPointer(u16 pointer) {
+        m_graphicsRAMPointer = pointer << 1;
+        m_graphicsRAMBank = (pointer & 0x8000) ? 0x10000 : 0x00000;
+    }
+
+    // Interrupts
+    void vblankIRQ();
+    void timerIRQ();
+    void reloadIRQTimer(u8 bit);
+    bool isTimerIRQEnabled() const;
+    void updateSpriteFrame();
+
+    void renderSprites();
+
     // Helper functions
     void startDisplay();
     void clearScreen();

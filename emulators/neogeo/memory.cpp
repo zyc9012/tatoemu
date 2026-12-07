@@ -27,10 +27,6 @@ Memory::Memory()
     , m_paletteBank(0)
     , m_darkenPalette(false)
     , m_biosTextROMEnabled(false)
-    , m_irqControl(0)
-    , m_irqOffset(0)
-    , m_targetIRQCycles(0)
-    , m_irqAcknowledge(0xFF)
     , m_programROMBank(0x100000)
     , m_z80Bank0(0x02)
     , m_z80Bank1(0x06)
@@ -57,12 +53,6 @@ void Memory::reset() {
     m_paletteBank = 0;
     m_darkenPalette = false;
     m_biosTextROMEnabled = false;
-    
-    // Reset video controller registers
-    m_irqControl = 0;
-    m_irqOffset = 0;
-    m_targetIRQCycles = 0;
-    m_irqAcknowledge = 0xFF;
     
     // Reset Z80 banking
     m_z80Bank0 = 0x02;  // Bank 0: starts at 0x8000 in Z80 ROM
@@ -142,7 +132,7 @@ u8 Memory::read8(u32 address) {
         if (address & 1) {
             return 0xFF;
         }
-        return readVideoController(address) >> 8;
+        return m_video->readRegister(address) >> 8;
     }
     
     // Palette RAM (0x400000-0x7FFFFF) - readable, mirrored every 0x2000 bytes
@@ -191,7 +181,7 @@ u16 Memory::read16(u32 address) {
 
     // Video controller
     if (address >= 0x3C0000 && address <= 0x3C000F) {
-        return readVideoController(address);
+        return m_video->readRegister(address);
     }
     
     // For other addresses, combine two byte reads
@@ -261,7 +251,7 @@ void Memory::write8(u32 address, u8 value) {
     // Video controller
     if (address >= 0x3C0000 && address <= 0x3C000F) {
         u16 wordValue = (static_cast<u16>(value) << 8) | value;  // Byte smearing
-        writeVideoController(address, wordValue);
+        m_video->writeRegister(address, wordValue);
         return;
     }
     
@@ -290,7 +280,7 @@ void Memory::write16(u32 address, u16 value) {
 
     // Video controller
     if (address >= 0x3C0000 && address <= 0x3C000F) {
-        writeVideoController(address, value);
+        m_video->writeRegister(address, value);
         return;
     }
     
@@ -302,84 +292,6 @@ void Memory::write16(u32 address, u16 value) {
 void Memory::write32(u32 address, u32 value) {
     write16(address, static_cast<u16>(value >> 16));
     write16(address + 2, static_cast<u16>(value & 0xFFFF));
-}
-
-u16 Memory::readVideoController(u32 address) {
-    switch (address & 0x0E) {
-        case 0x00:
-        case 0x02:
-            // Graphics RAM read
-            return m_video->readVRAM();
-            
-        case 0x04:
-            // Graphics RAM modulo
-            return m_video->getVRAMModulo();
-            
-        case 0x06: {
-            // Display status (scanline + sprite frame)
-            constexpr u32 scanlineOffset = 0xF8;
-            u32 currentScanline = ((m_cpu->getFrameCycles() / CPU_CYCLES_PER_SCANLINE) + 248) % 264;
-            u32 spriteFrame = m_video->getSpriteFrame();
-            return static_cast<u16>(((currentScanline + scanlineOffset) << 7) | (spriteFrame & 7));
-        }
-            
-        default:
-            return 0;
-    }
-}
-
-void Memory::writeVideoController(u32 address, u16 value) {
-    switch (address & 0x0E) {
-        case 0x00:
-            // Graphics RAM pointer
-            m_video->setVRAMPointer(value);
-            break;
-            
-        case 0x02:
-            // Graphics RAM write
-            m_video->writeVRAM(value);
-            break;
-            
-        case 0x04:
-            // Graphics RAM modulo
-            m_video->setVRAMModulo(static_cast<s16>(value));
-            break;
-            
-        case 0x06:
-            // IRQ control + sprite frame speed
-            m_irqControl = value;
-            m_video->setSpriteFrameSpeed((value >> 8) & 0xFF);
-            break;
-            
-        case 0x08:
-            // IRQ offset (high word)
-            m_irqOffset = (m_irqOffset & 0x0000FFFF) | ((value & 0x7FFF) << 16);
-            break;
-            
-        case 0x0A:
-            // IRQ offset (low word)
-            m_irqOffset = (m_irqOffset & 0xFFFF0000) | value;
-            reloadIRQTimer(5);
-            break;
-            
-        case 0x0C:
-            // IRQ acknowledge
-            m_irqAcknowledge |= (value & 7);
-            if ((m_irqAcknowledge & 7) == 7) {
-                m_cpu->irq(0);
-            } else {
-                if ((m_irqAcknowledge & 1) == 0) {
-                    m_cpu->irq(3);
-                }
-                if ((m_irqAcknowledge & 2) == 0) {
-                    m_cpu->irq(2);
-                }
-                if ((m_irqAcknowledge & 4) == 0) {
-                    m_cpu->irq(1);
-                }
-            }
-            break;
-    }
 }
 
 u8 Memory::readPalette8(u32 address) {
@@ -565,32 +477,6 @@ void Memory::writeIO2(u8 offset, u8 /* value */) {
     }
 }
 
-void Memory::vblankIRQ() {
-    m_irqAcknowledge &= ~4;
-    m_cpu->irq(1);
-    reloadIRQTimer(6);
-}
-
-void Memory::timerIRQ() {
-    m_irqAcknowledge &= ~2;
-    m_cpu->irq(2);
-    reloadIRQTimer(7);
-}
-
-void Memory::reloadIRQTimer(u8 bit) {
-    // Bit 4 = 1: Enable timer interrupt.
-    // Bit 5 = 1: Reload counter as soon as REG_TIMERLOW is written to.
-    // Bit 6 = 1: Reload counter at the beginning of the hblank of the first vblank line (start of each frame).
-    // Bit 7 = 1: Reload counter when it reaches 0.
-    if (m_irqControl & 0x10) {
-        if (m_irqControl & (1 << bit)) {
-            m_targetIRQCycles = m_cpu->getFrameCycles() + static_cast<u32>(static_cast<u64>(m_irqOffset) * CPU_FREQUENCY / IRQ_TIMER_FREQUENCY);
-        }
-    } else {
-        m_targetIRQCycles = 0;
-    }
-}
-
 // Z80 Memory Map:
 // 0x0000-0x7FFF: Z80 BIOS ROM or cartridge ROM (32KB, switchable)
 // 0x8000-0xBFFF: Bank 0 (16KB, bank << 14)
@@ -710,10 +596,6 @@ void Memory::visitState(Visit visit) {
     visit(m_paletteBank);
     visit(m_darkenPalette);
     visit(m_biosTextROMEnabled);
-    visit(m_irqControl);
-    visit(m_irqOffset);
-    visit(m_targetIRQCycles);
-    visit(m_irqAcknowledge);
     visit(m_z80Bank0);
     visit(m_z80Bank1);
     visit(m_z80Bank2);
