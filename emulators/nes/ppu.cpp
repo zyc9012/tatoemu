@@ -454,6 +454,13 @@ void PPU::transferY() {
 // Background Rendering
 // ============================================================================
 
+u16 PPU::getAttributeAddress() const {
+    return 0x23C0 |
+           (m_vramAddr & 0x0C00) |           // Nametable select
+           ((m_vramAddr >> 4) & 0x38) |      // Coarse Y / 4 * 8
+           ((m_vramAddr >> 2) & 0x07);       // Coarse X / 4
+}
+
 void PPU::fetchBackgroundTile() {
     // This is called at specific cycles to fetch background tile data
     // Cycles 1-256 and 321-336 do background fetches (every 8 cycles)
@@ -470,11 +477,7 @@ void PPU::fetchBackgroundTile() {
         case 3:
             // Fetch attribute byte
             {
-                u16 attrAddr = 0x23C0 |
-                              (m_vramAddr & 0x0C00) |           // Nametable select
-                              ((m_vramAddr >> 4) & 0x38) |      // Coarse Y / 4 * 8
-                              ((m_vramAddr >> 2) & 0x07);       // Coarse X / 4
-                u8 attrByte = ppuRead(attrAddr);
+                u8 attrByte = ppuRead(getAttributeAddress());
                 
                 // Select the 2-bit palette for this tile
                 if (m_vramAddr & 0x0002) attrByte >>= 2;        // Right half
@@ -609,30 +612,46 @@ void PPU::evaluateSprites() {
     }
 }
 
-void PPU::loadSpriteTiles() {
-    // Load pattern data for each sprite found during evaluation
-    // This happens during cycles 257-320
-    
-    for (u8 i = 0; i < m_spriteCount; i++) {
-        fetchSpritePattern(i);
-    }
-    
-    // Fill remaining sprite slots with transparent data
-    for (u8 i = m_spriteCount; i < 8; i++) {
-        m_spriteRenderData[i].patternLow = 0;
-        m_spriteRenderData[i].patternHigh = 0;
-        m_spriteRenderData[i].attributes = 0xFF;
-        m_spriteRenderData[i].x = 0xFF;
+void PPU::fetchSpriteTile() {
+    // Each of the 8 sprite slots takes 8 dots: garbage nametable and attribute
+    // reads, then the two pattern bytes. The address bus pattern this leaves is
+    // what MMC3 counts scanlines by.
+    u16 dot = m_cycle - 257;
+    switch (dot & 0x07) {
+        case 0:
+            ppuRead(0x2000 | (m_vramAddr & 0x0FFF));
+            break;
+        case 2:
+            ppuRead(getAttributeAddress());
+            break;
+        case 4:
+            fetchSpritePattern(static_cast<u8>(dot / 8));
+            break;
     }
 }
 
 void PPU::fetchSpritePattern(u8 spriteIndex) {
+    u8 spriteHeight = getSpriteHeight();
+
+    if (spriteIndex >= m_spriteCount) {
+        // Empty slots still fetch tile $FF, which moves A12 like a real sprite
+        u16 patternAddr = spriteHeight == 16
+            ? 0x1FE0
+            : ((m_ppuCtrl & PPUCTRL_SPRITE_TABLE) ? 0x1000 : 0x0000) + 0x0FF0;
+        ppuRead(patternAddr);
+        ppuRead(patternAddr + 8);
+
+        m_spriteRenderData[spriteIndex].patternLow = 0;
+        m_spriteRenderData[spriteIndex].patternHigh = 0;
+        m_spriteRenderData[spriteIndex].attributes = 0xFF;
+        m_spriteRenderData[spriteIndex].x = 0xFF;
+        return;
+    }
+
     u8 y = m_secondaryOAM[spriteIndex * 4 + 0];
     u8 tileIndex = m_secondaryOAM[spriteIndex * 4 + 1];
     u8 attributes = m_secondaryOAM[spriteIndex * 4 + 2];
     u8 x = m_secondaryOAM[spriteIndex * 4 + 3];
-    
-    u8 spriteHeight = getSpriteHeight();
     
     // Calculate row within sprite
     s16 row = static_cast<s16>(m_scanline) - static_cast<s16>(y);
@@ -816,10 +835,12 @@ void PPU::renderPixel() {
 void PPU::step() {
     // Visible scanlines (0-239)
     if (m_scanline < VISIBLE_SCANLINES) {
-        // Sprite evaluation at cycle 257
+        // Sprite evaluation at cycle 257, tile fetches during 257-320
         if (m_cycle == 257 && isRenderingEnabled()) {
             evaluateSprites();
-            loadSpriteTiles();
+        }
+        if (m_cycle >= 257 && m_cycle <= 320 && isRenderingEnabled()) {
+            fetchSpriteTile();
         }
         
         // Background fetching
@@ -901,8 +922,10 @@ void PPU::step() {
             // Also evaluate sprites for first visible scanline
             if (isRenderingEnabled()) {
                 evaluateSprites();
-                loadSpriteTiles();
             }
+        }
+        if (m_cycle >= 257 && m_cycle <= 320 && isRenderingEnabled()) {
+            fetchSpriteTile();
         }
     }
     

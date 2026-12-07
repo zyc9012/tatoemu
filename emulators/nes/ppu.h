@@ -118,11 +118,12 @@ private:
     
     // Nametable mirroring
     u16 mirrorNametableAddress(u16 address) const;
+    u16 getAttributeAddress() const;
     
     // Rendering pipeline
     void renderPixel();
     void evaluateSprites();
-    void loadSpriteTiles();
+    void fetchSpriteTile();
     void fetchBackgroundTile();
     void loadBackgroundShifters();
     void updateShifters();
