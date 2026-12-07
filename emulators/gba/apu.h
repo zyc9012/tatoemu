@@ -84,6 +84,10 @@ private:
         s16 getOutput() const;
     };
 
+    // The PSG channels keep the Game Boy's timing: their periods are counted in
+    // 4.19 MHz clocks, a quarter of the CPU clock the GBA steps them with
+    static constexpr u32 CPU_CYCLES_PER_PSG_CLOCK = 4;
+
     struct WaveChannel {
         bool dacEnabled;
         u16 lengthCounter;
@@ -102,6 +106,7 @@ private:
         void reset();
         void trigger();
         void clockLength();
+        u32 getFrequencyTimerPeriod() const;
         s16 getOutput() const;
     };
 

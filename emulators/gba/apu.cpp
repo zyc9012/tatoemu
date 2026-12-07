@@ -133,7 +133,7 @@ void APU::step(u32 cycles, double gameSpeed) {
 
     // --- Wave channel frequency timer ---
     if (m_wave.enabled) {
-        u32 period = (2048 - m_wave.frequency) * 2;
+        u32 period = m_wave.getFrequencyTimerPeriod();
         if (period > 0) {
             if (cycles >= m_wave.frequencyTimer) {
                 u32 rem = cycles - m_wave.frequencyTimer;
@@ -649,7 +649,7 @@ void APU::SquareChannel::trigger(bool hasSweep) {
     enabled = dacEnabled;
     if (!enabled) return;
     if (lengthCounter == 0) lengthCounter = 64;
-    frequencyTimer = (2048 - frequency) * 4;
+    frequencyTimer = getFrequencyTimerPeriod();
     envelopeTimer = envelopePeriod;
     currentVolume = volume;
     if (hasSweep) {
@@ -703,7 +703,11 @@ void APU::SquareChannel::clockSweep() {
 }
 
 u32 APU::SquareChannel::getFrequencyTimerPeriod() const {
-    return (2048 - frequency) * 4;
+    return (2048 - frequency) * 4 * CPU_CYCLES_PER_PSG_CLOCK;
+}
+
+u32 APU::WaveChannel::getFrequencyTimerPeriod() const {
+    return (2048 - frequency) * 2 * CPU_CYCLES_PER_PSG_CLOCK;
 }
 
 s16 APU::SquareChannel::getOutput() const {
@@ -725,7 +729,7 @@ void APU::WaveChannel::trigger() {
     enabled = dacEnabled;
     if (!enabled) return;
     if (lengthCounter == 0) lengthCounter = 256;
-    frequencyTimer = (2048 - frequency) * 2;
+    frequencyTimer = getFrequencyTimerPeriod();
     wavePosition = 0;
 }
 
@@ -765,8 +769,7 @@ void APU::NoiseChannel::trigger() {
     if (lengthCounter == 0) lengthCounter = 64;
     envelopeTimer = envelopePeriod;
     currentVolume = volume;
-    static const u32 divisors[8] = {8, 16, 32, 48, 64, 80, 96, 112};
-    frequencyTimer = divisors[divisorCode] << clockShift;
+    frequencyTimer = getFrequencyPeriod();
     lfsr = 0;
 }
 
@@ -789,7 +792,7 @@ void APU::NoiseChannel::clockEnvelope() {
 
 u32 APU::NoiseChannel::getFrequencyPeriod() const {
     static const u32 divisors[8] = {8, 16, 32, 48, 64, 80, 96, 112};
-    return divisors[divisorCode] << clockShift;
+    return (divisors[divisorCode] << clockShift) * CPU_CYCLES_PER_PSG_CLOCK;
 }
 
 s16 APU::NoiseChannel::getOutput() const {
