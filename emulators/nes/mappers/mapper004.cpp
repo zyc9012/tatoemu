@@ -1,5 +1,6 @@
 #include "mapper004.h"
 #include "../consts.h"
+#include <algorithm>
 #include <cstring>
 namespace nes {
 
@@ -15,7 +16,7 @@ void Mapper004::reset() {
     m_irqEnable = false;
     m_irqReload = false;
     m_a12Low = false;
-    m_a12LowCycles = 0;
+    m_a12LowSince = 0;
     m_prgRAMEnable = true;
     m_bankData[0] = 0;
     m_bankData[1] = 2;
@@ -125,25 +126,19 @@ void Mapper004::cpuWrite(u16 address, u8 value) {
     }
 }
 
-void Mapper004::clockCPU() {
-    if (m_a12Low && m_a12LowCycles < 0xFF) {
-        m_a12LowCycles++;
-    }
-}
-
 void Mapper004::notifyPPUAddress(u16 address) {
     if (address & 0x1000) {
         // The counter is clocked by A12 rising after at least three CPU cycles
         // low. This filters out the short dips between background fetches when
         // the background uses $1000, so the clock lands on the sprite fetches
         // (dot ~260) or on the next line's prefetch (dot ~324).
-        if (m_a12Low && m_a12LowCycles >= 3) {
+        if (m_a12Low && m_cartridge->getCPUClock() - m_a12LowSince >= 3) {
             clockIRQCounter();
         }
         m_a12Low = false;
     } else if (!m_a12Low) {
         m_a12Low = true;
-        m_a12LowCycles = 0;
+        m_a12LowSince = m_cartridge->getCPUClock();
     }
 }
 
@@ -158,6 +153,17 @@ void Mapper004::clockIRQCounter() {
     if (m_irqCounter == 0 && m_irqEnable) {
         m_cartridge->getCPU()->irq(1);
     }
+}
+
+u8 Mapper004::getA12LowCycles() const {
+    if (!m_a12Low) {
+        return 0;
+    }
+    return static_cast<u8>(std::min<u64>(m_cartridge->getCPUClock() - m_a12LowSince, 0xFF));
+}
+
+void Mapper004::setA12LowCycles(u8 cycles) {
+    m_a12LowSince = m_cartridge->getCPUClock() - cycles;
 }
 
 void Mapper004::saveState(Buffer* buf) {

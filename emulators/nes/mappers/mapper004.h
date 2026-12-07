@@ -12,7 +12,6 @@ public:
     
     void cpuWrite(u16 address, u8 value) override;
     
-    void clockCPU() override;
     void notifyPPUAddress(u16 address) override;
     
     void saveState(Buffer* buf) override;
@@ -30,13 +29,21 @@ protected:
         visit(m_irqReload);
         visit(m_prgRAMEnable);
         visit(m_a12Low);
-        visit(m_a12LowCycles);
+        // Saved as the cycles A12 has been low, since the clock it was
+        // measured against isn't saved
+        u8 a12LowCycles = getA12LowCycles();
+        visit(a12LowCycles);
+        if constexpr (Visit::loading) {
+            setA12LowCycles(a12LowCycles);
+        }
     }
 
     void updateBanks();
     // Maps one 1 KB CHR page; Mapper074 puts some banks in CHR RAM instead
     virtual void mapCHRBank(u16 address, u8 bank);
     void clockIRQCounter();
+    u8 getA12LowCycles() const;
+    void setA12LowCycles(u8 cycles);
     
     u8 m_bankSelect;
     u8 m_bankData[8];
@@ -46,9 +53,9 @@ protected:
     bool m_irqEnable;
     bool m_irqReload;
 
-    // A12 filter: A12 has been low on the PPU bus for this many CPU cycles
+    // A12 filter: A12 has been low on the PPU bus since this CPU cycle
     bool m_a12Low;
-    u8 m_a12LowCycles;
+    u64 m_a12LowSince;
     
     bool m_prgRAMEnable;
 };

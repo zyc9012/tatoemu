@@ -203,6 +203,7 @@ void Cartridge::scanlineCounter() {
 }
 
 void Cartridge::clockCPU() {
+    m_cpuClock++;
     m_mapper->clockCPU();
 }
 

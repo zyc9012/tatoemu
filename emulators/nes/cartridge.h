@@ -73,6 +73,10 @@ public:
     
     // CPU cycle access (for mapper timing)
     u32 getCPUCycles() const;
+    // CPU cycles clocked so far. Unlike getCPUCycles(), which advances once per
+    // instruction, this counts every cycle, so it can time events within one.
+    // It isn't saved: mappers store differences from it.
+    u64 getCPUClock() const { return m_cpuClock; }
     
     // PPU access (for mappers that need scanline/cycle info)
     PPU* getPPU() const { return m_ppu; }
@@ -106,6 +110,7 @@ private:
     fs::path m_romFilename;
     
     bool m_loaded;
+    u64 m_cpuClock = 0;
 };
 
 } // namespace nes
