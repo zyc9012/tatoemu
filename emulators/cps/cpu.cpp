@@ -79,13 +79,7 @@ void CPU::reset() {
     m_cycles = 0;
     m_executing = false;
 
-    if (m_cartridge->getCPSVersion() == 2) {
-        m_cyclesPerFrame = ::cps2::CPU_CYCLES_PER_FRAME;
-    } else if (m_cartridge->isCPS1QSound()) {
-        m_cyclesPerFrame = ::cps1qs::CPU_CYCLES_PER_FRAME;
-    } else {
-        m_cyclesPerFrame = ::cps1::CPU_CYCLES_PER_FRAME;
-    }
+    m_cyclesPerFrame = getBoardTiming(m_cartridge->getBoard()).cpuCyclesPerFrame;
     
     // Set up callbacks - 1:1 match with Musashi interface
     m68k_memory_callbacks callbacks = {};

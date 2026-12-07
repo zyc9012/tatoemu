@@ -41,8 +41,10 @@ void Audio::setCartridge(Cartridge* cartridge) {
 }
 
 void Audio::reset() {
+    m_board = m_cartridge->getBoard();
+
     // Reset sound chips
-    if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1) {
         // Initialize YM2151
         m_ym2151.init(3579540, m_sampleRate);
         m_ym2151.setIrqHandler([this](bool asserted) { m_soundCPU->irq(asserted); });
@@ -58,16 +60,9 @@ void Audio::reset() {
     }
 
     // Cache timing constants
-    if (m_cartridge->getCPSVersion() == 2) {
-        m_soundCPUCyclesPerFrame = ::cps2::SOUND_CPU_CYCLES_PER_FRAME;
-        m_soundCPUFrequency = ::cps2::SOUND_CPU_FREQUENCY;
-    } else if (m_cartridge->isCPS1QSound()) {
-        m_soundCPUCyclesPerFrame = ::cps1qs::SOUND_CPU_CYCLES_PER_FRAME;
-        m_soundCPUFrequency = ::cps1qs::SOUND_CPU_FREQUENCY;
-    } else {
-        m_soundCPUCyclesPerFrame = ::cps1::SOUND_CPU_CYCLES_PER_FRAME;
-        m_soundCPUFrequency = ::cps1::SOUND_CPU_FREQUENCY;
-    }
+    BoardTiming timing = getBoardTiming(m_board);
+    m_soundCPUCyclesPerFrame = timing.soundCPUCyclesPerFrame;
+    m_soundCPUFrequency = timing.soundCPUFrequency;
     m_nextSampleCycle = 0.0;
 
     // Set ROM data
@@ -80,7 +75,7 @@ void Audio::setROMData() {
     u32 sampleSize = m_cartridge->getSoundSampleSize();
 
     if (sampleData && sampleSize > 0) {
-        if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+        if (m_board == Board::CPS1) {
             // CPS1: MSM6295 samples
             m_msm6295.setBank(sampleData, 0, sampleSize - 1);
         } else {
@@ -93,7 +88,7 @@ void Audio::setROMData() {
 void Audio::setSampleRate(u32 sampleRate) {
     m_sampleRate = sampleRate;
 
-    if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1) {
         m_ym2151.setSampleRate(sampleRate);
         m_msm6295.setSampleRate(7576, sampleRate);
     } else {
@@ -106,7 +101,7 @@ void Audio::setVolume(float volume) {
 }
 
 u8 Audio::readPort(u16 port) {
-    if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1) {
         // CPS1: YM2151 and MSM6295
         // YM2151 status register (port 0x01)
         if (port == 0x01) {
@@ -116,7 +111,7 @@ u8 Audio::readPort(u16 port) {
         if (port == 0x02) {
             return m_msm6295.readStatus();
         }
-    } else if (m_cartridge->isCPS1QSound()) {
+    } else if (m_board == Board::CPS1QSound) {
         // QSound status register (port 0x07)
         if (port == 0x07) {
             return readQSound();
@@ -131,7 +126,7 @@ u8 Audio::readQSound() {
 }
 
 void Audio::writePort(u16 port, u8 value) {
-    if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1) {
         // CPS1: YM2151 and MSM6295
         if (port == 0x00) {
             m_ym2151RegSelect = value;
@@ -155,7 +150,7 @@ void Audio::writeQSound(u16 port, u16 value) {
 void Audio::renderAndMixOneSample() {
     float left, right;
 
-    if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1) {
         // CPS1: YM2151 (1 sample into local buffers)
         s16 ymL, ymR;
         m_ym2151.update(&ymL, &ymR, 1);
@@ -225,7 +220,7 @@ void Audio::visitState(Visit visit) {
 void Audio::saveState(Buffer* buf) {
     visitState(StateWriter{buf});
 
-    if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1) {
         m_ym2151.saveState(buf);
         m_msm6295.saveState(buf);
     } else {
@@ -236,7 +231,7 @@ void Audio::saveState(Buffer* buf) {
 void Audio::loadState(Buffer* buf) {
     visitState(StateReader{buf});
 
-    if (m_cartridge->getCPSVersion() == 1 && !m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1) {
         m_ym2151.loadState(buf);
         m_msm6295.loadState(buf);
     } else {

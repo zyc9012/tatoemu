@@ -39,7 +39,6 @@ public:
     void loadState(Buffer* buf);
     
     // Set CPS version for timer configuration
-    void setCPSVersion(u8 version);
 
 protected:
     template <typename Visit> void visitState(Visit visit);
@@ -52,7 +51,6 @@ protected:
     Cartridge* m_cartridge;
     
     // CPS2 timer-based interrupt (252 Hz)
-    u8 m_cpsVersion;
     u32 m_timerAccumulator;
     u32 m_timerPeriod;
 };

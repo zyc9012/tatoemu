@@ -14,51 +14,34 @@ constexpr double TARGET_FPS = 59.6294;
 // Memory sizes (shared)
 constexpr u32 VRAM_SIZE = 192 * 1024;  // 192 KB VRAM
 
-constexpr u32 CPU_CYCLES_PER_STEP = 50;
+// The three boards differ in memory map, sound hardware and timing. CPS1
+// QSound games run CPS1 video with the CPS2 sound system.
+enum class Board : u8 {
+    CPS1,
+    CPS1QSound,
+    CPS2,
+};
+
+struct BoardTiming {
+    u32 cpuFrequency;
+    u32 soundCPUFrequency;
+    u32 cpuCyclesPerFrame;
+    u32 soundCPUCyclesPerFrame;
+};
+
+constexpr BoardTiming makeBoardTiming(u32 cpuFrequency, u32 soundCPUFrequency) {
+    return { cpuFrequency, soundCPUFrequency,
+             static_cast<u32>(cpuFrequency / TARGET_FPS),
+             static_cast<u32>(soundCPUFrequency / TARGET_FPS) };
+}
+
+constexpr BoardTiming getBoardTiming(Board board) {
+    switch (board) {
+        case Board::CPS1:       return makeBoardTiming(10000000, 4000000);
+        case Board::CPS1QSound: return makeBoardTiming(10000000, 8000000);
+        case Board::CPS2:       return makeBoardTiming(16000000, 8000000);
+    }
+    return makeBoardTiming(10000000, 4000000);
+}
 
 } // namespace cps
-
-namespace cps1 {
-
-// Frame rate (CPS1 runs at ~59.63 Hz)
-constexpr double TARGET_FPS = 59.6294;
-
-// CPU frequencies
-constexpr u32 CPU_FREQUENCY = 10000000;  // 10 MHz (68000)
-constexpr u32 SOUND_CPU_FREQUENCY = 4000000;  // 4 MHz (Z80)
-
-// Cycles per frame
-constexpr u32 CPU_CYCLES_PER_FRAME = static_cast<u32>(CPU_FREQUENCY / TARGET_FPS);
-constexpr u32 SOUND_CPU_CYCLES_PER_FRAME = static_cast<u32>(SOUND_CPU_FREQUENCY / TARGET_FPS);
-
-} // namespace cps1
-
-namespace cps1qs {
-
-// Frame rate (CPS1 runs at ~59.63 Hz)
-constexpr double TARGET_FPS = 59.6294;
-
-// CPU frequencies
-constexpr u32 CPU_FREQUENCY = 10000000;  // 10 MHz (68000)
-constexpr u32 SOUND_CPU_FREQUENCY = 8000000;  // 8 MHz (Z80)
-
-// Cycles per frame
-constexpr u32 CPU_CYCLES_PER_FRAME = static_cast<u32>(CPU_FREQUENCY / TARGET_FPS);
-constexpr u32 SOUND_CPU_CYCLES_PER_FRAME = static_cast<u32>(SOUND_CPU_FREQUENCY / TARGET_FPS);
-
-} // namespace cps1qs
-
-namespace cps2 {
-
-// Frame rate (CPS2 runs at ~59.63 Hz)
-constexpr double TARGET_FPS = 59.6294;
-
-// CPU frequencies
-constexpr u32 CPU_FREQUENCY = 16000000;  // 16 MHz (68000 - faster than CPS1)
-constexpr u32 SOUND_CPU_FREQUENCY = 8000000;  // 8 MHz (Z80)
-
-// Cycles per frame
-constexpr u32 CPU_CYCLES_PER_FRAME = static_cast<u32>(CPU_FREQUENCY / TARGET_FPS);
-constexpr u32 SOUND_CPU_CYCLES_PER_FRAME = static_cast<u32>(SOUND_CPU_FREQUENCY / TARGET_FPS);
-
-} // namespace cps2

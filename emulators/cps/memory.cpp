@@ -71,11 +71,9 @@ Memory::Memory()
     , m_n664001(0) {
 }
 
-u8 Memory::getCPSVersion() const {
-    return m_cartridge->getCPSVersion();
-}
-
 void Memory::reset() {
+    m_board = m_cartridge->getBoard();
+
     // Clear RAM
     m_workRAM.fill(0);
     m_soundRAM.fill(0);
@@ -83,13 +81,11 @@ void Memory::reset() {
     // Reset Z80 bank
     m_z80Bank = 0;
     
-    u8 cpsVer = getCPSVersion();
-    
     // Initialize EEPROM
-    if (cpsVer == 2) {
+    if (m_board == Board::CPS2) {
         m_eeprom.initialize(&cps2EEPROMInterface);
         m_eeprom.reset();
-    } else if (cpsVer == 1 && m_cartridge->isCPS1QSound()) {
+    } else if (m_board == Board::CPS1QSound) {
         m_eeprom.initialize(&cps1QsoundEEPROMInterface);
         m_eeprom.reset();
     }
@@ -130,31 +126,29 @@ void Memory::reset() {
 // ============================================================================
 
 u8 Memory::read8(u32 address) {
-    u8 cpsVer = getCPSVersion();
-    
     // ROM (0x000000-0x3FFFFF) - use decrypted ROM for instruction fetches
     if (address < 0x400000) {
         return m_cartridge->readROM8(address);
     }
     
     // CPS2-specific: CPS2 Registers (0x400000-0x40000F)
-    if (cpsVer == 2 && address >= 0x400000 && address <= 0x40000F) {
+    if (m_board == Board::CPS2 && address >= 0x400000 && address <= 0x40000F) {
         return m_frgRegs[address & 0x0F];
     }
     
     // CPS2-specific: Extra RAM (0x660000-0x663FFF)
-    if (cpsVer == 2 && address >= 0x660000 && address <= 0x663FFF) {
+    if (m_board == Board::CPS2 && address >= 0x660000 && address <= 0x663FFF) {
         return m_extraRAM[address - 0x660000];
     }
     
     // CPS2-specific: 0x664001 register
-    if (cpsVer == 2 && address == 0x664001) {
+    if (m_board == Board::CPS2 && address == 0x664001) {
         return m_n664001;
     }
     
     // CPS2-specific: QSound shared RAM (0x618000-0x619FFF)
     // Only odd addresses are valid (even addresses return 0xFF)
-    if (cpsVer == 2 && address >= 0x618000 && address <= 0x619FFF) {
+    if (m_board == Board::CPS2 && address >= 0x618000 && address <= 0x619FFF) {
         // Even addresses return 0xFF
         if ((address & 1) == 0) {
             return 0xFF;
@@ -166,7 +160,7 @@ u8 Memory::read8(u32 address) {
     }
     
     // CPS2-specific: Object RAM (0x708000-0x70FFFF with bank switching)
-    if (cpsVer == 2 && address >= 0x708000 && address <= 0x70FFFF) {
+    if (m_board == Board::CPS2 && address >= 0x708000 && address <= 0x70FFFF) {
         // Bank switching: addresses 0x708000-0x70FFFF map to 32KB banks
         u32 bankOffset = m_objectBank ? 0x8000 : 0x0000;
         u32 localAddr = (address - 0x708000) + bankOffset;
@@ -188,7 +182,7 @@ u8 Memory::read8(u32 address) {
     
     // QSound shared RAM (0xF18000-0xF19FFF and 0xF1E000-0xF1FFFF, CPS1 QSound only)
     // QSound EEPROM read (0xF1C000-0xF1C007, CPS1 QSound only)
-    if (getCPSVersion() == 1 && m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1QSound) {
         if (address >= 0xF18000 && address <= 0xF19FFF) {
             if (address & 1) {
                 u32 ramIndex = (address & 0x1FFF) >> 1;  // 0x000-0x0FFF
@@ -209,7 +203,7 @@ u8 Memory::read8(u32 address) {
     }
 
     // QSound ROM (encrypted) access (0xF00000-0xF0FFFF, CPS1 QSound only)
-    if (getCPSVersion() == 1 && m_cartridge->isCPS1QSound() &&
+    if (m_board == Board::CPS1QSound &&
         address >= 0xF00000 && address <= 0xF0FFFF) {
         if (address & 1) {
             return 0xFF;
@@ -285,34 +279,32 @@ u32 Memory::read32Data(u32 address) {
 }
 
 void Memory::write8(u32 address, u8 value) {
-    u8 cpsVer = getCPSVersion();
-    
     // ROM is read-only
     if (address < 0x400000) {
         return;
     }
     
     // CPS2-specific: CPS2 Registers (0x400000-0x40000F)
-    if (cpsVer == 2 && address >= 0x400000 && address <= 0x40000F) {
+    if (m_board == Board::CPS2 && address >= 0x400000 && address <= 0x40000F) {
         m_frgRegs[address & 0x0F] = value;
         return;
     }
     
     // CPS2-specific: Extra RAM (0x660000-0x663FFF)
-    if (cpsVer == 2 && address >= 0x660000 && address <= 0x663FFF) {
+    if (m_board == Board::CPS2 && address >= 0x660000 && address <= 0x663FFF) {
         m_extraRAM[address - 0x660000] = value;
         return;
     }
     
     // CPS2-specific: 0x664001 register (frame toggle/counter)
-    if (cpsVer == 2 && address == 0x664001) {
+    if (m_board == Board::CPS2 && address == 0x664001) {
         m_n664001 = value;
         return;
     }
     
     // CPS2-specific: QSound shared RAM (0x618000-0x619FFF)
     // Only odd addresses are valid (even addresses are ignored)
-    if (cpsVer == 2 && address >= 0x618000 && address <= 0x619FFF) {
+    if (m_board == Board::CPS2 && address >= 0x618000 && address <= 0x619FFF) {
         // Even addresses are ignored
         if ((address & 1) == 0) {
             return;
@@ -325,7 +317,7 @@ void Memory::write8(u32 address, u8 value) {
     }
     
     // CPS2-specific: Object RAM (0x708000-0x70FFFF with bank switching)
-    if (cpsVer == 2 && address >= 0x708000 && address <= 0x70FFFF) {
+    if (m_board == Board::CPS2 && address >= 0x708000 && address <= 0x70FFFF) {
         // Bank switching: addresses 0x708000-0x70FFFF map to 32KB banks
         u32 bankOffset = m_objectBank ? 0x8000 : 0x0000;
         u32 localAddr = (address - 0x708000) + bankOffset;
@@ -343,7 +335,7 @@ void Memory::write8(u32 address, u8 value) {
     
     // QSound shared RAM (0xF18000-0xF19FFF and 0xF1E000-0xF1FFFF, CPS1 QSound only)
     // QSound EEPROM write (0xF1C000-0xF1C007, CPS1 QSound only)
-    if (getCPSVersion() == 1 && m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1QSound) {
         if (address >= 0xF18000 && address <= 0xF19FFF) {
             if (address & 1) {
                 u32 ramIndex = (address & 0x1FFF) >> 1;  // 0x000-0x0FFF
@@ -438,11 +430,10 @@ void Memory::writeVRAM32(u32 address, u32 value) {
 // ============================================================================
 
 u8 Memory::readPort(u16 port) {
-    u8 cpsVer = getCPSVersion();
-    u8 value = 0xFF;
+u8 value = 0xFF;
     
     // CPS2-specific ports
-    if (cpsVer == 2) {
+    if (m_board == Board::CPS2) {
         if (port == 0x020) {
             return ~m_controller->readPort(port);
         }
@@ -491,7 +482,7 @@ u8 Memory::readPort(u16 port) {
                 }
             }
         }
-    } else if (m_cartridge->isCPS1QSound()) {
+    } else if (m_board == Board::CPS1QSound) {
         if (port == 0xC007) {
             // CPS1 QSound EEPROM read
             return m_eeprom.read();
@@ -557,7 +548,7 @@ u8 Memory::readPort(u16 port) {
     // CPS Registers (0x100-0x1FF)
     if (port >= 0x100 && port < 0x200) {
         // CPS1-specific: Board ID
-        if (cpsVer == 1) {
+        if (m_board != Board::CPS2) {
             // Check if this is the board ID location
             if (port == (0x100 + m_boardId[0])) {
                 return m_boardId[1];
@@ -576,10 +567,8 @@ u8 Memory::readPort(u16 port) {
 }
 
 void Memory::writePort(u16 port, u8 value) {
-    u8 cpsVer = getCPSVersion();
-    
     // CPS2-specific ports
-    if (cpsVer == 2) {
+    if (m_board == Board::CPS2) {
         // Port 0x040: EEPROM write control
         if (port == 0x040) {
             m_eeprom.write(value & 0x20, value & 0x40, value & 0x10);
@@ -594,7 +583,7 @@ void Memory::writePort(u16 port, u8 value) {
             return;
         }
     } else {
-        if (m_cartridge->isCPS1QSound()) {
+        if (m_board == Board::CPS1QSound) {
             // CPS1 QSound EEPROM write
             if (port == 0xC007) {
                 m_eeprom.write(value & 0x40, value & 0x80, value & 0x01);
@@ -637,8 +626,6 @@ void Memory::writePort(u16 port, u8 value) {
 // ============================================================================
 
 u8 Memory::readZ80(u32 address) {
-    u8 cpsVer = getCPSVersion();
-    
     // Sound ROM (0x0000-0x7FFF) - common
     if (address < 0x8000) {
         return m_cartridge->readSoundROM8(address);
@@ -651,9 +638,9 @@ u8 Memory::readZ80(u32 address) {
         return m_cartridge->readSoundROM8(romAddress);
     }
     
-    if (cpsVer == 1) {
+    if (m_board != Board::CPS2) {
         // Check if this is a QSound game
-        bool isQSound = m_cartridge->isCPS1QSound();
+        bool isQSound = m_board == Board::CPS1QSound;
 
         if (isQSound) {
             // CPS1 QSound: Z80 RAM (0xC000-0xCFFF) - 4KB
@@ -744,7 +731,7 @@ u8 Memory::readZ80(u32 address) {
         
         // CPS2: Z80 RAM (0xF000-0xFFFF)
         if (address >= 0xF000 && address <= 0xFFFF) {
-            if (cpsVer == 1) {
+            if (m_board != Board::CPS2) {
                 // Special registers in RAM area
                 if (address == 0xF008) {
                     return m_soundCommand;
@@ -763,17 +750,15 @@ u8 Memory::readZ80(u32 address) {
 }
 
 u8 Memory::readZ80Opcode(u32 address) {
-    u8 cpsVer = getCPSVersion();
-    
     // For CPS2, opcode fetches from 0xD000-0xEFFF map directly to ROM
     // (while data reads from this range use QSound handlers)
-    if (cpsVer == 2 && address >= 0xD000 && address < 0xF000) {
+    if (m_board == Board::CPS2 && address >= 0xD000 && address < 0xF000) {
         // Map 0xD000-0xEFFF directly to ROM
         return m_cartridge->readSoundROM8(address);
     }
     
     // For CPS1 QSound games, opcode fetches from 0x0000-0x7FFF map to the second half of the decrypted opcodes
-    if (cpsVer == 1 && m_cartridge && m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1QSound) {
         // Starting from the second half of the ROM
         u32 baseOffset = m_cartridge->getSoundROMSize() / 2;
 
@@ -793,10 +778,8 @@ u8 Memory::readZ80Opcode(u32 address) {
 }
 
 u8 Memory::readZ80OpcodeArg(u32 address) {
-    u8 cpsVer = getCPSVersion();
-    
     // For CPS1 QSound games, opcode arg fetches from 0x0000-0x7FFF map to the first half of the decrypted opcodes
-    if (cpsVer == 1 && m_cartridge && m_cartridge->isCPS1QSound()) {
+    if (m_board == Board::CPS1QSound) {
         // Starting from the first half of the ROM
         if (address < 0x8000) {
             return m_cartridge->readSoundROM8(address);
@@ -814,8 +797,6 @@ u8 Memory::readZ80OpcodeArg(u32 address) {
 }
 
 void Memory::writeZ80(u32 address, u8 value) {
-    u8 cpsVer = getCPSVersion();
-    
     // Sound ROM is read-only
     if (address < 0x8000) {
         return;
@@ -826,9 +807,9 @@ void Memory::writeZ80(u32 address, u8 value) {
         return;
     }
     
-    if (cpsVer == 1) {
+    if (m_board != Board::CPS2) {
         // Check if this is a QSound game
-        bool isQSound = m_cartridge->isCPS1QSound();
+        bool isQSound = m_board == Board::CPS1QSound;
 
         if (isQSound) {
             // CPS1 QSound: Z80 RAM (0xC000-0xCFFF) - 4KB
@@ -989,18 +970,17 @@ void Memory::writeZ80(u32 address, u8 value) {
 
 template <typename Visit>
 void Memory::visitState(Visit visit) {
-    u8 cpsVer = getCPSVersion();
 
     visit(m_workRAM);
     visit(m_soundRAM);
 
-    if (cpsVer == 1) {
+    if (m_board != Board::CPS2) {
         visit(m_protCalc);
         visit(m_memProt);
         visit(m_boardId);
     }
 
-    if (cpsVer == 2) {
+    if (m_board == Board::CPS2) {
         visit(m_extraRAM);
         visit(m_objRAM);
         visit(m_frgRegs);

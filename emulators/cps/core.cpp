@@ -4,8 +4,7 @@
 
 namespace cps {
 
-Core::Core()
-    : m_cpsVersion(1) {
+Core::Core() {
 }
 
 bool Core::initialize() {
@@ -61,22 +60,7 @@ bool Core::loadROM(const fs::path& filename) {
         return false;
     }
     
-    // Get CPS version from cartridge
-    m_cpsVersion = m_cartridge->getCPSVersion();
-    
-    // Set CPS version in cartridge if not already set
-    if (m_cpsVersion == 0) {
-        // Determine from game info
-        const GameInfo* gameInfo = m_cartridge->getGameInfo();
-        if (gameInfo) {
-            m_cpsVersion = gameInfo->cpsVer;
-            m_cartridge->setCPSVersion(m_cpsVersion);
-        }
-    }
-
-    // Set CPS version on components that need it
-    m_soundCPU->setCPSVersion(m_cpsVersion);
-    m_controller->setCPSVersion(m_cpsVersion);
+    m_controller->setCPSVersion(m_cartridge->getCPSVersion());
     
     // Reset all components
     m_cartridge->reset();

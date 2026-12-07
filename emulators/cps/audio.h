@@ -52,6 +52,8 @@ private:
     CPU* m_cpu;
     Memory* m_memory;
     Cartridge* m_cartridge;
+    // Set at reset; until then the board's sound chips aren't set up
+    Board m_board = Board::CPS1;
     ::AudioDevice* m_audioDevice;
     
     u32 m_sampleRate;

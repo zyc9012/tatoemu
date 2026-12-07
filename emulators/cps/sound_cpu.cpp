@@ -11,7 +11,6 @@ SoundCPU::SoundCPU()
     , m_audio(nullptr)
     , m_cycles(0)
     , m_cartridge(nullptr)
-    , m_cpsVersion(1)
     , m_timerAccumulator(0)
     , m_timerPeriod(0) {
     Z80::MemoryInterface mem{};
@@ -44,29 +43,15 @@ void SoundCPU::reset() {
     m_cycles = 0;
     m_timerAccumulator = 0;
 
-    if (m_cartridge->getCPSVersion() == 2) {
-        m_cyclesPerFrame = ::cps2::SOUND_CPU_CYCLES_PER_FRAME;
-    } else if (m_cartridge->isCPS1QSound()) {
-        m_cyclesPerFrame = ::cps1qs::SOUND_CPU_CYCLES_PER_FRAME;
-    } else {
-        m_cyclesPerFrame = ::cps1::SOUND_CPU_CYCLES_PER_FRAME;
-    }
+    Board board = m_cartridge->getBoard();
+    BoardTiming timing = getBoardTiming(board);
+    m_cyclesPerFrame = timing.soundCPUCyclesPerFrame;
 
-    // Calculate timer period for CPS2 (252 Hz interrupt rate)
-    if (m_cpsVersion == 2 || (m_cpsVersion == 1 && m_cartridge->isCPS1QSound())) {
-        if (m_cartridge->isCPS1QSound()) {
-            m_timerPeriod = cps1qs::SOUND_CPU_FREQUENCY / 252;
-        } else {
-            m_timerPeriod = cps2::SOUND_CPU_FREQUENCY / 252;
-        }
-    } else {
-        m_timerPeriod = 0;  // CPS1 uses YM2151 interrupts, not timer
-    }
+    // The QSound boards interrupt the Z80 at 252 Hz; plain CPS1 boards take
+    // their interrupts from the YM2151 instead
+    m_timerPeriod = board == Board::CPS1 ? 0 : timing.soundCPUFrequency / 252;
 }
 
-void SoundCPU::setCPSVersion(u8 version) {
-    m_cpsVersion = version;
-}
 
 u32 SoundCPU::step(u32 cycles) {
     u32 totalExecuted = 0;

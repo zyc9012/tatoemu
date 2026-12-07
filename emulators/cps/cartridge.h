@@ -2,6 +2,7 @@
 
 #include "../types.h"
 #include "db.h"
+#include "consts.h"
 #include "../components/buffer.h"
 #include <filesystem>
 #include <string>
@@ -58,10 +59,12 @@ public:
     
     // CPS version
     u8 getCPSVersion() const { return m_cpsVer; }
-    void setCPSVersion(u8 version) { m_cpsVer = version; }
 
     // QSound detection
     bool isCPS1QSound() const { return m_gameInfo && (m_gameInfo->flags & GAME_FLAG_CPS1_QSOUND); }
+    Board getBoard() const {
+        return m_cpsVer == 2 ? Board::CPS2 : isCPS1QSound() ? Board::CPS1QSound : Board::CPS1;
+    }
     
     // Game info access
     const GameInfo* getGameInfo() const { return m_gameInfo; }

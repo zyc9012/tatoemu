@@ -2,6 +2,7 @@
 
 #include "../types.h"
 #include "db.h"
+#include "consts.h"
 #include "../components/eeprom/eeprom.h"
 #include <array>
 #include "../components/buffer.h"
@@ -72,6 +73,7 @@ private:
     Audio* m_audio;
     Cartridge* m_cartridge;
     Controller* m_controller;
+    Board m_board = Board::CPS1;
     
     // RAM banks (common)
     std::array<u8, 64 * 1024> m_workRAM;      // 0xFF0000-0xFFFFFF (64KB)
@@ -125,9 +127,6 @@ private:
     
     // EEPROM
     EEPROM m_eeprom;
-    
-    // Helper to get CPS version from cartridge
-    u8 getCPSVersion() const;
 };
 
 } // namespace cps
