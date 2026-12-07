@@ -138,8 +138,7 @@ private:
     // Background pixel
     u8 getBackgroundPixel() const;
     
-    // Sprite pixel (returns pixel color and sprite index)
-    u8 getSpritePixel(u8& spriteIndex, bool& priority) const;
+    void buildSpriteLine();
     
     // Rendering state checks (private helpers)
     bool isBackgroundEnabled() const;
@@ -197,6 +196,16 @@ private:
     // Sprite rendering
     u8 m_spriteCount;       // Number of sprites on current scanline
     std::array<SpriteRenderData, 8> m_spriteRenderData;  // Sprites to render
+
+    // The frontmost opaque sprite pixel at each x of the line being drawn,
+    // rebuilt from m_spriteRenderData whenever that changes
+    struct SpriteLinePixel {
+        u8 color = 0;  // Palette index; 0 is transparent
+        bool behindBackground = false;
+        bool isSprite0 = false;
+    };
+    std::array<SpriteLinePixel, SCREEN_WIDTH> m_spriteLine;
+    bool m_spriteLineDirty = true;
     bool m_sprite0OnScanline;   // Is sprite 0 on current scanline?
     bool m_sprite0HitPossible;  // Can sprite 0 hit occur?
     

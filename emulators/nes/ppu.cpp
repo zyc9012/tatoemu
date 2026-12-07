@@ -156,6 +156,7 @@ void PPU::reset() {
     for (auto& sprite : m_spriteRenderData) {
         sprite = {};
     }
+    m_spriteLineDirty = true;
 }
 
 // ============================================================================
@@ -638,6 +639,7 @@ void PPU::evaluateSprites() {
     m_spriteCount = 0;
     m_sprite0OnScanline = false;
     m_secondaryOAM.fill(0xFF);
+    m_spriteLineDirty = true;
     
     u8 spriteHeight = getSpriteHeight();
     
@@ -706,6 +708,7 @@ void PPU::fetchSpriteTile() {
 
 void PPU::fetchSpritePattern(u8 spriteIndex) {
     u8 spriteHeight = getSpriteHeight();
+    m_spriteLineDirty = true;
 
     if (spriteIndex >= m_spriteCount) {
         // Empty slots still fetch tile $FF, which moves A12 like a real sprite
@@ -778,37 +781,28 @@ void PPU::fetchSpritePattern(u8 spriteIndex) {
     m_spriteRenderData[spriteIndex].x = x;
 }
 
-u8 PPU::getSpritePixel(u8& spriteIndex, bool& priority) const {
-    if (!isSpriteEnabled()) return 0;
-    
-    // Check left 8 pixel masking
-    if (m_cycle <= 8 && !(m_ppuMask & PPUMASK_SHOW_SPR_LEFT)) return 0;
-    
-    // Check each sprite to find the first non-transparent pixel
-    for (u8 i = 0; i < m_spriteCount; i++) {
-        // Calculate X offset within sprite
-        s16 offset = static_cast<s16>(m_cycle - 1) - static_cast<s16>(m_spriteRenderData[i].x);
-        
-        if (offset >= 0 && offset < 8) {
-            u8 bitSelect = 7 - offset;
-            
-            u8 pixel = 0;
-            if (m_spriteRenderData[i].patternLow & (1 << bitSelect)) pixel |= 0x01;
-            if (m_spriteRenderData[i].patternHigh & (1 << bitSelect)) pixel |= 0x02;
-            
-            // Skip transparent pixels
-            if (pixel == 0) continue;
-            
-            spriteIndex = i;
-            priority = (m_spriteRenderData[i].attributes & OAM_PRIORITY) != 0;
-            
-            // Return full palette index (0x10 for sprite palette + palette number + pixel)
-            u8 palette = m_spriteRenderData[i].attributes & OAM_PALETTE;
-            return 0x10 | (palette << 2) | pixel;
+void PPU::buildSpriteLine() {
+    m_spriteLine.fill({});
+
+    // Lower-numbered sprites win where they overlap, so draw them last
+    for (int i = m_spriteCount - 1; i >= 0; i--) {
+        const SpriteRenderData& sprite = m_spriteRenderData[i];
+        for (u16 column = 0; column < 8 && sprite.x + column < SCREEN_WIDTH; column++) {
+            u8 bit = 7 - column;
+            u8 pixel = ((sprite.patternLow >> bit) & 0x01) | (((sprite.patternHigh >> bit) & 0x01) << 1);
+            if (pixel == 0) {
+                continue;
+            }
+
+            SpriteLinePixel& out = m_spriteLine[sprite.x + column];
+            // Full palette index: sprite palettes start at 0x10
+            out.color = 0x10 | ((sprite.attributes & OAM_PALETTE) << 2) | pixel;
+            out.behindBackground = (sprite.attributes & OAM_PRIORITY) != 0;
+            out.isSprite0 = sprite.oamIndex == 0;
         }
     }
-    
-    return 0;
+
+    m_spriteLineDirty = false;
 }
 
 // ============================================================================
@@ -819,9 +813,15 @@ void PPU::renderPixel() {
     if (m_cycle == 0 || m_cycle > 256 || m_scanline >= 240) return;
     
     u8 bgPixel = getBackgroundPixel();
-    u8 spriteIndex = 0;
-    bool spritePriority = false;
-    u8 spritePixel = getSpritePixel(spriteIndex, spritePriority);
+
+    SpriteLinePixel sprite{};
+    if (isSpriteEnabled() && (m_cycle > 8 || (m_ppuMask & PPUMASK_SHOW_SPR_LEFT))) {
+        if (m_spriteLineDirty) {
+            buildSpriteLine();
+        }
+        sprite = m_spriteLine[m_cycle - 1];
+    }
+    u8 spritePixel = sprite.color;
     
     u8 finalPixel = 0;
     
@@ -836,7 +836,7 @@ void PPU::renderPixel() {
     // Sprite 0 hit detection
     // Hit occurs when both BG and sprite 0 are opaque, and rendering is enabled
     if (m_sprite0OnScanline && spriteOpaque && bgOpaque &&
-        m_spriteRenderData[spriteIndex].oamIndex == 0 &&
+        sprite.isSprite0 &&
         m_cycle != 256 && isBackgroundEnabled() && isSpriteEnabled()) {
         
         // Don't set sprite 0 hit in the leftmost 8 pixels if clipping is enabled
@@ -858,7 +858,7 @@ void PPU::renderPixel() {
         finalPixel = spritePixel;
     } else {
         // Both opaque - use priority
-        if (spritePriority) {
+        if (sprite.behindBackground) {
             // Sprite behind background
             finalPixel = bgPixel;
         } else {
@@ -1065,6 +1065,7 @@ void PPU::saveState(Buffer* buf) {
 
 void PPU::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    m_spriteLineDirty = true;
 }
 
 } // namespace nes
