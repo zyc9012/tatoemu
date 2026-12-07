@@ -412,54 +412,38 @@ void Video::renderSprites() {
 }
 
 void Video::calcSpriteBankLimit() {
-    // Determine the highest sprite "bank" we might need to process, based on
-    // the hardware per-scanline sprite strip limit (96).
-    constexpr u32 MAX_SPRITEBANK_LINE = 0x60;     // 96 sprite banks per scanline
+    // The hardware draws at most 96 strips per line, so strips that come after
+    // the 96th on every line they cover can be skipped. Strips are counted in
+    // order on each visible line until a line is full.
+    constexpr u32 maxStripsPerLine = 96;
+    constexpr u32 visibleLines = 240;
+    std::array<u8, visibleLines> lineCount{};
 
+    // SCB2 holds the Y position, the size and the chain bit, big-endian
+    const u8* scb2 = &m_graphicsRAM[0x10400];
+    s32 y = 0;
+    s32 size = 0;
     u32 maxSpriteBank = 0;
 
-    // SCB2 (0x10400) contains Y position + size + chain bit.
-    // We scan visible lines (240) and count how many banks could be active.
-    s32 bankYPos = 0;
-    s32 bankSize = 0;
+    for (u32 bank = 0; bank < MAX_SPRITE_BANKS; bank++) {
+        u16 attrib02 = static_cast<u16>((scb2[bank * 2] << 8) | scb2[bank * 2 + 1]);
 
-    const u8* scb2 = &m_graphicsRAM[0x10400];
+        // A chained strip reuses the Y position and size of the one before
+        if ((attrib02 & 0x40) == 0) {
+            y = (0x0200 - (attrib02 >> 7)) & 0x01FF;
+            size = attrib02 & 0x3F;
+        }
+        if (size == 0) {
+            continue;
+        }
 
-    for (u32 yLine = 0; yLine < 240; yLine++) {
-        u32 yCount = 0;
-
-        for (u32 bank = 0; bank < MAX_SPRITE_BANKS; bank++) {
-            // Read big-endian u16 directly from SCB2
-            const u32 offset = bank * 2;
-            const u16 attrib02 = (scb2[offset] << 8) | scb2[offset + 1];
-
-            // If not chained (bit 6 clear), update Y/size for this strip.
-            // If chained, the hardware reuses the previous strip's Y/size.
-            if ((attrib02 & 0x40) == 0) {
-                bankYPos = (0x0200 - (attrib02 >> 7)) & 0x01FF;
-                bankSize = attrib02 & 0x3F;
-            }
-
-            if (bankSize == 0) {
-                continue;
-            }
-
-            const bool activeOnThisLine =
-                (bankSize >= 0x20) ||
-                (((static_cast<s32>(yLine) - bankYPos) & 0x01FF) < (bankSize << 4));
-
-            if (!activeOnThisLine) {
-                continue;
-            }
-
-            yCount++;
-
-            if (bank + 1 > maxSpriteBank) {
+        // The lines the strip covers, wrapping at 512; 0x20 and up covers all
+        u32 height = size >= 0x20 ? 512 : static_cast<u32>(size) << 4;
+        for (u32 i = 0; i < height; i++) {
+            u32 line = (static_cast<u32>(y) + i) & 0x01FF;
+            if (line < visibleLines && lineCount[line] < maxStripsPerLine) {
+                lineCount[line]++;
                 maxSpriteBank = bank + 1;
-            }
-
-            if (yCount >= MAX_SPRITEBANK_LINE) {
-                break;
             }
         }
     }
