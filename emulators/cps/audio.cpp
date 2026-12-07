@@ -225,8 +225,6 @@ void Audio::endFrame(double gameSpeed) {
 
 template <typename Visit>
 void Audio::visitState(Visit visit) {
-    visit(m_sampleRate);
-    visit(m_volume);
     visit(m_ym2151RegSelect);
 }
 

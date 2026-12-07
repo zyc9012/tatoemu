@@ -1651,9 +1651,6 @@ void Video::visitState(Visit visit) {
     // Frame state
     visit(m_scanline);
     visit(m_cycles);
-    visit(m_cyclesPerFrame);
-    visit(m_cyclesPerScanline);
-    visit(m_paletteNeedsUpdate);
 }
 
 void Video::saveState(Buffer* buf) {

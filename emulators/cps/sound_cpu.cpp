@@ -117,10 +117,7 @@ void SoundCPU::visitState(Visit visit) {
         return;
     }
     visit(m_cycles);
-    visit(m_cyclesPerFrame);
-    visit(m_cpsVersion);
     visit(m_timerAccumulator);
-    visit(m_timerPeriod);
 }
 
 void SoundCPU::saveState(Buffer* buf) {

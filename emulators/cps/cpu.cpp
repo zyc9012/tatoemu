@@ -138,8 +138,6 @@ void CPU::visitState(Visit visit) {
         return;
     }
     visit(m_cycles);
-    visit(m_cyclesPerFrame);
-    visit(m_executing);
 }
 
 void CPU::saveState(Buffer* buf) {
