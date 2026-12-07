@@ -16,6 +16,19 @@ u64 fnv1a(const void* data, size_t length, u64 hash) {
     return hash;
 }
 
+u64 hashBuffer(const void* data, size_t length, u64 hash) {
+    const u8* bytes = static_cast<const u8*>(data);
+    size_t i = 0;
+    for (; i + 8 <= length; i += 8) {
+        u64 word;
+        std::memcpy(&word, bytes + i, sizeof(word));
+        hash = (hash ^ word) * 0x00000100000001B3ull;
+        // The multiply only carries upwards; fold the high half back down
+        hash ^= hash >> 32;
+    }
+    return fnv1a(bytes + i, length - i, hash);
+}
+
 std::vector<u8> readFile(const fs::path& path) {
     std::vector<u8> blob;
     FILE* in = fopen(path.string().c_str(), "rb");

@@ -15,6 +15,10 @@ constexpr u64 FNV_OFFSET_BASIS = 0xCBF29CE484222325ull;
 // FNV-1a 64. Pass a previous result as `hash` to continue it.
 u64 fnv1a(const void* data, size_t length, u64 hash = FNV_OFFSET_BASIS);
 
+// An FNV-style hash that takes 8 bytes per step, for whole buffers such as
+// frames. Unlike fnv1a(), splitting the data across calls changes the result.
+u64 hashBuffer(const void* data, size_t length, u64 hash = FNV_OFFSET_BASIS);
+
 std::vector<u8> readFile(const fs::path& path);
 
 // Parses a whole decimal string into value. Logs and returns false otherwise.

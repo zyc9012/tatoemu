@@ -123,7 +123,7 @@ public:
           m_pngDir(std::move(pngDir)), m_pngFrames(std::move(pngFrames)) {}
 
     void render(u32* buffer) override {
-        u64 hash = tools::fnv1a(buffer, size_t{m_width} * m_height * sizeof(u32));
+        u64 hash = tools::hashBuffer(buffer, size_t{m_width} * m_height * sizeof(u32));
         m_hash = tools::fnv1a(&hash, sizeof(hash), m_hash);
         if (m_list) {
             fprintf(m_list, "%u %016llx\n", m_frames, static_cast<unsigned long long>(hash));
