@@ -20,12 +20,20 @@ void CPU::setMemory(Memory* memory) {
 
     M6502::MemoryInterface mem{};
     mem.read = [](uint16_t addr, void* ctx) -> uint8_t {
-        return static_cast<Memory*>(ctx)->read8(addr);
+        CPU* cpu = static_cast<CPU*>(ctx);
+        if (cpu->m_busCycleCallback) {
+            cpu->m_busCycleCallback(cpu->m_busCycleContext, false);
+        }
+        return cpu->m_memory->read8(addr);
     };
     mem.write = [](uint16_t addr, uint8_t val, void* ctx) {
-        static_cast<Memory*>(ctx)->write8(addr, val);
+        CPU* cpu = static_cast<CPU*>(ctx);
+        if (cpu->m_busCycleCallback) {
+            cpu->m_busCycleCallback(cpu->m_busCycleContext, true);
+        }
+        cpu->m_memory->write8(addr, val);
     };
-    mem.userData = memory;
+    mem.userData = this;
     m_m6502->setMemory(mem);
 }
 
@@ -35,7 +43,12 @@ void CPU::setMemory(Memory* memory) {
  * Resets the 2A03 CPU to initial state and clears cycle counters.
  */
 void CPU::reset() {
+    // The reset vector fetch happens before the PPU and APU are reset, so it
+    // must not clock them.
+    BusCycleCallback callback = m_busCycleCallback;
+    m_busCycleCallback = nullptr;
     m_m6502->reset();
+    m_busCycleCallback = callback;
     m_cycles = 0;
     m_stallCycles = 0;
 }

@@ -22,8 +22,16 @@ public:
     CPU();
     ~CPU();
 
+    // Called before every CPU bus access so the owner can advance the PPU and
+    // APU to the cycle on which the access actually happens.
+    using BusCycleCallback = void (*)(void* context, bool isWrite);
+
     void setMemory(Memory* memory);
     Memory* getMemory() const { return m_memory; }
+    void setBusCycleCallback(BusCycleCallback callback, void* context) {
+        m_busCycleCallback = callback;
+        m_busCycleContext = context;
+    }
 
     void reset();
     void step(u32 cycles);
@@ -50,6 +58,8 @@ private:
 
     Memory* m_memory;
     std::unique_ptr<M6502> m_m6502;
+    BusCycleCallback m_busCycleCallback = nullptr;
+    void* m_busCycleContext = nullptr;
 
     u32 m_cycles;
     u32 m_stallCycles;

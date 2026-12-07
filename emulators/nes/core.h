@@ -66,6 +66,15 @@ private:
     std::unique_ptr<Controller> m_controller;
 
     u32 m_cyclesThisFrame;
+
+    // CPU cycles of the current instruction already run on the PPU and APU, and
+    // PPU dots still owed for the last bus cycle.
+    u32 m_cyclesRun = 0;
+    u32 m_pendingPPUDots = 0;
+
+    void runBusCycle(bool isWrite);
+    void stepPPU(u32 dots);
+    void clockCPUCycle();
     
     // Frame timing
     double m_gameSpeed = 1.0;

@@ -20,6 +20,9 @@ bool Core::initialize() {
 
     // Wire up components
     m_cpu->setMemory(m_memory.get());
+    m_cpu->setBusCycleCallback([](void* context, bool isWrite) {
+        static_cast<Core*>(context)->runBusCycle(isWrite);
+    }, this);
     
     m_ppu->setCPU(m_cpu.get());
     m_ppu->setCartridge(m_cartridge.get());
@@ -69,24 +72,48 @@ void Core::update() {
         // Track cycles before instruction
         u32 cyclesBefore = m_cpu->getCycles();
 
-        // Execute one CPU instruction (takes multiple cycles)
+        // Execute one CPU instruction. The PPU and APU advance with each of its
+        // bus accesses via runBusCycle().
+        m_cyclesRun = 0;
         m_cpu->step(1);
 
         // Calculate how many CPU cycles the instruction took
         u32 cpuCycles = m_cpu->getCycles() - cyclesBefore;
         m_cyclesThisFrame += cpuCycles;
 
-        // Run PPU for 3 PPU cycles per CPU cycle
-        u32 ppuCycles = cpuCycles * PPU_CYCLES_PER_CPU;
-        for (u32 i = 0; i < ppuCycles; i++) {
-            m_ppu->step();
+        // Cycles without a bus access (interrupt entry, DMA stalls) still clock
+        // everything once per CPU cycle; then finish the last cycle's dots.
+        while (m_cyclesRun < cpuCycles) {
+            runBusCycle(false);
         }
-
-        // Run APU
-        m_apu->step(cpuCycles, m_gameSpeed);
+        stepPPU(m_pendingPPUDots);
+        m_pendingPPUDots = 0;
     }
 
     m_cyclesThisFrame -= CPU_CYCLES_PER_FRAME;
+}
+
+void Core::runBusCycle(bool isWrite) {
+    stepPPU(m_pendingPPUDots);
+
+    // Raster effects depend on which PPU dot a register access lands on. Reads
+    // sample the bus about one dot into the CPU cycle and writes about two.
+    u32 dots = isWrite ? 2 : 1;
+    stepPPU(dots);
+    m_pendingPPUDots = PPU_CYCLES_PER_CPU - dots;
+
+    clockCPUCycle();
+    m_cyclesRun++;
+}
+
+void Core::clockCPUCycle() {
+    m_apu->step(1, m_gameSpeed);
+}
+
+void Core::stepPPU(u32 dots) {
+    for (u32 i = 0; i < dots; i++) {
+        m_ppu->step();
+    }
 }
 
 bool Core::saveState(const fs::path& filename) {
