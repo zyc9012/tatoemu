@@ -5,27 +5,18 @@
 #include "../../utilities/zip_reader.h"
 #include "mappers/mapper.h"
 #include <set>
-#include <algorithm>
-#include <cstring>
+#include <utility>
 
 namespace nes {
 
 Cartridge::Cartridge()
     : m_cpu(nullptr)
     , m_ppu(nullptr)
-    , m_mapperNumber(0)
-    , m_subMapper(0)
-    , m_prgBanks(0)
-    , m_chrBanks(0)
-    , m_mirrorMode(MirrorMode::HORIZONTAL)
-    , m_hasBattery(false)
-    , m_hasTrainer(false)
-    , m_isNES20(false)
     , m_loaded(false) {
 }
 
 Cartridge::~Cartridge() {
-    if (m_hasBattery && m_loaded) {
+    if (m_rom.hasBattery && m_loaded) {
         saveBattery();
     }
 }
@@ -70,58 +61,60 @@ bool Cartridge::load(const fs::path& filename) {
         fclose(file);
     }
     
-    if (romData.size() < INES_HEADER_SIZE) {
-        log_error("ROM file too small");
+    ROMImage rom;
+    if (!parseINES(romData, rom)) {
         return false;
     }
-    
-    // Parse iNES header
-    if (!parseINES(romData)) {
-        return false;
-    }
+    m_rom = std::move(rom);
     
     m_romFilename = filename;
     m_title = filename.stem().string();
     
-    m_mapper = Mapper::create(m_mapperNumber, this);
+    m_mapper = Mapper::create(m_rom.mapperNumber, this);
     
     if (!m_mapper) {
-        log_error("Unsupported mapper: %d (%d)", m_mapperNumber, m_subMapper);
+        log_error("Unsupported mapper: %d (%d)", m_rom.mapperNumber, m_rom.subMapper);
         return false;
     }
     
     // Load battery-backed RAM if present
-    if (m_hasBattery) {
+    if (m_rom.hasBattery) {
         loadBattery();
     }
     
     m_loaded = true;
-    m_mapper->setBaseMirrorMode(m_mirrorMode);
+    m_mapper->setBaseMirrorMode(m_rom.mirrorMode);
     m_mapper->reset();
     
+    logROMInfo();
+    
+    return true;
+}
+
+void Cartridge::logROMInfo() const {
     log_info("Loaded ROM: %s", m_title.c_str());
-    log_info("  Format: %s", m_isNES20 ? "NES 2.0" : "iNES");
-    log_info("  Mapper: %d (%d)", m_mapperNumber, m_subMapper);
-    log_info("  PRG ROM: %d x 16KB", static_cast<int>(m_prgBanks));
-    log_info("  CHR ROM: %d x 8KB", static_cast<int>(m_chrBanks));
+    log_info("  Format: %s", m_rom.isNES20 ? "NES 2.0" : "iNES");
+    log_info("  Mapper: %d (%d)", m_rom.mapperNumber, m_rom.subMapper);
+    log_info("  PRG ROM: %d x 16KB", static_cast<int>(m_rom.prgBanks));
+    log_info("  CHR ROM: %d x 8KB", static_cast<int>(m_rom.chrBanks));
     
     // Print RAM sizes
-    size_t prgRAMSize = m_prgRAM.size();
+    size_t prgRAMSize = m_rom.prgRAM.size();
     if (prgRAMSize > 0) {
         if (prgRAMSize >= 1024) {
             log_info_nn("  PRG RAM: %dKB", static_cast<int>(prgRAMSize / 1024));
         } else {
             log_info_nn("  PRG RAM: %d bytes", static_cast<int>(prgRAMSize));
         }
-        if (m_hasBattery) {
+        if (m_rom.hasBattery) {
             log_info_nn(" (battery-backed)");
         }
         log_info("");
     }
     
     // CHR RAM is only allocated if there's no CHR ROM
-    if (m_chrBanks == 0) {
-        size_t chrRAMSize = m_chrROM.size();
+    if (m_rom.chrBanks == 0) {
+        size_t chrRAMSize = m_rom.chrROM.size();
         if (chrRAMSize > 0) {
             if (chrRAMSize >= 1024) {
                 log_info("  CHR RAM: %dKB", static_cast<int>(chrRAMSize / 1024));
@@ -132,7 +125,7 @@ bool Cartridge::load(const fs::path& filename) {
     }
     
     log_info_nn("  Mirroring: ");
-    switch (m_mirrorMode) {
+    switch (m_rom.mirrorMode) {
         case MirrorMode::HORIZONTAL:
             log_info_nn("Horizontal");
             break;
@@ -153,208 +146,8 @@ bool Cartridge::load(const fs::path& filename) {
             break;
     }
     log_info("");
-    log_info("  Battery: %s", m_hasBattery ? "Yes" : "No");
-    log_info("  Trainer: %s", m_hasTrainer ? "Yes" : "No");
-    
-    return true;
-}
-
-bool Cartridge::parseINES(const std::vector<u8>& data) {
-    // Check for "NES\x1A" magic bytes
-    if (data[0] != 'N' || data[1] != 'E' || data[2] != 'S' || data[3] != 0x1A) {
-        log_error("Invalid iNES header");
-        return false;
-    }
-    
-    // Check if this is NES 2.0 format
-    // NES 2.0 is detected by: (Byte7 & 0x0C) == 0x08
-    u8 flags7 = data[7];
-    m_isNES20 = ((flags7 & 0x0C) == 0x08);
-    
-    u8 prgCount = data[4];
-    u8 chrCount = data[5];
-    u8 flags6 = data[6];
-    
-    // Mapper number
-    if (m_isNES20) {
-        // NES 2.0: Mapper = ((Byte8 & 0x0F) << 8) | (Byte7 & 0xF0) | (Byte6 >> 4)
-        u8 byte8 = data[8];
-        m_mapperNumber = ((byte8 & 0x0F) << 8) | (flags7 & 0xF0) | (flags6 >> 4);
-        m_subMapper = (byte8 & 0xF0) >> 4;
-    } else {
-        // iNES: Mapper = (Byte7 & 0xF0) | (Byte6 >> 4)
-        m_mapperNumber = (flags7 & 0xF0) | (flags6 >> 4);
-        m_subMapper = 0;
-    }
-    
-    // Mirroring
-    if (flags6 & 0x08) {
-        m_mirrorMode = MirrorMode::FOUR_SCREEN;
-    } else if (flags6 & 0x01) {
-        m_mirrorMode = MirrorMode::VERTICAL;
-    } else {
-        m_mirrorMode = MirrorMode::HORIZONTAL;
-    }
-    
-    // Battery-backed RAM
-    m_hasBattery = (flags6 & 0x02) != 0;
-    
-    // Trainer
-    m_hasTrainer = (flags6 & 0x04) != 0;
-    
-    // Calculate PRG ROM size
-    size_t prgSize;
-    if (m_isNES20) {
-        u8 byte9 = data[9];
-        if ((byte9 & 0x0F) == 0x0F) {
-            // Exponential format: size = (2^exponent) * (multiplier * 2 + 1)
-            u8 exponent = prgCount >> 2;
-            u8 multiplier = prgCount & 0x03;
-            if (exponent > 60) {
-                log_error("Unsupported PRG ROM size (exponent too large)");
-                return false;
-            }
-            u64 multiplierValue = multiplier * 2 + 1;
-            u64 size = multiplierValue * (static_cast<u64>(1) << exponent);
-            if (size > 0xFFFFFFFF) {
-                log_error("Unsupported PRG ROM size (too large)");
-                return false;
-            }
-            prgSize = static_cast<size_t>(size);
-            size_t banks = (prgSize + PRG_ROM_BANK_SIZE - 1) / PRG_ROM_BANK_SIZE;
-            m_prgBanks = (banks > 255) ? 255 : static_cast<u8>(banks);
-        } else {
-            // Linear format: size = (((Byte9 & 0x0F) << 8) | PrgCount) * 0x4000
-            u16 banks = ((byte9 & 0x0F) << 8) | prgCount;
-            prgSize = banks * PRG_ROM_BANK_SIZE;
-            m_prgBanks = (banks > 255) ? 255 : static_cast<u8>(banks);
-        }
-    } else {
-        // iNES format
-        if (prgCount == 0) {
-            prgSize = 256 * PRG_ROM_BANK_SIZE;  // 0 means 256 banks
-            m_prgBanks = 255;  // Cap at 255 for display (actual size is correct)
-        } else {
-            prgSize = prgCount * PRG_ROM_BANK_SIZE;
-            m_prgBanks = prgCount;
-        }
-    }
-    
-    // Calculate CHR ROM size
-    size_t chrSize;
-    if (m_isNES20) {
-        u8 byte9 = data[9];
-        if ((byte9 & 0xF0) == 0xF0) {
-            // Exponential format: size = (2^exponent) * (multiplier * 2 + 1)
-            u8 exponent = chrCount >> 2;
-            u8 multiplier = chrCount & 0x03;
-            if (exponent > 60) {
-                log_error("Unsupported CHR ROM size (exponent too large)");
-                return false;
-            }
-            u64 multiplierValue = multiplier * 2 + 1;
-            u64 size = multiplierValue * (static_cast<u64>(1) << exponent);
-            if (size > 0xFFFFFFFF) {
-                log_error("Unsupported CHR ROM size (too large)");
-                return false;
-            }
-            chrSize = static_cast<size_t>(size);
-            size_t banks = (chrSize + CHR_ROM_BANK_SIZE - 1) / CHR_ROM_BANK_SIZE;
-            m_chrBanks = (banks > 255) ? 255 : static_cast<u8>(banks);
-        } else {
-            // Linear format: size = (((Byte9 & 0xF0) << 4) | ChrCount) * 0x2000
-            u16 banks = ((byte9 & 0xF0) << 4) | chrCount;
-            chrSize = banks * CHR_ROM_BANK_SIZE;
-            m_chrBanks = (banks > 255) ? 255 : static_cast<u8>(banks);
-        }
-    } else {
-        // iNES format
-        chrSize = chrCount * CHR_ROM_BANK_SIZE;
-        m_chrBanks = chrCount;
-    }
-    
-    // Calculate PRG RAM sizes (NES 2.0)
-    size_t prgRAMSize = 0x2000;  // Default 8KB
-    if (m_isNES20) {
-        u8 byte10 = data[10];
-        // Work RAM (non-battery): lower nibble
-        u8 workRAMExp = byte10 & 0x0F;
-        size_t workRAMSize = 0;
-        if (workRAMExp > 0) {
-            workRAMSize = 128 * (static_cast<size_t>(1) << (workRAMExp - 1));
-        }
-        // Save RAM (battery): upper nibble
-        u8 saveRAMExp = (byte10 & 0xF0) >> 4;
-        size_t saveRAMSize = 0;
-        if (saveRAMExp > 0) {
-            saveRAMSize = 128 * (static_cast<size_t>(1) << (saveRAMExp - 1));
-        }
-        // Use the larger of the two, or default to 8KB if both are 0
-        prgRAMSize = (workRAMSize > 0 || saveRAMSize > 0) ? 
-                     std::max(workRAMSize, saveRAMSize) : 0x2000;
-    }
-    
-    // Calculate CHR RAM sizes (NES 2.0)
-    size_t chrRAMSize = 0;
-    if (m_isNES20) {
-        u8 byte11 = data[11];
-        // CHR RAM: lower nibble
-        u8 chrRAMExp = byte11 & 0x0F;
-        if (chrRAMExp > 0) {
-            chrRAMSize = 128 * (static_cast<size_t>(1) << (chrRAMExp - 1));
-        }
-        // Save CHR RAM: upper nibble (for battery-backed CHR RAM)
-        u8 saveCHRRAMExp = (byte11 & 0xF0) >> 4;
-        if (saveCHRRAMExp > 0) {
-            size_t saveCHRRAMSize = 128 * (static_cast<size_t>(1) << (saveCHRRAMExp - 1));
-            if (saveCHRRAMSize > chrRAMSize) {
-                chrRAMSize = saveCHRRAMSize;
-            }
-        }
-    }
-    
-    // Calculate data offsets
-    size_t offset = INES_HEADER_SIZE;
-    if (m_hasTrainer) {
-        // Load trainer data (512 bytes, mapped at $7000-$71FF)
-        if (offset + 512 > data.size()) {
-            log_error("Trainer data too small");
-            return false;
-        }
-        m_trainer.assign(data.begin() + offset, data.begin() + offset + 512);
-        offset += 512;
-    }
-    
-    // PRG ROM
-    if (offset + prgSize > data.size()) {
-        log_error("PRG ROM data too small");
-        return false;
-    }
-    m_prgROM.assign(data.begin() + offset, data.begin() + offset + prgSize);
-    offset += prgSize;
-    
-    // CHR ROM (or allocate CHR RAM)
-    if (chrSize > 0) {
-        if (offset + chrSize > data.size()) {
-            log_error("CHR ROM data too small");
-            return false;
-        }
-        m_chrROM.assign(data.begin() + offset, data.begin() + offset + chrSize);
-    } else {
-        // Allocate CHR RAM (use NES 2.0 size if specified, otherwise default 8KB)
-        size_t allocatedCHRRAMSize = (chrRAMSize > 0) ? chrRAMSize : CHR_ROM_BANK_SIZE;
-        m_chrROM.resize(allocatedCHRRAMSize, 0);
-    }
-    
-    // Allocate PRG RAM
-    m_prgRAM.resize(prgRAMSize, 0);
-    
-    // Load trainer into PRG RAM at offset 0x1000 ($7000-$71FF in $6000-$7FFF range)
-    if (m_hasTrainer && m_prgRAM.size() >= 0x2000 && m_trainer.size() > 0) {
-        std::copy(m_trainer.begin(), m_trainer.end(), m_prgRAM.begin() + 0x1000);
-    }
-    
-    return true;
+    log_info("  Battery: %s", m_rom.hasBattery ? "Yes" : "No");
+    log_info("  Trainer: %s", m_rom.hasTrainer ? "Yes" : "No");
 }
 
 void Cartridge::reset() {
@@ -434,7 +227,7 @@ void Cartridge::saveBattery() const {
         return;
     }
 
-    if (!m_hasBattery || m_prgRAM.empty()) {
+    if (!m_rom.hasBattery || m_rom.prgRAM.empty()) {
         return;
     }
     
@@ -443,7 +236,7 @@ void Cartridge::saveBattery() const {
     
     FILE* file = fopen(savePath.string().c_str(), "wb");
     if (file) {
-        fwrite(m_prgRAM.data(), 1, m_prgRAM.size(), file);
+        fwrite(m_rom.prgRAM.data(), 1, m_rom.prgRAM.size(), file);
         fclose(file);
         log_info("Battery data saved to: %s", savePath.string().c_str());
     }
@@ -454,7 +247,7 @@ void Cartridge::loadBattery() {
         return;
     }
 
-    if (!m_hasBattery || m_prgRAM.empty()) {
+    if (!m_rom.hasBattery || m_rom.prgRAM.empty()) {
         return;
     }
     
@@ -463,7 +256,7 @@ void Cartridge::loadBattery() {
     
     FILE* file = fopen(savePath.string().c_str(), "rb");
     if (file) {
-        fread(m_prgRAM.data(), 1, m_prgRAM.size(), file);
+        fread(m_rom.prgRAM.data(), 1, m_rom.prgRAM.size(), file);
         fclose(file);
         log_info("Battery data loaded from: %s", savePath.string().c_str());
     }
@@ -471,24 +264,24 @@ void Cartridge::loadBattery() {
 
 template <typename Visit>
 void Cartridge::visitState(Visit visit) {
-    visit(m_mirrorMode);
+    visit(m_rom.mirrorMode);
     
     // PRG RAM, sized by the state rather than by the cartridge
-    u32 prgRAMSize = static_cast<u32>(m_prgRAM.size());
+    u32 prgRAMSize = static_cast<u32>(m_rom.prgRAM.size());
     visit(prgRAMSize);
     if constexpr (Visit::loading) {
-        m_prgRAM.resize(prgRAMSize);
+        m_rom.prgRAM.resize(prgRAMSize);
     }
-    visit.bytes(m_prgRAM.data(), m_prgRAM.size());
+    visit.bytes(m_rom.prgRAM.data(), m_rom.prgRAM.size());
     
     // Only CHR RAM belongs in a state; CHR ROM comes from the file
-    if (m_chrBanks == 0) {
-        u32 chrSize = static_cast<u32>(m_chrROM.size());
+    if (m_rom.chrBanks == 0) {
+        u32 chrSize = static_cast<u32>(m_rom.chrROM.size());
         visit(chrSize);
         if constexpr (Visit::loading) {
-            m_chrROM.resize(chrSize);
+            m_rom.chrROM.resize(chrSize);
         }
-        visit.bytes(m_chrROM.data(), m_chrROM.size());
+        visit.bytes(m_rom.chrROM.data(), m_rom.chrROM.size());
     }
 }
 

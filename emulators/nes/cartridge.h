@@ -2,6 +2,7 @@
 
 #include "../types.h"
 #include "consts.h"
+#include "ines.h"
 #include "cpu.h"
 #include <filesystem>
 #include <string>
@@ -59,17 +60,17 @@ public:
     // ROM info
     bool isLoaded() const { return m_loaded; }
     const std::string& getTitle() const { return m_title; }
-    u16 getMapperNumber() const { return m_mapperNumber; }
-    u8 getSubMapper() const { return m_subMapper; }
-    bool isNES20() const { return m_isNES20; }
+    u16 getMapperNumber() const { return m_rom.mapperNumber; }
+    u8 getSubMapper() const { return m_rom.subMapper; }
+    bool isNES20() const { return m_rom.isNES20; }
     
     // Raw ROM access (for mappers)
-    std::vector<u8>& getPRG() { return m_prgROM; }
-    std::vector<u8>& getCHR() { return m_chrROM; }
-    std::vector<u8>& getPRGRAM() { return m_prgRAM; }
-    const std::vector<u8>& getPRG() const { return m_prgROM; }
-    const std::vector<u8>& getCHR() const { return m_chrROM; }
-    const std::vector<u8>& getPRGRAM() const { return m_prgRAM; }
+    std::vector<u8>& getPRG() { return m_rom.prgROM; }
+    std::vector<u8>& getCHR() { return m_rom.chrROM; }
+    std::vector<u8>& getPRGRAM() { return m_rom.prgRAM; }
+    const std::vector<u8>& getPRG() const { return m_rom.prgROM; }
+    const std::vector<u8>& getCHR() const { return m_rom.chrROM; }
+    const std::vector<u8>& getPRGRAM() const { return m_rom.prgRAM; }
     
     // CPU cycle access (for mapper timing)
     u32 getCPUCycles() const;
@@ -86,36 +87,25 @@ public:
     // Battery save/load
     void saveBattery() const;
     void loadBattery();
-    bool hasBattery() const { return m_hasBattery; }
-    bool hasTrainer() const { return m_hasTrainer; }
-    bool hasCHRRAM() const { return m_chrBanks == 0; }
+    bool hasBattery() const { return m_rom.hasBattery; }
+    bool hasTrainer() const { return m_rom.hasTrainer; }
+    bool hasCHRRAM() const { return m_rom.chrBanks == 0; }
 
 private:
     template <typename Visit> void visitState(Visit visit);
 
-    bool parseINES(const std::vector<u8>& data);
+    void logROMInfo() const;
     
     CPU* m_cpu;
     PPU* m_ppu;
     
     std::unique_ptr<Mapper> m_mapper;
     
-    std::vector<u8> m_prgROM;    // PRG ROM
-    std::vector<u8> m_chrROM;    // CHR ROM (or RAM)
-    std::vector<u8> m_prgRAM;    // PRG RAM (battery-backed SRAM)
-    std::vector<u8> m_trainer;   // Trainer data (512 bytes, mapped at $7000-$71FF)
+    ROMImage m_rom;
     
     std::string m_title;
     fs::path m_romFilename;
     
-    u16 m_mapperNumber;          // Mapper number (up to 4095 for NES 2.0)
-    u8 m_subMapper;              // Sub-mapper number (NES 2.0 only)
-    u8 m_prgBanks;               // Number of 16KB PRG ROM banks (legacy, for display)
-    u8 m_chrBanks;               // Number of 8KB CHR ROM banks (legacy, for display)
-    MirrorMode m_mirrorMode;
-    bool m_hasBattery;
-    bool m_hasTrainer;
-    bool m_isNES20;              // NES 2.0 format flag
     bool m_loaded;
 };
 
