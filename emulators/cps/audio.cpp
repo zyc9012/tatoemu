@@ -22,7 +22,6 @@ Audio::Audio()
     , m_ym2151RegSelect(0)
     , m_soundCPUCyclesPerFrame(0)
     , m_soundCPUFrequency(0)
-    , m_soundCyclesPerSample(0)
     , m_mixPos(0) {
 }
 
@@ -69,7 +68,7 @@ void Audio::reset() {
         m_soundCPUCyclesPerFrame = ::cps1::SOUND_CPU_CYCLES_PER_FRAME;
         m_soundCPUFrequency = ::cps1::SOUND_CPU_FREQUENCY;
     }
-    m_soundCyclesPerSample = m_soundCPUFrequency / m_sampleRate;
+    m_nextSampleCycle = 0.0;
 
     // Set ROM data
     setROMData();
@@ -183,7 +182,7 @@ void Audio::renderAndMixOneSample() {
 }
 
 void Audio::flushMixBuffer() {
-    if (m_mixPos > 0) {
+    if (m_mixPos > 0 && m_audioDevice) {
         m_audioDevice->writeSamples(m_mixBuffer.data(), m_mixPos * sizeof(float));
         m_mixPos = 0;
     }
@@ -197,25 +196,19 @@ void Audio::runSoundCPUTo(s32 targetZ80Cycle) {
 }
 
 void Audio::endFrame(double gameSpeed) {
-    if (!m_audioDevice) return;
+    // A faster game speed spreads each output sample over more Z80 cycles, so
+    // the pitch stays the same
+    double cyclesPerSample = static_cast<double>(m_soundCPUFrequency) / m_sampleRate *
+                             (gameSpeed > 0.0 ? gameSpeed : 1.0);
 
-    // Adjust cycle stride for game speed to preserve pitch
-    u32 cyclesPerSample = (gameSpeed > 0.0)
-        ? static_cast<u32>(m_soundCyclesPerSample * gameSpeed)
-        : m_soundCyclesPerSample;
-    if (cyclesPerSample == 0) cyclesPerSample = 1;
-
-    u32 totalSamples = m_soundCPUCyclesPerFrame / cyclesPerSample;
-    if (totalSamples == 0) return;
-
-    // Interleave: run Z80 for one sample's worth of cycles, render & mix
+    // Interleave: run the Z80 up to each sample, then render and mix it
     m_mixPos = 0;
-    s32 targetCycle = 0;
-    for (u32 i = 0; i < totalSamples; i++) {
-        targetCycle += cyclesPerSample;
-        runSoundCPUTo(targetCycle);
+    while (m_nextSampleCycle < m_soundCPUCyclesPerFrame) {
+        runSoundCPUTo(static_cast<s32>(m_nextSampleCycle));
         renderAndMixOneSample();
+        m_nextSampleCycle += cyclesPerSample;
     }
+    m_nextSampleCycle -= m_soundCPUCyclesPerFrame;
 
     // Ensure Z80 has reached end of frame
     runSoundCPUTo(static_cast<s32>(m_soundCPUCyclesPerFrame));
@@ -226,6 +219,7 @@ void Audio::endFrame(double gameSpeed) {
 template <typename Visit>
 void Audio::visitState(Visit visit) {
     visit(m_ym2151RegSelect);
+    visit(m_nextSampleCycle);
 }
 
 void Audio::saveState(Buffer* buf) {

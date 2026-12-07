@@ -67,7 +67,10 @@ private:
     // Cached timing constants (set during reset based on CPS version)
     u32 m_soundCPUCyclesPerFrame;
     u32 m_soundCPUFrequency;
-    u32 m_soundCyclesPerSample;  // m_soundCPUFrequency / m_sampleRate
+
+    // Z80 cycle of the next output sample, counted from the start of the
+    // frame. Fractional, so the sample rate stays exact across frames.
+    double m_nextSampleCycle = 0.0;
 
     // Stereo interleaved mix buffer (L,R,L,R,...) — flushed when full
     static constexpr u32 MIX_BUFFER_SIZE = 2048;
