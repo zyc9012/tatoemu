@@ -880,40 +880,58 @@ void PPU::renderPixel() {
 // Main Step Function
 // ============================================================================
 
-void PPU::step() {
-    // Visible scanlines (0-239)
-    if (m_scanline < VISIBLE_SCANLINES) {
-        // Sprite evaluation at cycle 257, tile fetches during 257-320
-        if (m_cycle == 257 && isRenderingEnabled()) {
-            evaluateSprites();
+void PPU::stepRenderingLine(bool visible) {
+    if (m_cycle >= 1 && m_cycle <= 256) {
+        // Background fetches for this line, drawn as they go
+        updateShifters();
+        // The PPU makes no fetches while rendering is disabled
+        if (isRenderingEnabled()) {
+            fetchBackgroundTile();
         }
-        if (m_cycle >= 257 && m_cycle <= 320 && isRenderingEnabled()) {
-            fetchSpriteTile();
-        }
-        
-        // Background fetching
-        if ((m_cycle >= 1 && m_cycle <= 256) || (m_cycle >= 321 && m_cycle <= 336)) {
-            updateShifters();
-            // The PPU makes no fetches while rendering is disabled
-            if (isRenderingEnabled()) {
-                fetchBackgroundTile();
-            }
-        }
-        
-        // Render pixel
-        if (m_cycle >= 1 && m_cycle <= 256) {
+        if (visible) {
             renderPixel();
         }
-        
-        // Increment Y at end of scanline
         if (m_cycle == 256) {
             incrementY();
         }
-        
-        // Transfer horizontal position at cycle 257
+    }
+    else if (m_cycle >= 257 && m_cycle <= 320) {
+        // Sprite tile fetches for the next line
         if (m_cycle == 257) {
             transferX();
+            if (isRenderingEnabled()) {
+                evaluateSprites();
+            }
         }
+        if (!visible && m_cycle >= 280 && m_cycle <= 304) {
+            transferY();
+        }
+        if (isRenderingEnabled()) {
+            fetchSpriteTile();
+        }
+    }
+    else if (m_cycle >= 321 && m_cycle <= 336) {
+        // The first two background tiles of the next line
+        updateShifters();
+        if (isRenderingEnabled()) {
+            fetchBackgroundTile();
+        }
+    }
+}
+
+void PPU::step() {
+    // Visible scanlines (0-239) and the pre-render scanline (261) fetch the same
+    // way; the pre-render line just draws nothing
+    if (m_scanline < VISIBLE_SCANLINES) {
+        stepRenderingLine(true);
+    }
+    else if (m_scanline == PRE_RENDER_SCANLINE) {
+        // Clear VBlank, sprite 0 hit, and overflow at cycle 1
+        if (m_cycle == 1) {
+            m_ppuStatus &= ~(PPUSTATUS_VBLANK | PPUSTATUS_SPRITE0_HIT | PPUSTATUS_SPRITE_OVERFLOW);
+            m_nmiOccurred = false;
+        }
+        stepRenderingLine(false);
     }
     
     // Post-render scanline (240): the bus goes back to holding v
@@ -936,47 +954,6 @@ void PPU::step() {
         // Render frame
         if (m_videoDevice) {
             m_videoDevice->render(m_framebuffer.data());
-        }
-        
-    }
-    
-    // Pre-render scanline (261)
-    else if (m_scanline == PRE_RENDER_SCANLINE) {
-        // Clear VBlank, sprite 0 hit, and overflow at cycle 1
-        if (m_cycle == 1) {
-            m_ppuStatus &= ~(PPUSTATUS_VBLANK | PPUSTATUS_SPRITE0_HIT | PPUSTATUS_SPRITE_OVERFLOW);
-            m_nmiOccurred = false;
-        }
-        
-        // Background fetching (for next frame's first scanline)
-        if ((m_cycle >= 1 && m_cycle <= 256) || (m_cycle >= 321 && m_cycle <= 336)) {
-            updateShifters();
-            // The PPU makes no fetches while rendering is disabled
-            if (isRenderingEnabled()) {
-                fetchBackgroundTile();
-            }
-        }
-        
-        // Transfer vertical position during cycles 280-304
-        if (m_cycle >= 280 && m_cycle <= 304) {
-            transferY();
-        }
-        
-        // Increment Y at end of scanline
-        if (m_cycle == 256) {
-            incrementY();
-        }
-        
-        // Transfer horizontal position at cycle 257
-        if (m_cycle == 257) {
-            transferX();
-            // Also evaluate sprites for first visible scanline
-            if (isRenderingEnabled()) {
-                evaluateSprites();
-            }
-        }
-        if (m_cycle >= 257 && m_cycle <= 320 && isRenderingEnabled()) {
-            fetchSpriteTile();
         }
     }
     

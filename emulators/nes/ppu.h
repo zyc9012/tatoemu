@@ -125,6 +125,7 @@ private:
     
     // Rendering pipeline
     void renderPixel();
+    void stepRenderingLine(bool visible);
     void evaluateSprites();
     void fetchSpriteTile();
     void fetchBackgroundTile();
