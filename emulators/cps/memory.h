@@ -58,6 +58,9 @@ public:
     void setAudio(Audio* audio) { m_audio = audio; }
     void setCartridge(Cartridge* cartridge) { m_cartridge = cartridge; }
     void setController(Controller* controller) { m_controller = controller; }
+
+    // The 32 KB bank of CPS2 object RAM visible at 0x708000
+    const u8* getObjectRAM() const { return m_objRAM.data() + (m_objectBank ? 0x8000 : 0); }
     
     // Save/Load state
     void saveState(Buffer* buf);

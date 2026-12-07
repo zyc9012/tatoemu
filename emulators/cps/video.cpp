@@ -1464,26 +1464,18 @@ void Video::loadState(Buffer* buf) {
 // CPS2 Memory Access Helpers
 // ============================================================================
 
-u8 Video::readObjRAM8(u32 offset) {
-    // Object RAM is at 0x708000-0x70FFFF (32KB visible at a time due to banking)
-    if (offset >= 0x8000) return 0;  // 32KB max visible
-    return m_memory->read8(0x708000 + offset);
-}
-
 u16 Video::readObjRAM16(u32 offset) {
+    // The visible bank of object RAM, as the 68000 sees it at 0x708000
     if (offset >= 0x8000) return 0;
-    return m_memory->read16(0x708000 + offset);
+    const u8* ram = m_memory->getObjectRAM();
+    u8 low = offset + 1 < 0x8000 ? ram[offset + 1] : 0;
+    return static_cast<u16>((ram[offset] << 8) | low);
 }
 
 u8 Video::readFrgReg8(u8 reg) {
     // Frg registers are at 0x400000-0x40000F (16 bytes)
     if (reg >= 0x10) return 0;
     return m_memory->read8(0x400000 + reg);
-}
-
-u16 Video::readFrgReg16(u8 reg) {
-    if (reg >= 0x10) return 0;
-    return m_memory->read16(0x400000 + reg);
 }
 
 // ============================================================================

@@ -188,10 +188,8 @@ private:
     u8* findGraphicsRAM(u32 address, u32 len);
     
     // CPS2 Memory access helpers
-    u8 readObjRAM8(u32 offset);
     u16 readObjRAM16(u32 offset);
     u8 readFrgReg8(u8 reg);
-    u16 readFrgReg16(u8 reg);
     
     // Setup graphics mapper from board type
     void setupGraphicsMapper();
