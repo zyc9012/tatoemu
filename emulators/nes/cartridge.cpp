@@ -210,10 +210,6 @@ void Cartridge::notifyPPUAddress(u16 address) {
     m_mapper->notifyPPUAddress(address);
 }
 
-void Cartridge::clockAudio() {
-    m_mapper->clockAudio();
-}
-
 float Cartridge::getExpansionAudio() const {
     return m_mapper->getAudioOutput();
 }

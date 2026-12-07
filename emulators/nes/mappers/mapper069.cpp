@@ -115,9 +115,8 @@ void Mapper069::cpuWrite(u16 address, u8 value) {
     }
 }
 
-void Mapper069::clockAudio() {
+void Mapper069::clockCPU() {
     // FME-7 IRQ counter decrements on CPU cycles
-    // This is called every CPU cycle from APU::step()
     if (m_irqCounterEnabled) {
         m_irqCounter--;
         // When counter wraps from 0 to 0xFFFF, trigger IRQ if enabled

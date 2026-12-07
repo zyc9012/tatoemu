@@ -507,13 +507,7 @@ void Mapper024::clockIRQ() {
     }
 }
 
-void Mapper024::scanlineCounter() {
-    // VRC6 doesn't use scanline-based IRQ in the traditional sense
-    // The IRQ is clocked every CPU cycle in clockAudio() instead
-    // This method is kept for compatibility but does nothing for VRC6
-}
-
-void Mapper024::clockAudio() {
+void Mapper024::clockCPU() {
     // Clock expansion audio every CPU cycle
     m_audio.clock();
     

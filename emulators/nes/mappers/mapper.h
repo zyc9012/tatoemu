@@ -43,14 +43,14 @@ public:
     // Called on the attribute fetch at dot 3 of each rendering scanline (MMC5)
     virtual void scanlineCounter() {}
 
-    // Called once per CPU cycle, after the PPU has caught up to it
+    // Called once per CPU cycle, after the PPU has caught up to it. Clocks
+    // cycle-based IRQ counters and expansion audio.
     virtual void clockCPU() {}
 
     // Called whenever the PPU puts a new address on its bus
     virtual void notifyPPUAddress(u16 /*address*/) {}
     
     // Expansion audio (for VRC6, VRC7, etc.)
-    virtual void clockAudio() {}
     virtual float getAudioOutput() const { return 0.0f; }
     virtual bool hasExpansionAudio() const { return false; }
     

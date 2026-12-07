@@ -586,9 +586,6 @@ void APU::step() {
     // DMC timer also clocks every CPU cycle (rate table values are in CPU cycles)
     m_dmc.clockTimer();
     
-    // Clock expansion audio (VRC6, etc.) every CPU cycle
-    m_cartridge->clockAudio();
-    
     // Pulse and Noise channels clock every other CPU cycle (APU cycle)
     if (m_oddCycle) {
         m_pulse1.clockTimer();

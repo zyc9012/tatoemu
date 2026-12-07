@@ -79,10 +79,9 @@ public:
     
     void cpuWrite(u16 address, u8 value) override;
     
-    void scanlineCounter() override;
     
     // Expansion audio
-    void clockAudio() override;
+    void clockCPU() override;
     float getAudioOutput() const override;
     bool hasExpansionAudio() const override { return true; }
     

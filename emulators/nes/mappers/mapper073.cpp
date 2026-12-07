@@ -71,17 +71,11 @@ void Mapper073::cpuWrite(u16 address, u8 value) {
     }
 }
 
-void Mapper073::scanlineCounter() {
-    // VRC3 IRQ is clocked by CPU cycles, not by scanlines/A12 edges.
-    // Actual ticking happens in clockAudio() which is run every CPU cycle.
-}
-
-void Mapper073::clockAudio() {
+void Mapper073::clockCPU() {
     if (!m_irqEnable) {
         return;
     }
     
-    // Clock the IRQ counter once per CPU cycle (called from APU::step).
     if (m_irqMode) {
         // 8-bit mode: increment the low byte only
         u8 low = static_cast<u8>(m_irqCounter & 0x00FF);

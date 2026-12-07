@@ -110,12 +110,7 @@ void Mapper025::cpuWrite(u16 address, u8 value) {
     }
 }
 
-void Mapper025::scanlineCounter() {
-    // VRC4 IRQ is clocked per CPU cycle (see clockAudio).
-    // Leave empty to avoid double-clocking when Core calls this at PPU scanline time.
-}
-
-void Mapper025::clockAudio() {
+void Mapper025::clockCPU() {
     if (!m_irqEnable) return;
     
     if (m_irqMode) {

@@ -12,8 +12,7 @@ public:
     
     void cpuWrite(u16 address, u8 value) override;
     
-    void scanlineCounter() override;
-    void clockAudio() override;  // Used to clock the IRQ timer every CPU cycle
+    void clockCPU() override;
     
     void saveState(Buffer* buf) override;
     void loadState(Buffer* buf) override;

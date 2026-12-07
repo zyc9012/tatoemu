@@ -77,8 +77,7 @@ void Mapper019::cpuWrite(u16 address, u8 value) {
     }
 }
 
-void Mapper019::clockAudio() {
-    // Clocked every CPU cycle from APU::step
+void Mapper019::clockCPU() {
     if (!m_irqEnable) {
         return;
     }

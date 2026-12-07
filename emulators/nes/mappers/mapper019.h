@@ -15,7 +15,7 @@ public:
     
     
     void scanlineCounter() override {}
-    void clockAudio() override; // Used to tick the IRQ timer every CPU cycle
+    void clockCPU() override;
     
     void saveState(Buffer* buf) override;
     void loadState(Buffer* buf) override;

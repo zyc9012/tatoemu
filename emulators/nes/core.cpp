@@ -107,8 +107,10 @@ void Core::runBusCycle(bool isWrite) {
 }
 
 void Core::clockCPUCycle() {
-    m_apu->step();
+    // The mapper goes first so its expansion audio is current when the APU
+    // mixes this cycle's sample
     m_cartridge->clockCPU();
+    m_apu->step();
 }
 
 void Core::stepPPU(u32 dots) {

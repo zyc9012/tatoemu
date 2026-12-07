@@ -87,7 +87,6 @@ public:
     void clockCPU() override;
     
     // Expansion audio
-    void clockAudio() override;
     float getAudioOutput() const override;
     bool hasExpansionAudio() const override { return true; }
     

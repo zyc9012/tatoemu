@@ -53,7 +53,6 @@ public:
     void notifyPPUAddress(u16 address);
     
     // Expansion audio (for VRC6, VRC7, etc.)
-    void clockAudio();
     float getExpansionAudio() const;
     bool hasExpansionAudio() const;
     

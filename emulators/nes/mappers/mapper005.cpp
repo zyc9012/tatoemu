@@ -884,6 +884,8 @@ bool Mapper005::writeNametable(u16 address, u8 value) {
 }
 
 void Mapper005::clockCPU() {
+    m_audio.clock();
+
     PPU* ppu = m_cartridge->getPPU();
     if (!ppu->isRenderingScanline()) {
         // In-frame drops as soon as the PPU stops fetching, both at the end of
@@ -927,10 +929,6 @@ void Mapper005::scanlineCounter() {
             }
         }
     }
-}
-
-void Mapper005::clockAudio() {
-    m_audio.clock();
 }
 
 float Mapper005::getAudioOutput() const {
