@@ -1,4 +1,5 @@
 #include "memory.h"
+#include "../config.h"
 #include "upd4990a.h"
 #include "cpu.h"
 #include "video.h"
@@ -732,6 +733,10 @@ void Memory::loadState(Buffer* buf) {
 
 
 void Memory::saveNVRAM() {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (m_romFilename.empty()) {
         return;
     }
@@ -753,6 +758,10 @@ void Memory::saveNVRAM() {
 }
 
 void Memory::loadNVRAM() {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     fs::path nvramPath = m_romFilename;
     nvramPath.replace_extension(".sav");
 

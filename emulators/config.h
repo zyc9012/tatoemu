@@ -5,6 +5,12 @@
 #include "types.h"
 
 namespace Config {
+
+// Battery saves and NVRAM are loaded from and written to a .sav next to the
+// ROM. The headless tools turn this off, so an existing save can't change
+// their results and a run can't overwrite it.
+inline bool SaveFiles = true;
+
 namespace Window {
     inline u32 Scale = 0; // Auto
     inline SDL_ScaleMode ScaleMode = SDL_SCALEMODE_LINEAR;

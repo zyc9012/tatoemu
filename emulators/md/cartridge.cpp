@@ -1,4 +1,5 @@
 #include "cartridge.h"
+#include "../config.h"
 #include "../../utilities/zip_reader.h"
 #include <cctype>
 #include <cstdio>
@@ -333,6 +334,10 @@ void Cartridge::writeControl(u32 address, u8 value) {
 }
 
 void Cartridge::saveBattery() {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (!m_hasSRAM || m_sram.empty() || !m_sramDirty) return;
 
     FILE* file = fopen(m_savePath.string().c_str(), "wb");
@@ -346,6 +351,10 @@ void Cartridge::saveBattery() {
 }
 
 void Cartridge::loadBattery() {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (m_sram.empty()) return;
 
     FILE* file = fopen(m_savePath.string().c_str(), "rb");

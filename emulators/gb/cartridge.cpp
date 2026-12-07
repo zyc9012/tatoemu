@@ -1,4 +1,5 @@
 #include "cartridge.h"
+#include "../config.h"
 #include "../../utilities/zip_reader.h"
 #include <cmath>
 #include <filesystem>
@@ -768,6 +769,10 @@ bool Cartridge::hasBattery() const {
 }
 
 void Cartridge::saveBattery() const {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (m_ram.empty() || m_romFilename.empty()) {
         return; // Nothing to save or ROM filename unavailable
     }
@@ -789,6 +794,10 @@ void Cartridge::saveBattery() const {
 }
 
 void Cartridge::loadBattery() {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (m_ram.empty() || m_romFilename.empty()) {
         return; // No RAM to load into or ROM filename unavailable
     }

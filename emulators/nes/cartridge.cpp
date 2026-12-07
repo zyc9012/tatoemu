@@ -1,4 +1,5 @@
 #include "cartridge.h"
+#include "../config.h"
 #include "cpu.h"
 #include "ppu.h"
 #include "../../utilities/zip_reader.h"
@@ -513,6 +514,10 @@ bool Cartridge::hasExpansionAudio() const {
 }
 
 void Cartridge::saveBattery() const {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (!m_hasBattery || m_prgRAM.empty()) {
         return;
     }
@@ -529,6 +534,10 @@ void Cartridge::saveBattery() const {
 }
 
 void Cartridge::loadBattery() {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (!m_hasBattery || m_prgRAM.empty()) {
         return;
     }

@@ -1,4 +1,5 @@
 #include "cartridge.h"
+#include "../config.h"
 #include "eeprom.h"
 #include "../../utilities/zip_reader.h"
 #include <algorithm>
@@ -272,6 +273,10 @@ void Cartridge::writeEEPROM(u16 value, u32 writeSize) {
 }
 
 void Cartridge::saveBattery() const {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (hasEEPROM() && m_eeprom.isInitialized()) {
         // Save EEPROM data
         FILE* file = fopen(m_savePath.string().c_str(), "wb");
@@ -291,6 +296,10 @@ void Cartridge::saveBattery() const {
 }
 
 void Cartridge::loadBattery() {
+    if (!::Config::SaveFiles) {
+        return;
+    }
+
     if (hasEEPROM() && m_eeprom.isInitialized()) {
         // Load EEPROM data
         FILE* file = fopen(m_savePath.string().c_str(), "rb");
