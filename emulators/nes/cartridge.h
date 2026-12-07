@@ -13,29 +13,7 @@ namespace nes {
 
 class CPU;
 class PPU;
-
-// Forward declarations for mappers
 class Mapper;
-class Mapper000;
-class Mapper001;
-class Mapper002;
-class Mapper003;
-class Mapper004;
-class Mapper005;
-class Mapper009;
-class Mapper010;
-class Mapper019;
-class Mapper023;
-class Mapper024;
-class Mapper025;
-class Mapper026;
-class Mapper069;
-class Mapper073;
-class Mapper074;
-class Mapper162;
-class Mapper163;
-class Mapper164;
-class Mapper178;
 
 class Cartridge {
 public:
@@ -116,7 +94,6 @@ private:
     template <typename Visit> void visitState(Visit visit);
 
     bool parseINES(const std::vector<u8>& data);
-    void createMapper();
     
     CPU* m_cpu;
     PPU* m_ppu;

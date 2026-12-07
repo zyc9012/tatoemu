@@ -3,27 +3,8 @@
 #include "cpu.h"
 #include "ppu.h"
 #include "../../utilities/zip_reader.h"
+#include "mappers/mapper.h"
 #include <set>
-#include "mappers/mapper000.h"
-#include "mappers/mapper001.h"
-#include "mappers/mapper002.h"
-#include "mappers/mapper003.h"
-#include "mappers/mapper004.h"
-#include "mappers/mapper005.h"
-#include "mappers/mapper009.h"
-#include "mappers/mapper010.h"
-#include "mappers/mapper019.h"
-#include "mappers/mapper023.h"
-#include "mappers/mapper024.h"
-#include "mappers/mapper025.h"
-#include "mappers/mapper026.h"
-#include "mappers/mapper069.h"
-#include "mappers/mapper073.h"
-#include "mappers/mapper074.h"
-#include "mappers/mapper162.h"
-#include "mappers/mapper163.h"
-#include "mappers/mapper164.h"
-#include "mappers/mapper178.h"
 #include <algorithm>
 #include <cstring>
 
@@ -102,8 +83,7 @@ bool Cartridge::load(const fs::path& filename) {
     m_romFilename = filename;
     m_title = filename.stem().string();
     
-    // Create mapper
-    createMapper();
+    m_mapper = Mapper::create(m_mapperNumber, this);
     
     if (!m_mapper) {
         log_error("Unsupported mapper: %d (%d)", m_mapperNumber, m_subMapper);
@@ -375,74 +355,6 @@ bool Cartridge::parseINES(const std::vector<u8>& data) {
     }
     
     return true;
-}
-
-void Cartridge::createMapper() {
-    switch (m_mapperNumber) {
-        case 0:
-            m_mapper = std::make_unique<Mapper000>(this);
-            break;
-        case 1:
-            m_mapper = std::make_unique<Mapper001>(this);
-            break;
-        case 2:
-            m_mapper = std::make_unique<Mapper002>(this);
-            break;
-        case 3:
-            m_mapper = std::make_unique<Mapper003>(this);
-            break;
-        case 4:
-            m_mapper = std::make_unique<Mapper004>(this);
-            break;
-        case 5:
-            m_mapper = std::make_unique<Mapper005>(this);
-            break;
-        case 9:
-            m_mapper = std::make_unique<Mapper009>(this);
-            break;
-        case 10:
-            m_mapper = std::make_unique<Mapper010>(this);
-            break;
-        case 19:
-            m_mapper = std::make_unique<Mapper019>(this);
-            break;
-        case 23:
-            m_mapper = std::make_unique<Mapper023>(this);
-            break;
-        case 24:
-            m_mapper = std::make_unique<Mapper024>(this);
-            break;
-        case 26:
-            m_mapper = std::make_unique<Mapper026>(this);
-            break;
-        case 25:
-            m_mapper = std::make_unique<Mapper025>(this);
-            break;
-        case 69:
-            m_mapper = std::make_unique<Mapper069>(this);
-            break;
-        case 73:
-            m_mapper = std::make_unique<Mapper073>(this);
-            break;
-        case 74:
-            m_mapper = std::make_unique<Mapper074>(this);
-            break;
-        case 162:
-            m_mapper = std::make_unique<Mapper162>(this);
-            break;
-        case 163:
-            m_mapper = std::make_unique<Mapper163>(this);
-            break;
-        case 164:
-            m_mapper = std::make_unique<Mapper164>(this);
-            break;
-        case 178:
-            m_mapper = std::make_unique<Mapper178>(this);
-            break;
-        default:
-            m_mapper = nullptr;
-            break;
-    }
 }
 
 void Cartridge::reset() {

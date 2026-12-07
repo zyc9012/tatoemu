@@ -12,6 +12,9 @@ class Mapper {
 public:
     explicit Mapper(Cartridge* cartridge);
     virtual ~Mapper() = default;
+
+    // The mapper for an iNES mapper number, or null if it isn't supported
+    static std::unique_ptr<Mapper> create(u16 number, Cartridge* cartridge);
     
     virtual void reset() {
         m_mirrorMode = m_baseMirrorMode;

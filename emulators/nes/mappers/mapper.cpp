@@ -1,4 +1,24 @@
 #include "mapper.h"
+#include "mapper000.h"
+#include "mapper001.h"
+#include "mapper002.h"
+#include "mapper003.h"
+#include "mapper004.h"
+#include "mapper005.h"
+#include "mapper009.h"
+#include "mapper010.h"
+#include "mapper019.h"
+#include "mapper023.h"
+#include "mapper024.h"
+#include "mapper025.h"
+#include "mapper026.h"
+#include "mapper069.h"
+#include "mapper073.h"
+#include "mapper074.h"
+#include "mapper162.h"
+#include "mapper163.h"
+#include "mapper164.h"
+#include "mapper178.h"
 #include <algorithm>
 
 namespace nes {
@@ -73,6 +93,32 @@ void Mapper::mapPRGRAM(u8* page, bool writable) {
 void Mapper::writePRGRAM(u16 address, u8 value) {
     if (m_prgRAMWritable) {
         m_prgRAMPage[address & 0x1FFF] = value;
+    }
+}
+
+std::unique_ptr<Mapper> Mapper::create(u16 number, Cartridge* cartridge) {
+    switch (number) {
+        case 0: return std::make_unique<Mapper000>(cartridge);
+        case 1: return std::make_unique<Mapper001>(cartridge);
+        case 2: return std::make_unique<Mapper002>(cartridge);
+        case 3: return std::make_unique<Mapper003>(cartridge);
+        case 4: return std::make_unique<Mapper004>(cartridge);
+        case 5: return std::make_unique<Mapper005>(cartridge);
+        case 9: return std::make_unique<Mapper009>(cartridge);
+        case 10: return std::make_unique<Mapper010>(cartridge);
+        case 19: return std::make_unique<Mapper019>(cartridge);
+        case 23: return std::make_unique<Mapper023>(cartridge);
+        case 24: return std::make_unique<Mapper024>(cartridge);
+        case 25: return std::make_unique<Mapper025>(cartridge);
+        case 26: return std::make_unique<Mapper026>(cartridge);
+        case 69: return std::make_unique<Mapper069>(cartridge);
+        case 73: return std::make_unique<Mapper073>(cartridge);
+        case 74: return std::make_unique<Mapper074>(cartridge);
+        case 162: return std::make_unique<Mapper162>(cartridge);
+        case 163: return std::make_unique<Mapper163>(cartridge);
+        case 164: return std::make_unique<Mapper164>(cartridge);
+        case 178: return std::make_unique<Mapper178>(cartridge);
+        default: return nullptr;
     }
 }
 
