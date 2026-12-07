@@ -124,6 +124,10 @@ enum class CPSMapper {
 enum GameFlags {
     GAME_FLAG_VERTICAL_SCREEN = 0x01,
     GAME_FLAG_CPS1_QSOUND = 0x02,
+    // CPS2 scroll 3 tiles that live elsewhere in the graphics ROM than usual
+    GAME_FLAG_SCROLL3_AT_ROM_START = 0x04,      // From the ROM's start, not 8 MB in
+    GAME_FLAG_SCROLL3_HIGH_TILES_DOWN = 0x08,   // Tiles 0x5800 and up come from 0x4000 lower
+    GAME_FLAG_SCROLL3_LOW_TILES_UP = 0x10,      // Tiles below 0x5600 come from 0x4000 higher
 };
 
 // Board configuration (CPS1 only)

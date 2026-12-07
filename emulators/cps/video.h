@@ -145,9 +145,7 @@ private:
     bool m_bgHiMode;
     
     // Game specific hacks
-    bool m_is_xmcota;
-    bool m_is_ssf2;
-    bool m_is_ssf2t;
+    u32 m_gameFlags = 0;  // GameFlags from the game database
     
     // Helper functions
     void renderFrame();

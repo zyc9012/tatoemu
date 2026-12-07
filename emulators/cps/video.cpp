@@ -110,11 +110,7 @@ void Video::reset() {
     const GameInfo* gameInfo = m_cartridge->getGameInfo();
     if (gameInfo) {
         m_isVertical = (gameInfo->flags & GameFlags::GAME_FLAG_VERTICAL_SCREEN) != 0;
-
-        m_is_xmcota = (strcmp(gameInfo->romSetName, "xmcota") == 0);
-        bool is_hsf2 = (strcmp(gameInfo->romSetName, "hsf2") == 0);
-        m_is_ssf2 = (strncmp(gameInfo->romSetName, "ssf2", 4) == 0) || is_hsf2;
-        m_is_ssf2t = (strcmp(gameInfo->romSetName, "ssf2t") == 0) || is_hsf2;
+        m_gameFlags = gameInfo->flags;
     }
     
     if (cpsVer == 1) {
@@ -127,7 +123,7 @@ void Video::reset() {
         m_graphicsScroll[1] = 0x800000;
         m_graphicsScroll[2] = 0x800000;
         m_graphicsScroll[3] = 0x800000;
-        if (m_is_ssf2) {
+        if (m_gameFlags & GAME_FLAG_SCROLL3_AT_ROM_START) {
             m_graphicsScroll[3] = 0;
         }
     }
@@ -1082,9 +1078,12 @@ void Video::renderScroll3(const u8* base, s32 scrollX, s32 scrollY, s32 startLin
             u16 tileNum = (static_cast<u16>(base[p]) << 8) | base[p + 1];
             u16 attrib = (static_cast<u16>(base[p + 2]) << 8) | base[p + 3];
             
-            // CPS2 special tile offset hacks for some games
-            if (m_is_xmcota && tileNum >= 0x5800) tileNum -= 0x4000;
-            if (m_is_ssf2t && tileNum < 0x5600) tileNum += 0x4000;
+            if ((m_gameFlags & GAME_FLAG_SCROLL3_HIGH_TILES_DOWN) && tileNum >= 0x5800) {
+                tileNum -= 0x4000;
+            }
+            if ((m_gameFlags & GAME_FLAG_SCROLL3_LOW_TILES_UP) && tileNum < 0x5600) {
+                tileNum += 0x4000;
+            }
 
             // Map tile through graphics bank mapper
             s32 t = graphicsROMBankMapper(GFXTYPE_SCROLL3, tileNum);

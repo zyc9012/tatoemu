@@ -975,7 +975,7 @@ const GameInfo GameDatabase::s_cps2_games[] = {
     },
     {
         "hsf2", "Hyper Street Fighter II: The Anniversary Edition", 2, hsf2_roms, sizeof(hsf2_roms) / sizeof(ROMEntry),
-        0, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
+        GameFlags::GAME_FLAG_SCROLL3_AT_ROM_START | GameFlags::GAME_FLAG_SCROLL3_LOW_TILES_UP, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
     },
     {
         "jyangoku", "Jyangokushi: Haoh no Saihai", 2, jyangoku_roms, sizeof(jyangoku_roms) / sizeof(ROMEntry),
@@ -1051,11 +1051,11 @@ const GameInfo GameDatabase::s_cps2_games[] = {
     },
     {
         "ssf2", "Super Street Fighter II: The New Challengers", 2, ssf2_roms, sizeof(ssf2_roms) / sizeof(ROMEntry),
-        0, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
+        GameFlags::GAME_FLAG_SCROLL3_AT_ROM_START, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
     },
     {
         "ssf2t", "Super Street Fighter II Turbo", 2, ssf2t_roms, sizeof(ssf2t_roms) / sizeof(ROMEntry),
-        0, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
+        GameFlags::GAME_FLAG_SCROLL3_AT_ROM_START | GameFlags::GAME_FLAG_SCROLL3_LOW_TILES_UP, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
     },
     {
         "vhunt2", "Vampire Hunter 2: Darkstalkers Revenge", 2, vhunt2_roms, sizeof(vhunt2_roms) / sizeof(ROMEntry),
@@ -1071,7 +1071,7 @@ const GameInfo GameDatabase::s_cps2_games[] = {
     },
     {
         "xmcota", "X-Men: Children of the Atom", 2, xmcota_roms, sizeof(xmcota_roms) / sizeof(ROMEntry),
-        0, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
+        GameFlags::GAME_FLAG_SCROLL3_HIGH_TILES_DOWN, CPSBoard::CPS_B_21_DEF, CPSMapper::MAPPER_NONE, nullptr 
     },
     {
         "xmvsf", "X-Men vs. Street Fighter", 2, xmvsf_roms, sizeof(xmvsf_roms) / sizeof(ROMEntry),
