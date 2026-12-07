@@ -25,8 +25,9 @@ std::vector<u8> readFile(const fs::path& path);
 bool parseNumber(const char* text, u32& value);
 
 // Creates, initializes and loads the core for romFile. Save files are turned
-// off first, so a leftover .sav can't change the results and the run can't
-// overwrite the user's saves. Logs the reason and returns null on failure.
+// off and real-time clocks pinned to a fixed date first, so neither a leftover
+// .sav nor the time of day can change the results, and the run can't overwrite
+// the user's saves. Logs the reason and returns null on failure.
 std::unique_ptr<Core> loadCore(const fs::path& romFile, const fs::path& biosFile);
 
 // Attaches the devices and sets full volume at normal speed, at the sample

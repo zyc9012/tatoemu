@@ -713,7 +713,7 @@ void Cartridge::writeMBC7(u16 address, u8 value) {
 void Cartridge::updateRTC() const {
     if (m_rtc.halt) return; // RTC is halted
     
-    std::time_t now = std::time(nullptr);
+    std::time_t now = Config::currentTime();
     std::time_t elapsed = now - m_rtc.lastUpdate;
     
     if (elapsed > 0) {

@@ -1,7 +1,7 @@
 #include "upd4990a.h"
 #include "../types.h"
 #include "../components/buffer.h"
-#include <ctime>
+#include "../config.h"
 
 namespace neogeo {
 
@@ -32,8 +32,8 @@ void UPD4990A::reset() {
     m_tp = 0;
 
     // Set the time to the current local time
-    std::time_t now = std::time(nullptr);
-    std::tm* tmLocalTime = std::localtime(&now);
+    std::tm now = Config::currentLocalTime();
+    const std::tm* tmLocalTime = &now;
 
     m_seconds = tmLocalTime->tm_sec;
     m_minutes = tmLocalTime->tm_min;

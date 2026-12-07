@@ -1,6 +1,8 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include <ctime>
+#include <optional>
 #include <string_view>
 #include "types.h"
 
@@ -10,6 +12,21 @@ namespace Config {
 // ROM. The headless tools turn this off, so an existing save can't change
 // their results and a run can't overwrite it.
 inline bool SaveFiles = true;
+
+// Emulated real-time clocks read the host's time. The headless tools pin it
+// instead, so a run doesn't depend on when it happens.
+inline std::optional<std::time_t> FixedTime;
+
+inline std::time_t currentTime() {
+    return FixedTime ? *FixedTime : std::time(nullptr);
+}
+
+// Broken down in local time, or in UTC for a fixed time so that the result
+// doesn't depend on the host's time zone either
+inline std::tm currentLocalTime() {
+    std::time_t now = currentTime();
+    return FixedTime ? *std::gmtime(&now) : *std::localtime(&now);
+}
 
 namespace Window {
     inline u32 Scale = 0; // Auto

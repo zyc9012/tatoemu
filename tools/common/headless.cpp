@@ -56,6 +56,8 @@ bool parseNumber(const char* text, u32& value) {
 
 std::unique_ptr<Core> loadCore(const fs::path& romFile, const fs::path& biosFile) {
     Config::SaveFiles = false;
+    // 2000-01-01 00:00:00 UTC
+    Config::FixedTime = 946684800;
 
     std::unique_ptr<Core> core = Emulator::createCore(Emulator::determineCoreType(romFile));
     if (!core) {

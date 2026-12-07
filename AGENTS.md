@@ -83,9 +83,10 @@ diff old.txt new.txt
 ```
 
 Both tools set `Config::SaveFiles` to false, so a `.sav` next to the ROM
-neither affects the result nor gets overwritten. The CPS and NeoGeo save-state
-round trip currently reports `MISMATCH`, and the NeoGeo state hash varies
-between runs; rely on the audio and frame hashes for those cores.
+neither affects the result nor gets overwritten, and pin `Config::FixedTime`,
+so emulated real-time clocks start at the same date on every run. The CPS and
+NeoGeo save-state round trip currently reports `MISMATCH`; rely on the audio
+and frame hashes for those cores.
 
 ## Layout
 

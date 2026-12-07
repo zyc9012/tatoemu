@@ -1,6 +1,6 @@
 #include "gpio.h"
+#include "../config.h"
 #include <cstring>
-#include <ctime>
 
 namespace gba {
 
@@ -234,8 +234,8 @@ u8 GPIO::toBCD(int value) {
 }
 
 void GPIO::rtcUpdateClock() {
-    time_t t = std::time(nullptr);
-    std::tm* date = std::localtime(&t);
+    std::tm now = Config::currentLocalTime();
+    const std::tm* date = &now;
 
     int year = date->tm_year - 100; // Years since 2000
     if (year < 0) year = 0;

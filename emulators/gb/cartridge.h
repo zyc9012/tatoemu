@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types.h"
+#include "../config.h"
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -55,7 +56,7 @@ struct RTC {
     std::time_t lastUpdate;
     
     RTC() : seconds(0), minutes(0), hours(0), days_low(0), days_high(0), 
-            halt(0), carry(0), lastUpdate(std::time(nullptr)) {}
+            halt(0), carry(0), lastUpdate(Config::currentTime()) {}
 };
 
 class Cartridge {
