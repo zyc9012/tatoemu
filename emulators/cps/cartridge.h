@@ -31,6 +31,11 @@ public:
     u8 readROM8(u32 address);
     u16 readROM16(u32 address);
     u32 getProgramROMSize() const { return m_programROMSize; }
+    const u8* getProgramROMData() const { return m_programROM.data(); }
+    // The ROM as data reads see it: still encrypted on CPS2
+    const std::vector<u8>& getDataROM() const {
+        return m_cpsVer == 2 && !m_programROMEncrypted.empty() ? m_programROMEncrypted : m_programROM;
+    }
     
     // Encrypted ROM access (for data reads in CPS2 - exception vectors should use this)
     u8 readEncryptedROM8(u32 address);

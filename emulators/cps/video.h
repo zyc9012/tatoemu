@@ -48,6 +48,7 @@ public:
     u32 cyclesToNextScanline() const { return m_cyclesPerScanline - (m_cycles % m_cyclesPerScanline); }
     
     // VRAM access (from Memory class)
+    const u8* getVRAMData() const { return m_vram.data(); }
     u8 readVRAM8(u32 address);
     u16 readVRAM16(u32 address);
     u32 readVRAM32(u32 address);

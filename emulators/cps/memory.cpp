@@ -119,13 +119,49 @@ void Memory::reset() {
     // Reset sound communication
     m_soundCommand = 0;
     m_soundFade = 0;
+
+    mapPages();
 }
 
 // ============================================================================
 // 68000 Memory Access
 // ============================================================================
 
+void Memory::mapPages() {
+    m_fetchPages.fill(nullptr);
+    m_dataPages.fill(nullptr);
+    m_writePages.fill(nullptr);
+
+    // Program ROM, where it fills whole pages; reads past its end return 0
+    const u8* rom = m_cartridge->getProgramROMData();
+    u32 romSize = m_cartridge->getProgramROMSize();
+    const std::vector<u8>& dataROM = m_cartridge->getDataROM();
+    for (u32 page = 0; page < 0x40; page++) {
+        u32 end = (page + 1) << 16;
+        if (end <= romSize) {
+            m_fetchPages[page] = rom + (page << 16);
+        }
+        if (end <= dataROM.size()) {
+            m_dataPages[page] = dataROM.data() + (page << 16);
+        }
+    }
+
+    // VRAM reads have no side effects; writes mark the palette dirty
+    for (u32 page = 0; page < VRAM_SIZE >> 16; page++) {
+        m_fetchPages[0x90 + page] = m_dataPages[0x90 + page] = m_video->getVRAMData() + (page << 16);
+    }
+
+    m_fetchPages[0xFF] = m_dataPages[0xFF] = m_writePages[0xFF] = m_workRAM.data();
+}
+
 u8 Memory::read8(u32 address) {
+    if (const u8* page = m_fetchPages[address >> 16]) {
+        return page[address & 0xFFFF];
+    }
+    return readSlow8(address);
+}
+
+u8 Memory::readSlow8(u32 address) {
     // ROM (0x000000-0x3FFFFF) - use decrypted ROM for instruction fetches
     if (address < 0x400000) {
         return m_cartridge->readROM8(address);
@@ -222,6 +258,17 @@ u8 Memory::read8(u32 address) {
 }
 
 u16 Memory::read16(u32 address) {
+    // A word that doesn't straddle two pages
+    if ((address & 0xFFFF) != 0xFFFF) {
+        if (const u8* page = m_fetchPages[address >> 16]) {
+            const u8* bytes = page + (address & 0xFFFF);
+            return static_cast<u16>((bytes[0] << 8) | bytes[1]);
+        }
+    }
+    return readSlow16(address);
+}
+
+u16 Memory::readSlow16(u32 address) {
     // I/O Ports and CPS Registers (0x800000-0x807FFF, mirrored)
     if ((address & 0xFF8000) == 0x800000) {
         if ((address & 0xFF8FFF) == (0x800100 + m_memProt[3])) {
@@ -253,6 +300,9 @@ u32 Memory::read32(u32 address) {
 
 // Data reads - use encrypted ROM for CPS2 (for exception vectors)
 u8 Memory::read8Data(u32 address) {
+    if (const u8* page = m_dataPages[address >> 16]) {
+        return page[address & 0xFFFF];
+    }
     // ROM (0x000000-0x3FFFFF) - use encrypted ROM for data reads in CPS2
     if (address < 0x400000) {
         return m_cartridge->readEncryptedROM8(address);
@@ -263,6 +313,12 @@ u8 Memory::read8Data(u32 address) {
 }
 
 u16 Memory::read16Data(u32 address) {
+    if ((address & 0xFFFF) != 0xFFFF) {
+        if (const u8* page = m_dataPages[address >> 16]) {
+            const u8* bytes = page + (address & 0xFFFF);
+            return static_cast<u16>((bytes[0] << 8) | bytes[1]);
+        }
+    }
     // ROM (0x000000-0x3FFFFF) - use encrypted ROM for data reads in CPS2
     if (address < 0x400000) {
         return m_cartridge->readEncryptedROM16(address);
@@ -279,6 +335,14 @@ u32 Memory::read32Data(u32 address) {
 }
 
 void Memory::write8(u32 address, u8 value) {
+    if (u8* page = m_writePages[address >> 16]) {
+        page[address & 0xFFFF] = value;
+        return;
+    }
+    writeSlow8(address, value);
+}
+
+void Memory::writeSlow8(u32 address, u8 value) {
     // ROM is read-only
     if (address < 0x400000) {
         return;
@@ -368,6 +432,18 @@ void Memory::write8(u32 address, u8 value) {
 }
 
 void Memory::write16(u32 address, u16 value) {
+    if ((address & 0xFFFF) != 0xFFFF) {
+        if (u8* page = m_writePages[address >> 16]) {
+            u8* bytes = page + (address & 0xFFFF);
+            bytes[0] = static_cast<u8>(value >> 8);
+            bytes[1] = static_cast<u8>(value);
+            return;
+        }
+    }
+    writeSlow16(address, value);
+}
+
+void Memory::writeSlow16(u32 address, u16 value) {
     // I/O Ports and CPS Registers (0x800000-0x807FFF, mirrored)
     if ((address & 0xFF8000) == 0x800000) {
         // Protection multiplication input

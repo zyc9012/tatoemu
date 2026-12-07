@@ -92,6 +92,18 @@ private:
     // CPS2 object RAM banking
     u8 m_objectBank;                           // Current object RAM bank (0-1)
     
+    // Plain memory the 68000 reaches directly, per 64 KB page; null pages go
+    // through the slow paths. Instruction fetches see the decrypted CPS2 ROM
+    // and data reads the encrypted one, hence two read tables.
+    std::array<const u8*, 256> m_fetchPages{};
+    std::array<const u8*, 256> m_dataPages{};
+    std::array<u8*, 256> m_writePages{};
+    void mapPages();
+    u8 readSlow8(u32 address);
+    u16 readSlow16(u32 address);
+    void writeSlow8(u32 address, u8 value);
+    void writeSlow16(u32 address, u16 value);
+
     // Input port reading
     u8 readPort(u16 port);
     void writePort(u16 port, u8 value);
