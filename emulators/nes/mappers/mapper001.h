@@ -10,10 +10,7 @@ public:
     Mapper001(Cartridge* cartridge);
     void reset() override;
     
-    u8 cpuRead(u16 address) override;
     void cpuWrite(u16 address, u8 value) override;
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     MirrorMode getMirrorMode() const override;
     
@@ -36,8 +33,6 @@ private:
 
     u16 m_lastCHRReg;   // Last CHR register written to (for SUROM page selection)
     
-    u32 m_prgBankOffset[2];
-    u32 m_chrBankOffset[2];
 };
 
 } // namespace nes

@@ -29,72 +29,48 @@ void Mapper004::reset() {
 }
 
 void Mapper004::updateBanks() {
-    const auto& prg = m_cartridge->getPRG();
-    const auto& chr = m_cartridge->getCHR();
-    
-    u32 prgBanks = prg.size() / 0x2000;  // 8KB banks
-    u32 chrBanks = chr.size() / 0x0400;  // 1KB banks
-    
+    u32 prgBanks = getPRGBankCount(8);
+
+    if (m_prgRAMEnable) {
+        mapPRGRAM();
+    } else {
+        mapPRGRAM(nullptr, false);
+    }
+
     // PRG bank layout depends on bit 6 of bank select
     if (m_bankSelect & 0x40) {
         // $C000 swappable, $8000 fixed to second-to-last bank
-        m_prgBankOffset[0] = (prgBanks - 2) * 0x2000;
-        m_prgBankOffset[1] = (m_bankData[7] % prgBanks) * 0x2000;
-        m_prgBankOffset[2] = (m_bankData[6] % prgBanks) * 0x2000;
-        m_prgBankOffset[3] = (prgBanks - 1) * 0x2000;
+        mapPRG(0x8000, 8, prgBanks - 2);
+        mapPRG(0xA000, 8, m_bankData[7]);
+        mapPRG(0xC000, 8, m_bankData[6]);
     } else {
         // $8000 swappable, $C000 fixed to second-to-last bank
-        m_prgBankOffset[0] = (m_bankData[6] % prgBanks) * 0x2000;
-        m_prgBankOffset[1] = (m_bankData[7] % prgBanks) * 0x2000;
-        m_prgBankOffset[2] = (prgBanks - 2) * 0x2000;
-        m_prgBankOffset[3] = (prgBanks - 1) * 0x2000;
+        mapPRG(0x8000, 8, m_bankData[6]);
+        mapPRG(0xA000, 8, m_bankData[7]);
+        mapPRG(0xC000, 8, prgBanks - 2);
     }
-    
-    // CHR bank layout depends on bit 7 of bank select
-    if (chrBanks > 0) {
-        if (m_bankSelect & 0x80) {
-            // R0/R1 at $1000, R2-R5 at $0000
-            m_chrBankOffset[0] = (m_bankData[2] % chrBanks) * 0x0400;
-            m_chrBankOffset[1] = (m_bankData[3] % chrBanks) * 0x0400;
-            m_chrBankOffset[2] = (m_bankData[4] % chrBanks) * 0x0400;
-            m_chrBankOffset[3] = (m_bankData[5] % chrBanks) * 0x0400;
-            m_chrBankOffset[4] = ((m_bankData[0] & 0xFE) % chrBanks) * 0x0400;
-            m_chrBankOffset[5] = ((m_bankData[0] | 0x01) % chrBanks) * 0x0400;
-            m_chrBankOffset[6] = ((m_bankData[1] & 0xFE) % chrBanks) * 0x0400;
-            m_chrBankOffset[7] = ((m_bankData[1] | 0x01) % chrBanks) * 0x0400;
-        } else {
-            // R0/R1 at $0000, R2-R5 at $1000
-            m_chrBankOffset[0] = ((m_bankData[0] & 0xFE) % chrBanks) * 0x0400;
-            m_chrBankOffset[1] = ((m_bankData[0] | 0x01) % chrBanks) * 0x0400;
-            m_chrBankOffset[2] = ((m_bankData[1] & 0xFE) % chrBanks) * 0x0400;
-            m_chrBankOffset[3] = ((m_bankData[1] | 0x01) % chrBanks) * 0x0400;
-            m_chrBankOffset[4] = (m_bankData[2] % chrBanks) * 0x0400;
-            m_chrBankOffset[5] = (m_bankData[3] % chrBanks) * 0x0400;
-            m_chrBankOffset[6] = (m_bankData[4] % chrBanks) * 0x0400;
-            m_chrBankOffset[7] = (m_bankData[5] % chrBanks) * 0x0400;
-        }
+    mapPRG(0xE000, 8, prgBanks - 1);
+
+    // CHR bank layout depends on bit 7 of bank select: R0/R1 are 2KB banks at
+    // $0000, R2-R5 1KB banks at $1000, or the other way around.
+    u16 r0r1 = (m_bankSelect & 0x80) ? 0x1000 : 0x0000;
+    u16 r2r5 = r0r1 ^ 0x1000;
+    mapCHRBank(r0r1 + 0x0000, m_bankData[0] & 0xFE);
+    mapCHRBank(r0r1 + 0x0400, m_bankData[0] | 0x01);
+    mapCHRBank(r0r1 + 0x0800, m_bankData[1] & 0xFE);
+    mapCHRBank(r0r1 + 0x0C00, m_bankData[1] | 0x01);
+    for (u16 i = 0; i < 4; i++) {
+        mapCHRBank(r2r5 + i * 0x0400, m_bankData[2 + i]);
     }
 }
 
-u8 Mapper004::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        if (m_prgRAMEnable) {
-            return m_cartridge->getPRGRAM()[address & 0x1FFF];
-        }
-        return 0;
-    } else if (address >= 0x8000) {
-        u8 bank = (address - 0x8000) / 0x2000;
-        u16 offset = address & 0x1FFF;
-        return m_cartridge->getPRG()[m_prgBankOffset[bank] + offset];
-    }
-    return 0;
+void Mapper004::mapCHRBank(u16 address, u8 bank) {
+    mapCHR(address, 1, bank);
 }
 
 void Mapper004::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        if (m_prgRAMEnable) {
-            m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
-        }
+        writePRGRAM(address, value);
     } else if (address >= 0x8000) {
         switch (address & 0xE001) {
             case 0x8000:
@@ -121,6 +97,7 @@ void Mapper004::cpuWrite(u16 address, u8 value) {
             case 0xA001:
                 // PRG RAM protect
                 m_prgRAMEnable = (value & 0x80) != 0;
+                updateBanks();
                 break;
                 
             case 0xC000:
@@ -146,19 +123,6 @@ void Mapper004::cpuWrite(u16 address, u8 value) {
                 break;
         }
     }
-}
-
-u8 Mapper004::readCHR(u16 address) {
-    u8 bank = address / 0x0400;
-    u16 offset = address & 0x03FF;
-    return m_cartridge->getCHR()[m_chrBankOffset[bank] + offset];
-}
-
-void Mapper004::writeCHR(u16 address, u8 value) {
-    // CHR RAM only
-    u8 bank = address / 0x0400;
-    u16 offset = address & 0x03FF;
-    m_cartridge->getCHR()[m_chrBankOffset[bank] + offset] = value;
 }
 
 void Mapper004::clockCPU() {

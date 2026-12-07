@@ -10,10 +10,7 @@ public:
     Mapper004(Cartridge* cartridge);
     void reset() override;
     
-    u8 cpuRead(u16 address) override;
     void cpuWrite(u16 address, u8 value) override;
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     void clockCPU() override;
     void notifyPPUAddress(u16 address) override;
@@ -36,7 +33,9 @@ protected:
         visit(m_a12LowCycles);
     }
 
-    virtual void updateBanks();
+    void updateBanks();
+    // Maps one 1 KB CHR page; Mapper074 puts some banks in CHR RAM instead
+    virtual void mapCHRBank(u16 address, u8 bank);
     void clockIRQCounter();
     
     u8 m_bankSelect;
@@ -52,9 +51,6 @@ protected:
     u8 m_a12LowCycles;
     
     bool m_prgRAMEnable;
-    
-    u32 m_prgBankOffset[4];
-    u32 m_chrBankOffset[8];
 };
 
 } // namespace nes

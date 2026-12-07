@@ -21,12 +21,7 @@ void Mapper001::reset() {
 }
 
 void Mapper001::updateBanks() {
-    const auto& prg = m_cartridge->getPRG();
-    const auto& chr = m_cartridge->getCHR();
-
-    u32 prgSize = prg.size();
-    u32 chrSize = chr.size();
-    u32 prgBanks = prgSize / 0x4000;
+    u32 prgSize = static_cast<u32>(m_cartridge->getPRG().size());
 
     // SUROM support: 512KB carts use bit 4 of CHR register for PRG page selection
     u8 prgPageSelect = 0;
@@ -36,6 +31,8 @@ void Mapper001::updateBanks() {
         prgPageSelect = extraReg & 0x10;  // bit 4 of CHR register becomes bit 4 of PRG bank select
     }
 
+    mapPRGRAM();
+
     // PRG bank switching
     u8 prgMode = (m_control >> 2) & 0x03;
 
@@ -43,18 +40,18 @@ void Mapper001::updateBanks() {
         case 0:
         case 1:
             // 32KB mode (ignore low bit of bank number)
-            m_prgBankOffset[0] = (((m_prgBank & 0xFE) | prgPageSelect) % prgBanks) * 0x4000;
-            m_prgBankOffset[1] = m_prgBankOffset[0] + 0x4000;
+            mapPRG(0x8000, 16, (m_prgBank & 0xFE) | prgPageSelect);
+            mapPRG(0xC000, 16, ((m_prgBank & 0xFE) | prgPageSelect) + 1);
             break;
         case 2:
             // Fix first bank, switch second
-            m_prgBankOffset[0] = ((0 | prgPageSelect) % prgBanks) * 0x4000;
-            m_prgBankOffset[1] = ((m_prgBank | prgPageSelect) % prgBanks) * 0x4000;
+            mapPRG(0x8000, 16, 0 | prgPageSelect);
+            mapPRG(0xC000, 16, m_prgBank | prgPageSelect);
             break;
         case 3:
             // Switch first bank, fix last
-            m_prgBankOffset[0] = ((m_prgBank | prgPageSelect) % prgBanks) * 0x4000;
-            m_prgBankOffset[1] = ((0x0F | prgPageSelect) % prgBanks) * 0x4000;
+            mapPRG(0x8000, 16, m_prgBank | prgPageSelect);
+            mapPRG(0xC000, 16, 0x0F | prgPageSelect);
             break;
     }
     
@@ -63,29 +60,18 @@ void Mapper001::updateBanks() {
     
     if (chrMode) {
         // 4KB mode
-        m_chrBankOffset[0] = (m_chrBank0 % (chrSize / 0x1000)) * 0x1000;
-        m_chrBankOffset[1] = (m_chrBank1 % (chrSize / 0x1000)) * 0x1000;
+        mapCHR(0x0000, 4, m_chrBank0);
+        mapCHR(0x1000, 4, m_chrBank1);
     } else {
         // 8KB mode
-        m_chrBankOffset[0] = ((m_chrBank0 & 0x1E) % (chrSize / 0x1000)) * 0x1000;
-        m_chrBankOffset[1] = m_chrBankOffset[0] + 0x1000;
+        mapCHR(0x0000, 4, m_chrBank0 & 0x1E);
+        mapCHR(0x1000, 4, (m_chrBank0 & 0x1E) + 1);
     }
-}
-
-u8 Mapper001::cpuRead(u16 address) {
-    if (address >= 0x6000 && address < 0x8000) {
-        return m_cartridge->getPRGRAM()[address & 0x1FFF];
-    } else if (address >= 0x8000 && address < 0xC000) {
-        return m_cartridge->getPRG()[m_prgBankOffset[0] + (address & 0x3FFF)];
-    } else if (address >= 0xC000) {
-        return m_cartridge->getPRG()[m_prgBankOffset[1] + (address & 0x3FFF)];
-    }
-    return 0;
 }
 
 void Mapper001::cpuWrite(u16 address, u8 value) {
     if (address >= 0x6000 && address < 0x8000) {
-        m_cartridge->getPRGRAM()[address & 0x1FFF] = value;
+        writePRGRAM(address, value);
     } else if (address >= 0x8000) {
         u64 currentCycle = m_cartridge->getCPUCycles();
         
@@ -138,23 +124,6 @@ void Mapper001::cpuWrite(u16 address, u8 value) {
                 updateBanks();
             }
         }
-    }
-}
-
-u8 Mapper001::readCHR(u16 address) {
-    if (address < 0x1000) {
-        return m_cartridge->getCHR()[m_chrBankOffset[0] + (address & 0x0FFF)];
-    } else {
-        return m_cartridge->getCHR()[m_chrBankOffset[1] + (address & 0x0FFF)];
-    }
-}
-
-void Mapper001::writeCHR(u16 address, u8 value) {
-    // CHR RAM only
-    if (address < 0x1000) {
-        m_cartridge->getCHR()[m_chrBankOffset[0] + (address & 0x0FFF)] = value;
-    } else {
-        m_cartridge->getCHR()[m_chrBankOffset[1] + (address & 0x0FFF)] = value;
     }
 }
 

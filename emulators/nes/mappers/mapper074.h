@@ -11,8 +11,6 @@ public:
     Mapper074(Cartridge* cartridge);
     void reset() override;
     
-    u8 readCHR(u16 address) override;
-    void writeCHR(u16 address, u8 value) override;
     
     void saveState(Buffer* buf) override;
     void loadState(Buffer* buf) override;
@@ -20,7 +18,7 @@ public:
 protected:
     template <typename Visit> void visitState(Visit visit);
 
-    void updateBanks() override;
+    void mapCHRBank(u16 address, u8 bank) override;
     bool isCHRRAMBank(u8 bank) const;
     
     bool m_chrRAMBank[8];  // Track which CHR banks use RAM
