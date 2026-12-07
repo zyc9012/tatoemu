@@ -88,6 +88,8 @@ public:
     
     // Rendering state (for mapper IRQ clocking - MMC3 only clocks when rendering)
     bool isRenderingEnabled() const { return (m_ppuMask & (PPUMASK_SHOW_BG | PPUMASK_SHOW_SPR)) != 0; }
+    // Rendering is enabled and the PPU is fetching on this scanline
+    bool isRenderingScanline() const;
     
     // Sprite helpers
     u8 getSpriteHeight() const;

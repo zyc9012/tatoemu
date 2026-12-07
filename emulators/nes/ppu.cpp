@@ -378,14 +378,20 @@ u8 PPU::getSpriteHeight() const {
 }
 
 bool PPU::isFetchingBackgroundPattern() const {
-    // Background pattern fetches happen during cycles 1-256 and 321-336
-    return isRenderingEnabled() && ((m_cycle >= 1 && m_cycle <= 256) || 
-                                    (m_cycle >= 321 && m_cycle <= 336));
+    // Background pattern fetches happen during cycles 1-256 and 321-336 of the
+    // visible and pre-render scanlines
+    return isRenderingScanline() && ((m_cycle >= 1 && m_cycle <= 256) ||
+                                     (m_cycle >= 321 && m_cycle <= 336));
 }
 
 bool PPU::isFetchingSpritePattern() const {
     // Sprite pattern fetches happen during cycles 257-320
-    return isRenderingEnabled() && (m_cycle >= 257 && m_cycle <= 320);
+    return isRenderingScanline() && (m_cycle >= 257 && m_cycle <= 320);
+}
+
+bool PPU::isRenderingScanline() const {
+    return isRenderingEnabled() &&
+           (m_scanline < VISIBLE_SCANLINES || m_scanline == PRE_RENDER_SCANLINE);
 }
 
 // ============================================================================
