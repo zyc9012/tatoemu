@@ -1,0 +1,73 @@
+#include "headless.h"
+#include "config.h"
+#include "emulator.h"
+#include <charconv>
+#include <cstdio>
+#include <cstring>
+
+namespace tools {
+
+u64 fnv1a(const void* data, size_t length, u64 hash) {
+    const u8* bytes = static_cast<const u8*>(data);
+    for (size_t i = 0; i < length; i++) {
+        hash ^= bytes[i];
+        hash *= 0x00000100000001B3ull;
+    }
+    return hash;
+}
+
+std::vector<u8> readFile(const fs::path& path) {
+    std::vector<u8> blob;
+    FILE* in = fopen(path.string().c_str(), "rb");
+    if (!in) {
+        return blob;
+    }
+    u8 chunk[65536];
+    size_t got;
+    while ((got = fread(chunk, 1, sizeof(chunk), in)) > 0) {
+        blob.insert(blob.end(), chunk, chunk + got);
+    }
+    fclose(in);
+    return blob;
+}
+
+bool parseNumber(const char* text, u32& value) {
+    const char* end = text + strlen(text);
+    auto [ptr, ec] = std::from_chars(text, end, value);
+    if (ec != std::errc() || ptr != end || ptr == text) {
+        log_error("Not a number: %s", text);
+        return false;
+    }
+    return true;
+}
+
+std::unique_ptr<Core> loadCore(const fs::path& romFile, const fs::path& biosFile) {
+    Config::SaveFiles = false;
+
+    std::unique_ptr<Core> core = Emulator::createCore(Emulator::determineCoreType(romFile));
+    if (!core) {
+        log_error("Unsupported ROM file or unknown game: %s", romFile.string().c_str());
+        return nullptr;
+    }
+    if (!core->initialize()) {
+        log_error("Failed to initialize core");
+        return nullptr;
+    }
+    if (!biosFile.empty()) {
+        core->loadBootrom(biosFile);
+    }
+    if (!core->loadROM(romFile)) {
+        return nullptr;
+    }
+    return core;
+}
+
+void attachDevices(Core& core, VideoDevice* video, AudioDevice* audio) {
+    core.setVideoDevice(video);
+    core.setAudioDevice(audio);
+    core.setAudioSampleRate(Config::Audio::SampleRate);
+    core.setAudioVolume(1.0f);
+    core.updateGameSpeed(1.0);
+}
+
+} // namespace tools

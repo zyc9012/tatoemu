@@ -41,7 +41,7 @@ and Emscripten + npm for the web target.
 ### Testing
 
 There is no test suite, no CTest setup, and no test target. Verification is
-manual and ROM-driven:
+ROM-driven:
 
 1. Native: `./build/tatoemu <rom>` and watch the game.
 2. Browser: serve the built front-end and drive it with a real ROM, e.g.
@@ -51,15 +51,52 @@ manual and ROM-driven:
 Always regression-check a couple of unrelated games on the same core after a
 timing or interrupt change — these are easy to break silently.
 
+#### Headless regression tools
+
+Two tools under `tools/` run a ROM with no window and no input and hash the
+output. A change meant to preserve behaviour, such as a refactor, should leave
+every hash unchanged. They are not part of the default build:
+
+```sh
+cmake --build build -j8 --target audiohash framehash
+
+# Hash of every rendered frame, one "<frame> <hash>" line each
+./build/framehash <rom> --frames 3600 --list new.txt
+# Write chosen frames as PNG to look at a difference
+./build/framehash <rom> --frames 1830 --png /tmp/frames --png-frames 1825-1829
+
+# Hash of all audio output; --state adds the save-state hash and a
+# save/load/save round-trip check
+./build/audiohash <rom> --frames 600 --state /tmp/check.state
+```
+
+To compare with a baseline, build the same tool at the base commit in a
+separate worktree and diff the lists. The first differing line is the first
+frame that changed:
+
+```sh
+git worktree add /tmp/tatoemu-base HEAD
+cmake -S /tmp/tatoemu-base -B /tmp/tatoemu-base/build -DPLATFORM=native -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/tatoemu-base/build -j8 --target framehash
+/tmp/tatoemu-base/build/framehash <rom> --frames 3600 --list old.txt
+diff old.txt new.txt
+```
+
+Both tools set `Config::SaveFiles` to false, so a `.sav` next to the ROM
+neither affects the result nor gets overwritten. The CPS and NeoGeo save-state
+round trip currently reports `MISMATCH`, and the NeoGeo state hash varies
+between runs; rely on the audio and frame hashes for those cores.
+
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | `emulators/` | All emulation code. One directory and one namespace per system. |
 | `emulators/components/` | Shared CPU cores (`m68k`, `z80`, `sm83`, `arm7tdmi`, `m6502`), sound cores (`ym2151`, `fm`, `qsound`, `msm6295`, `ay8910`, `sn76496`), serial EEPROM, save-state `Buffer`. |
-| `platforms/native/` | SDL3 entry point, `tatoemu.ini` parsing, CLI options. |
+| `platforms/native/` | SDL3 entry point, `tatoemu.ini` parsing, CLI options. Builds the cores once as the `tatoemu_core` object library shared with `tools/`. |
 | `platforms/wasm/` | Emscripten entry point (`main.cpp`) and the Preact web app under `web/`. |
 | `platforms/CMakeLists.common.txt` | Shared source list and `apply_common_target_settings()`. |
+| `tools/` | Headless regression tools `audiohash` and `framehash`, sharing `common/headless.{h,cpp}`. Native only. |
 | `utilities/` | `zip_reader` (miniz wrapper), `inih`. |
 | `vendor/` | Vendored SDL source. Untracked. |
 | `ref/` | Read-only upstream emulator sources for cross-checking. Untracked. |

@@ -83,6 +83,9 @@ if(BUILD_STATIC AND NOT APPLE)
   endif()
 endif()
 
+# Headless regression tools, built only on request
+add_subdirectory(${CMAKE_SOURCE_DIR}/tools ${CMAKE_BINARY_DIR}/tools)
+
 # Install the executable
 install(TARGETS tatoemu
     RUNTIME DESTINATION bin

@@ -1,0 +1,42 @@
+#pragma once
+
+// Shared plumbing for the headless regression tools: load a ROM into its core
+// with no window, no audio output and no save files, and hash what comes out.
+
+#include "core.h"
+#include "types.h"
+#include <memory>
+#include <vector>
+
+namespace tools {
+
+constexpr u64 FNV_OFFSET_BASIS = 0xCBF29CE484222325ull;
+
+// FNV-1a 64. Pass a previous result as `hash` to continue it.
+u64 fnv1a(const void* data, size_t length, u64 hash = FNV_OFFSET_BASIS);
+
+std::vector<u8> readFile(const fs::path& path);
+
+// Parses a whole decimal string into value. Logs and returns false otherwise.
+bool parseNumber(const char* text, u32& value);
+
+// Creates, initializes and loads the core for romFile. Save files are turned
+// off first, so a leftover .sav can't change the results and the run can't
+// overwrite the user's saves. Logs the reason and returns null on failure.
+std::unique_ptr<Core> loadCore(const fs::path& romFile, const fs::path& biosFile);
+
+// Attaches the devices and sets full volume at normal speed, at the sample
+// rate in Config::Audio::SampleRate.
+void attachDevices(Core& core, VideoDevice* video, AudioDevice* audio);
+
+class NullVideoDevice : public VideoDevice {
+public:
+    void render(u32*) override {}
+};
+
+class NullAudioDevice : public AudioDevice {
+public:
+    void writeSamples(void*, u32) override {}
+};
+
+} // namespace tools
