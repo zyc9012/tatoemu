@@ -372,10 +372,7 @@ void Video::renderSprites() {
             m_bankYPos = (0x0200 - (attrib02 >> 7)) & 0x01FF;
             m_bankXPos = (attrib03 >> 7);
             
-            // Adjust for non-overscan mode (304 pixels)
-            if (m_screenWidth == 304) {
-                m_bankXPos -= 8;
-            }
+            m_bankXPos -= getLeftCrop();
             
             u16 attrib01 = readGraphicsRAM16(0x10000 + bank * 2);
             m_bankYZoom = attrib01 & 0xFF;
@@ -710,9 +707,10 @@ void Video::renderText() {
     // Each column is 64 bytes (32 tiles * 2 bytes per tile)
     // Skip first 2 rows and last 2 rows (only render rows 2-29)
 
-    // For 304-width games, clip leftmost and rightmost columns to center content
-    u32 minX = (m_screenWidth == 304) ? 1 : 0;
-    u32 maxX = (m_screenWidth == 304) ? 39 : 40;
+    // Only the columns that are at least partly on screen
+    s32 crop = getLeftCrop();
+    u32 minX = crop / 8;
+    u32 maxX = (crop + m_screenWidth + 7) / 8;
 
     // Get bank switching mode (cached during initialization)
     TextBankMode bankMode = useBIOS ? TextBankMode::NONE : m_textBankMode;
@@ -775,7 +773,7 @@ void Video::renderText() {
             }
             
             // Render tile - rows 2-29 map to screen Y 0-223
-            renderTextTile(x * 8, (y - 2) * 8, tileNum, paletteIdx * 16, textROM);
+            renderTextTile(x * 8 - crop, (y - 2) * 8, tileNum, paletteIdx * 16, textROM);
         }
     }
 }
@@ -803,11 +801,6 @@ void Video::renderTextTile(s32 x, s32 y, u32 tileNum, u32 paletteOffset, const u
         
         for (u32 px = 0; px < 8; px++) {
             s32 screenX = x + px;
-            
-            // Adjust for non-overscan mode (304 pixels)
-            if (m_screenWidth == 304) {
-                screenX -= 8;
-            }
 
             // Clip to screen bounds
             if (screenX < 0 || screenX >= static_cast<s32>(m_screenWidth)) {

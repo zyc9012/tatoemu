@@ -13,6 +13,9 @@ constexpr u32 CPU_FREQUENCY = 12000000;  // 12 MHz (68000)
 constexpr u32 SOUND_CPU_FREQUENCY = 4000000;  // 4 MHz (Z80)
 constexpr u32 IRQ_TIMER_FREQUENCY = 6000000;  // 6 MHz (IRQ timer)
 
+// The full picture width. Games that use 304 pixels crop 8 from each side.
+constexpr u32 FULL_SCREEN_WIDTH = 320;
+
 // Scanline information
 constexpr u32 VISIBLE_SCANLINES = 224;
 constexpr u32 TOTAL_SCANLINES = 264;

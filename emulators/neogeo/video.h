@@ -154,6 +154,8 @@ private:
     // Screen dimensions
     u32 m_screenWidth;
     u32 m_screenHeight;
+    // Pixels cropped from the left of the full picture
+    s32 getLeftCrop() const { return static_cast<s32>(FULL_SCREEN_WIDTH - m_screenWidth) / 2; }
     
     // Slice rendering (for partial screen updates)
     u32 m_sliceStart;
