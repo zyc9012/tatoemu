@@ -79,6 +79,7 @@ void Memory::reset() {
     m_memoryHijacker = initProtections(this, m_cartridge);
 
     mapPages();
+    mapZ80Pages();
 }
 
 void Memory::mapPages() {
@@ -104,8 +105,30 @@ void Memory::mapPages() {
 }
 
 // A page of ROM, or null if it runs past the end, where reads return 0
-const u8* Memory::mapROMPage(const u8* data, u32 size, u32 offset) const {
-    return offset + 0x10000 <= size ? data + offset : nullptr;
+const u8* Memory::mapROMPage(const u8* data, u32 size, u32 offset, u32 pageSize) const {
+    return offset + pageSize <= size ? data + offset : nullptr;
+}
+
+void Memory::mapZ80Pages() {
+    constexpr u32 pageSize = 0x800;
+    const u8* rom = m_cartridge->getSoundROMData();
+    u32 romSize = m_cartridge->getSoundROMSize();
+    auto mapBank = [&](u32 firstPage, u32 pageCount, u32 base) {
+        for (u32 page = 0; page < pageCount; page++) {
+            m_z80ReadPages[firstPage + page] = mapROMPage(rom, romSize, base + page * pageSize, pageSize);
+        }
+    };
+
+    for (u32 page = 0; page < 16; page++) {
+        m_z80ReadPages[page] = m_z80BIOSROMMapped
+            ? mapROMPage(m_cartridge->getBIOSZ80Data(), m_cartridge->getBIOSZ80Size(), page * pageSize, pageSize)
+            : mapROMPage(rom, romSize, page * pageSize, pageSize);
+    }
+    mapBank(16, 8, (m_z80Bank0 & 0x0F) << 14);
+    mapBank(24, 4, (m_z80Bank1 & 0x1F) << 13);
+    mapBank(28, 2, (m_z80Bank2 & 0x3F) << 12);
+    mapBank(30, 1, (m_z80Bank3 & 0x7F) << 11);
+    m_z80ReadPages[31] = m_z80RAM.data();
 }
 
 u8 Memory::read8(u32 address) {
@@ -484,9 +507,8 @@ void Memory::writeIO2(u8 offset, u8 /* value */) {
             if (Config::System == SystemType::MVS) {
                 m_biosTextROMEnabled = true;
             }
-            if (m_z80BIOSROMMapped == false) {
-                m_z80BIOSROMMapped = true;
-            }
+            m_z80BIOSROMMapped = true;
+            mapZ80Pages();
             break;
             
         case 0x0D:
@@ -507,9 +529,8 @@ void Memory::writeIO2(u8 offset, u8 /* value */) {
         case 0x1B:
             // Select game text/Z80 ROM
             m_biosTextROMEnabled = false;
-            if (m_z80BIOSROMMapped == true) {
-                m_z80BIOSROMMapped = false;
-            }
+            m_z80BIOSROMMapped = false;
+            mapZ80Pages();
             break;
             
         case 0x1D:
@@ -534,7 +555,13 @@ void Memory::writeIO2(u8 offset, u8 /* value */) {
 
 u8 Memory::readZ80(u32 address) {
     address &= 0xFFFF;  // 16-bit address space
-    
+    if (const u8* page = m_z80ReadPages[address >> 11]) {
+        return page[address & 0x7FF];
+    }
+    return readZ80Slow(address);
+}
+
+u8 Memory::readZ80Slow(u32 address) {
     // 0x0000-0x7FFF: Z80 BIOS ROM or cartridge ROM
     if (address < 0x8000) {
         if (m_z80BIOSROMMapped) {
@@ -606,21 +633,25 @@ u8 Memory::readZ80IO(u16 port) {
         case 0x08:
             // Bank 3 switch (uses high byte as bank number)
             m_z80Bank3 = portHigh & 0x7F;
+            mapZ80Pages();
             return 0x00;
             
         case 0x09:
             // Bank 2 switch
             m_z80Bank2 = portHigh & 0x3F;
+            mapZ80Pages();
             return 0x00;
             
         case 0x0A:
             // Bank 1 switch
             m_z80Bank1 = portHigh & 0x1F;
+            mapZ80Pages();
             return 0x00;
             
         case 0x0B:
             // Bank 0 switch
             m_z80Bank0 = portHigh & 0x0F;
+            mapZ80Pages();
             return 0x00;
             
         default:
@@ -658,6 +689,7 @@ void Memory::saveState(Buffer* buf) {
 void Memory::loadState(Buffer* buf) {
     visitState(StateReader{buf});
     mapPages();
+    mapZ80Pages();
 }
 
 

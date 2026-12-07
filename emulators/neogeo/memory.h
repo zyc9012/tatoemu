@@ -146,8 +146,13 @@ private:
     // vector table there is switchable.
     std::array<const u8*, 256> m_readPages{};
     void mapPages();
-    const u8* mapROMPage(const u8* data, u32 size, u32 offset) const;
+    const u8* mapROMPage(const u8* data, u32 size, u32 offset, u32 pageSize = 0x10000) const;
     u8 readSlow8(u32 address);
+
+    // The same for the Z80, per 2 KB page
+    std::array<const u8*, 32> m_z80ReadPages{};
+    void mapZ80Pages();
+    u8 readZ80Slow(u32 address);
     
     // Helper methods
     u8 readPalette8(u32 address);

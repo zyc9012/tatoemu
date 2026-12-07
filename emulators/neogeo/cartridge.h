@@ -56,6 +56,8 @@ public:
     const u8* getBIOS68KData() const { return m_bios68kROM.data(); }
     u32 getBIOS68KSize() const { return static_cast<u32>(m_bios68kROM.size()); }
     u8 readBIOSZ808(u32 address) const;
+    const u8* getBIOSZ80Data() const { return m_biosZ80ROM.data(); }
+    u32 getBIOSZ80Size() const { return static_cast<u32>(m_biosZ80ROM.size()); }
     u8 readBIOSText8(u32 address) const;
     u8 readZoomROM8(u32 address) const;
     
@@ -71,6 +73,7 @@ public:
     // Sound ROM access (for Z80 - M ROM)
     u8 readSoundROM8(u32 address) const;
     u32 getSoundROMSize() const { return static_cast<u32>(m_soundROM.size()); }
+    const u8* getSoundROMData() const { return m_soundROM.data(); }
     
     // ADPCM ROM access (for YM2610 - V ROMs)
     const u8* getADPCMROM() const { return m_adpcmROM.empty() ? nullptr : m_adpcmROM.data(); }
