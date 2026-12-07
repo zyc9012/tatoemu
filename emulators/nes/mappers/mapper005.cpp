@@ -570,7 +570,9 @@ u8 Mapper005::readCHR(u16 address) {
 }
 
 void Mapper005::writeCHR(u16 address, u8 value) {
-    getCHRByte(address) = value;
+    if (m_cartridge->hasCHRRAM()) {
+        getCHRByte(address) = value;
+    }
 }
 
 bool Mapper005::readNametable(u16 address, u8& value) {
