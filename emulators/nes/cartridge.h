@@ -70,6 +70,7 @@ public:
     // Mapper IRQ (for MMC3 etc.)
     void scanlineCounter();
     void clockCPU();
+    void notifyPPUAddress(u16 address);
     
     // Expansion audio (for VRC6, VRC7, etc.)
     void clockAudio();
@@ -162,11 +163,14 @@ public:
     virtual MirrorMode getMirrorMode() const { return m_mirrorMode; }
     void setBaseMirrorMode(MirrorMode mode) { m_baseMirrorMode = mode; }
     
-    // Scanline counter (for MMC3, MMC5, etc.)
+    // Called on the attribute fetch at dot 3 of each rendering scanline (MMC5)
     virtual void scanlineCounter() {}
 
     // Called once per CPU cycle, after the PPU has caught up to it
     virtual void clockCPU() {}
+
+    // Called whenever the PPU puts a new address on its bus
+    virtual void notifyPPUAddress(u16 /*address*/) {}
     
     // Expansion audio (for VRC6, VRC7, etc.)
     virtual void clockAudio() {}

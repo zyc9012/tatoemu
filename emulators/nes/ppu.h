@@ -119,6 +119,7 @@ private:
     // Nametable mirroring
     u16 mirrorNametableAddress(u16 address) const;
     u16 getAttributeAddress() const;
+    void putVRAMAddressOnBus();
     
     // Rendering pipeline
     void renderPixel();

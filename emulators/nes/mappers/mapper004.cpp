@@ -14,6 +14,8 @@ void Mapper004::reset() {
     m_irqCounter = 0;
     m_irqEnable = false;
     m_irqReload = false;
+    m_a12Low = false;
+    m_a12LowCycles = 0;
     m_prgRAMEnable = true;
     m_bankData[0] = 0;
     m_bankData[1] = 2;
@@ -159,7 +161,29 @@ void Mapper004::writeCHR(u16 address, u8 value) {
     m_cartridge->getCHR()[m_chrBankOffset[bank] + offset] = value;
 }
 
-void Mapper004::scanlineCounter() {
+void Mapper004::clockCPU() {
+    if (m_a12Low && m_a12LowCycles < 0xFF) {
+        m_a12LowCycles++;
+    }
+}
+
+void Mapper004::notifyPPUAddress(u16 address) {
+    if (address & 0x1000) {
+        // The counter is clocked by A12 rising after at least three CPU cycles
+        // low. This filters out the short dips between background fetches when
+        // the background uses $1000, so the clock lands on the sprite fetches
+        // (dot ~260) or on the next line's prefetch (dot ~324).
+        if (m_a12Low && m_a12LowCycles >= 3) {
+            clockIRQCounter();
+        }
+        m_a12Low = false;
+    } else if (!m_a12Low) {
+        m_a12Low = true;
+        m_a12LowCycles = 0;
+    }
+}
+
+void Mapper004::clockIRQCounter() {
     if (m_irqCounter == 0 || m_irqReload) {
         m_irqCounter = m_irqLatch;
         m_irqReload = false;

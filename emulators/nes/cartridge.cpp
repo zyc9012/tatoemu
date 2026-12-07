@@ -496,6 +496,10 @@ void Cartridge::clockCPU() {
     m_mapper->clockCPU();
 }
 
+void Cartridge::notifyPPUAddress(u16 address) {
+    m_mapper->notifyPPUAddress(address);
+}
+
 void Cartridge::clockAudio() {
     m_mapper->clockAudio();
 }

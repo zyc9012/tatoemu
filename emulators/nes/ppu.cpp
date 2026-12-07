@@ -179,6 +179,7 @@ u8 PPU::readRegister(u16 address) {
             // Increment VRAM address
             m_vramAddr += (m_ppuCtrl & PPUCTRL_INCREMENT) ? 32 : 1;
             m_vramAddr &= 0x7FFF;
+            putVRAMAddressOnBus();
             break;
     }
     
@@ -207,8 +208,14 @@ void PPU::writeRegister(u16 address, u8 value) {
         }
         
         case PPUMASK:   // $2001
+        {
+            bool wasRendering = isRenderingScanline();
             m_ppuMask = value;
+            if (wasRendering && !isRenderingEnabled()) {
+                putVRAMAddressOnBus();
+            }
             break;
+        }
             
         case PPUSTATUS: // $2002 - Read only
             log_error("[PPU] Write to read-only register PPUSTATUS ($2002) = $%x", value);
@@ -249,6 +256,7 @@ void PPU::writeRegister(u16 address, u8 value) {
                 // Second write - low byte
                 m_tempAddr = (m_tempAddr & 0xFF00) | value;
                 m_vramAddr = m_tempAddr;
+                putVRAMAddressOnBus();
             }
             m_writeToggle = !m_writeToggle;
             break;
@@ -257,6 +265,7 @@ void PPU::writeRegister(u16 address, u8 value) {
             ppuWrite(m_vramAddr, value);
             m_vramAddr += (m_ppuCtrl & PPUCTRL_INCREMENT) ? 32 : 1;
             m_vramAddr &= 0x7FFF;
+            putVRAMAddressOnBus();
             break;
     }
 }
@@ -268,6 +277,11 @@ void PPU::writeRegister(u16 address, u8 value) {
 u8 PPU::ppuRead(u16 address) {
     address &= 0x3FFF;  // PPU address space is 14 bits
     
+    // Palette RAM is inside the PPU, so palette reads never reach the bus
+    if (address < 0x3F00) {
+        m_cartridge->notifyPPUAddress(address);
+    }
+
     if (address < 0x2000) {
         // Pattern tables - read from cartridge CHR
         return m_cartridge ? m_cartridge->readCHR(address) : 0;
@@ -304,6 +318,10 @@ u8 PPU::ppuRead(u16 address) {
 void PPU::ppuWrite(u16 address, u8 value) {
     address &= 0x3FFF;
     
+    if (address < 0x3F00) {
+        m_cartridge->notifyPPUAddress(address);
+    }
+
     if (address < 0x2000) {
         // Pattern tables - write to cartridge CHR (if CHR RAM)
         m_cartridge->writeCHR(address, value);
@@ -387,6 +405,15 @@ bool PPU::isFetchingBackgroundPattern() const {
 bool PPU::isFetchingSpritePattern() const {
     // Sprite pattern fetches happen during cycles 257-320
     return isRenderingScanline() && (m_cycle >= 257 && m_cycle <= 320);
+}
+
+void PPU::putVRAMAddressOnBus() {
+    // Outside rendering the PPU address bus holds v, so CPU updates to v are
+    // visible to mappers that watch the bus. MMC3 clocks its IRQ counter when
+    // this raises A12.
+    if (!isRenderingScanline()) {
+        m_cartridge->notifyPPUAddress(m_vramAddr & 0x3FFF);
+    }
 }
 
 bool PPU::isRenderingScanline() const {
@@ -868,7 +895,10 @@ void PPU::step() {
         }
     }
     
-    // Post-render scanline (240) - idle
+    // Post-render scanline (240): the bus goes back to holding v
+    else if (m_scanline == 240 && m_cycle == 0) {
+        putVRAMAddressOnBus();
+    }
     
     // VBlank scanlines (241-260)
     else if (m_scanline == 241 && m_cycle == 1) {
@@ -929,18 +959,10 @@ void PPU::step() {
         }
     }
     
-    // Check for scanline counter (for MMC3/MMC5 IRQ)
-    // MMC3 clocks on A12 rising edge, which happens during PPU rendering
-    // A12 only transitions when the PPU is fetching pattern data, which requires rendering to be enabled
-    // Must also clock on pre-render scanline (261) so CHR banks are correct for scanline 0
-    // MMC5 clocks at PPU cycle 4, when the PPU does the attribute table byte read
-    u16 targetCycle = m_cartridge->getMapperNumber() == 5 ? 3 : 260;
-    if (m_cycle == targetCycle && 
-        isRenderingEnabled() &&
-        (m_scanline < VISIBLE_SCANLINES || m_scanline == PRE_RENDER_SCANLINE)) {
-        if (m_cartridge) {
-            m_cartridge->scanlineCounter();
-        }
+    // MMC5 detects each scanline on the attribute fetch at dot 3. MMC3 instead
+    // watches A12 through notifyPPUAddress().
+    if (m_cycle == 3 && isRenderingScanline()) {
+        m_cartridge->scanlineCounter();
     }
     
     // Increment cycle and scanline

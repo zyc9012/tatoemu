@@ -15,7 +15,8 @@ public:
     u8 readCHR(u16 address) override;
     void writeCHR(u16 address, u8 value) override;
     
-    void scanlineCounter() override;
+    void clockCPU() override;
+    void notifyPPUAddress(u16 address) override;
     
     void saveState(Buffer* buf) override;
     void loadState(Buffer* buf) override;
@@ -31,9 +32,12 @@ protected:
         visit(m_irqEnable);
         visit(m_irqReload);
         visit(m_prgRAMEnable);
+        visit(m_a12Low);
+        visit(m_a12LowCycles);
     }
 
     virtual void updateBanks();
+    void clockIRQCounter();
     
     u8 m_bankSelect;
     u8 m_bankData[8];
@@ -42,6 +46,10 @@ protected:
     u8 m_irqCounter;
     bool m_irqEnable;
     bool m_irqReload;
+
+    // A12 filter: A12 has been low on the PPU bus for this many CPU cycles
+    bool m_a12Low;
+    u8 m_a12LowCycles;
     
     bool m_prgRAMEnable;
     
