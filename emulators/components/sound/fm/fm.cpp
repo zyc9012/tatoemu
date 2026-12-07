@@ -1892,10 +1892,17 @@ void Ym2610::loadState(Buffer* buf)
 {
     if (!buf) return;
 
+    size_t start = buf->read_pos;
     m_ssg.loadState(buf);
     visitState(StateReader{buf});
 
+    // Replaying the registers rebuilds the tables that aren't saved, but also
+    // restarts envelopes and ADPCM channels, so read the saved state again on
+    // top of it
     postload();
+    buf->read_pos = start;
+    m_ssg.loadState(buf);
+    visitState(StateReader{buf});
 }
 
 void Ym2610::init(s32 clock, s32 rate,
@@ -2403,8 +2410,11 @@ void Ym2612::loadState(Buffer* buf)
 {
     if (!buf) return;
 
+    // See Ym2610::loadState()
+    size_t start = buf->read_pos;
     visitState(StateReader{buf});
-
     postload();
+    buf->read_pos = start;
+    visitState(StateReader{buf});
 }
 
