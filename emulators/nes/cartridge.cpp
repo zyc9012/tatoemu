@@ -492,6 +492,10 @@ void Cartridge::scanlineCounter() {
     m_mapper->scanlineCounter();
 }
 
+void Cartridge::clockCPU() {
+    m_mapper->clockCPU();
+}
+
 void Cartridge::clockAudio() {
     m_mapper->clockAudio();
 }

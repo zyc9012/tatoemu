@@ -69,6 +69,7 @@ public:
     
     // Mapper IRQ (for MMC3 etc.)
     void scanlineCounter();
+    void clockCPU();
     
     // Expansion audio (for VRC6, VRC7, etc.)
     void clockAudio();
@@ -163,6 +164,9 @@ public:
     
     // Scanline counter (for MMC3, MMC5, etc.)
     virtual void scanlineCounter() {}
+
+    // Called once per CPU cycle, after the PPU has caught up to it
+    virtual void clockCPU() {}
     
     // Expansion audio (for VRC6, VRC7, etc.)
     virtual void clockAudio() {}

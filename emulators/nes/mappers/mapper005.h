@@ -84,6 +84,7 @@ public:
     bool writeNametable(u16 address, u8 value) override;
     
     void scanlineCounter() override;
+    void clockCPU() override;
     
     // Expansion audio
     void clockAudio() override;
@@ -151,8 +152,8 @@ private:
     u8 m_splitBank;
     bool m_inSplitRegion;  // Track if current tile is from split region
     
-    // Internal tracking for scanline detection
-    u16 m_lastScanline;     // Last scanline we processed (to detect changes)
+    // Scanline the PPU last prefetched for, as seen at the end of the line before
+    u16 m_prefetchScanline;
     
     // MMC5 expansion audio
     MMC5Audio m_audio;

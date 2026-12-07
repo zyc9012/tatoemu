@@ -108,6 +108,7 @@ void Core::runBusCycle(bool isWrite) {
 
 void Core::clockCPUCycle() {
     m_apu->step(1, m_gameSpeed);
+    m_cartridge->clockCPU();
 }
 
 void Core::stepPPU(u32 dots) {

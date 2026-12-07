@@ -249,7 +249,7 @@ void Mapper005::reset() {
     m_splitScroll = 0;
     m_splitBank = 0;
     m_inSplitRegion = false;
-    m_lastScanline = 0;
+    m_prefetchScanline = 0;
     
     std::memset(m_prgBankRegs, 0xFF, sizeof(m_prgBankRegs));
     std::memset(m_chrBankRegs, 0, sizeof(m_chrBankRegs));
@@ -521,7 +521,7 @@ u8 Mapper005::cpuRead(u16 address) {
                 return m_audio.readRegister(address);
             case 0x5204:  // IRQ Status
                 {
-                    u8 result = m_irqStatus;
+                    u8 result = (m_irqStatus & 0x80) | (m_inFrame ? 0x40 : 0x00);
                     m_irqStatus &= ~0x80;  // Clear pending flag on read
                     m_cartridge->getCPU()->irq(0);
                     return result;
@@ -883,44 +883,49 @@ bool Mapper005::writeNametable(u16 address, u8 value) {
     }
 }
 
+void Mapper005::clockCPU() {
+    PPU* ppu = m_cartridge->getPPU();
+    if (!ppu->isRenderingScanline()) {
+        // In-frame drops as soon as the PPU stops fetching, both at the end of
+        // the picture and when a game blanks rendering mid-frame.
+        m_inFrame = false;
+        return;
+    }
+    if (ppu->getCycle() >= 337) {
+        // The dummy nametable fetches at dots 337/339 plus the first fetch of the
+        // next line are the three identical reads MMC5 detects a scanline by.
+        u16 scanline = ppu->getScanline();
+        m_prefetchScanline = scanline == PRE_RENDER_SCANLINE ? 0 : scanline + 1;
+    }
+}
+
 void Mapper005::scanlineCounter() {
-    // Get current scanline from PPU
     PPU* ppu = m_cartridge->getPPU();
     if (!ppu) return;
-    
+
+    // Called at dot 3 of each rendering scanline. Without the fetches at the end
+    // of the previous line there is no scanline to detect.
     u16 currentScanline = ppu->getScanline();
-    
-    // Detect scanline change
-    if (currentScanline != m_lastScanline) {
-        // Check if we're entering a new frame (scanline 0, or wrapping from 261)
-        if (currentScanline == 0) {
-            // Entering new frame
-            m_inFrame = true;
-            m_irqStatus |= 0x40;
-            m_scanlineCounter = 0;
-            m_cartridge->getCPU()->irq(0);
-        } else if (m_inFrame) {
-            // Within frame - update scanline counter
-            // Only count visible scanlines (0-239)
-            if (currentScanline < 240) {
-                m_scanlineCounter = currentScanline;
-                
-                // Check for IRQ
-                if (m_scanlineCounter == m_irqScanline) {
-                    m_irqStatus |= 0x80;
-                    if (m_irqEnable) {
-                        m_cartridge->getCPU()->irq(1);
-                    }
-                }
-            } else if (currentScanline >= 240) {
-                // End of visible frame
-                m_inFrame = false;
-                m_irqStatus &= ~0x40;
-                m_scanlineCounter = 0; // Reset for next frame
+    if (currentScanline >= 240 || currentScanline != m_prefetchScanline) {
+        return;
+    }
+
+    if (!m_inFrame) {
+        // The counter restarts whenever rendering resumes, not only at scanline
+        // 0. Metal Slader Glory blanks lines 25-34 and counts its next split
+        // from there.
+        m_inFrame = true;
+        m_scanlineCounter = 0;
+        m_irqStatus &= ~0x80;
+        m_cartridge->getCPU()->irq(0);
+    } else {
+        m_scanlineCounter++;
+        if (m_scanlineCounter == m_irqScanline) {
+            m_irqStatus |= 0x80;
+            if (m_irqEnable) {
+                m_cartridge->getCPU()->irq(1);
             }
         }
-        
-        m_lastScanline = currentScanline;
     }
 }
 
@@ -960,7 +965,7 @@ void Mapper005::visitState(Visit visit) {
     visit(m_splitMode);
     visit(m_splitScroll);
     visit(m_splitBank);
-    visit(m_lastScanline);
+    visit(m_prefetchScanline);
     
     // Audio state
     m_audio.visitState(visit);
