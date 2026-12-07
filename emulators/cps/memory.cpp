@@ -121,6 +121,7 @@ void Memory::reset() {
     m_soundFade = 0;
 
     mapPages();
+    mapZ80Pages();
 }
 
 // ============================================================================
@@ -701,7 +702,119 @@ void Memory::writePort(u16 port, u8 value) {
 // Z80 Memory Access
 // ============================================================================
 
+void Memory::mapZ80Pages() {
+    constexpr u32 pageSize = 0x800;
+    const u8* rom = m_cartridge->getSoundROMData();
+    u32 romSize = m_cartridge->getSoundROMSize();
+    // A page of sound ROM, or null where it runs past the end and reads 0
+    auto romPage = [&](u32 offset) -> const u8* {
+        return offset + pageSize <= romSize ? rom + offset : nullptr;
+    };
+    auto page = [](u32 address) { return address >> 11; };
+    u32 bankBase = (static_cast<u32>(m_z80Bank) << 14) + 0x8000;
+
+    m_z80DataPages.fill(nullptr);
+    m_z80WritePages.fill(nullptr);
+    for (u32 address = 0; address < 0x8000; address += pageSize) {
+        m_z80DataPages[page(address)] = romPage(address);
+    }
+    for (u32 address = 0x8000; address < 0xC000; address += pageSize) {
+        m_z80DataPages[page(address)] = romPage(bankBase + address - 0x8000);
+    }
+
+    // RAM; the QSound registers at 0xD000 and the CPS1 I/O at 0xF000 are left
+    // to the slow paths
+    auto mapRAM = [&](u32 address, u32 offset) {
+        m_z80DataPages[page(address)] = &m_soundRAM[offset];
+        m_z80WritePages[page(address)] = &m_soundRAM[offset];
+    };
+    switch (m_board) {
+        case Board::CPS1:
+            for (u32 address = 0xC000; address < 0xD000; address += pageSize) {
+                m_z80DataPages[page(address)] = romPage(address - 0xC000);
+            }
+            mapRAM(0xD000, 0);
+            for (u32 address = 0xD800; address < 0xF000; address += pageSize) {
+                m_z80DataPages[page(address)] = romPage(address - 0xD800);
+            }
+            break;
+        case Board::CPS1QSound:
+            mapRAM(0xC000, 0x000);
+            mapRAM(0xC800, 0x800);
+            // 0xF000-0xF7FF holds the sound command and fade latches
+            mapRAM(0xF800, 0x1800);
+            break;
+        case Board::CPS2:
+            mapRAM(0xC000, 0x000);
+            mapRAM(0xC800, 0x800);
+            mapRAM(0xF000, 0x1000);
+            mapRAM(0xF800, 0x1800);
+            break;
+    }
+
+    m_z80OpcodePages = m_z80DataPages;
+    if (m_board == Board::CPS2) {
+        for (u32 address = 0xD000; address < 0xF000; address += pageSize) {
+            m_z80OpcodePages[page(address)] = romPage(address);
+        }
+    }
+    m_z80ArgPages = m_z80OpcodePages;
+    if (m_board == Board::CPS1QSound) {
+        u32 opcodeBase = romSize / 2;
+        auto mapFetch = [&](u32 address, u32 offset) {
+            m_z80OpcodePages[page(address)] = romPage(opcodeBase + offset);
+            m_z80ArgPages[page(address)] = romPage(offset);
+        };
+        for (u32 address = 0; address < 0x8000; address += pageSize) {
+            mapFetch(address, address);
+        }
+        for (u32 address = 0x8000; address < 0xC000; address += pageSize) {
+            mapFetch(address, bankBase + address - 0x8000);
+        }
+        for (u32 address = 0xD000; address < 0xF000; address += pageSize) {
+            mapFetch(address, address);
+        }
+    }
+}
+
 u8 Memory::readZ80(u32 address) {
+    if (address < 0x10000) {
+        if (const u8* page = m_z80DataPages[address >> 11]) {
+            return page[address & 0x7FF];
+        }
+    }
+    return readZ80Slow(address);
+}
+
+u8 Memory::readZ80Opcode(u32 address) {
+    if (address < 0x10000) {
+        if (const u8* page = m_z80OpcodePages[address >> 11]) {
+            return page[address & 0x7FF];
+        }
+    }
+    return readZ80OpcodeSlow(address);
+}
+
+u8 Memory::readZ80OpcodeArg(u32 address) {
+    if (address < 0x10000) {
+        if (const u8* page = m_z80ArgPages[address >> 11]) {
+            return page[address & 0x7FF];
+        }
+    }
+    return readZ80OpcodeArgSlow(address);
+}
+
+void Memory::writeZ80(u32 address, u8 value) {
+    if (address < 0x10000) {
+        if (u8* page = m_z80WritePages[address >> 11]) {
+            page[address & 0x7FF] = value;
+            return;
+        }
+    }
+    writeZ80Slow(address, value);
+}
+
+u8 Memory::readZ80Slow(u32 address) {
     // Sound ROM (0x0000-0x7FFF) - common
     if (address < 0x8000) {
         return m_cartridge->readSoundROM8(address);
@@ -825,7 +938,7 @@ u8 Memory::readZ80(u32 address) {
     return 0xFF;
 }
 
-u8 Memory::readZ80Opcode(u32 address) {
+u8 Memory::readZ80OpcodeSlow(u32 address) {
     // For CPS2, opcode fetches from 0xD000-0xEFFF map directly to ROM
     // (while data reads from this range use QSound handlers)
     if (m_board == Board::CPS2 && address >= 0xD000 && address < 0xF000) {
@@ -853,7 +966,7 @@ u8 Memory::readZ80Opcode(u32 address) {
     return readZ80(address);
 }
 
-u8 Memory::readZ80OpcodeArg(u32 address) {
+u8 Memory::readZ80OpcodeArgSlow(u32 address) {
     // For CPS1 QSound games, opcode arg fetches from 0x0000-0x7FFF map to the first half of the decrypted opcodes
     if (m_board == Board::CPS1QSound) {
         // Starting from the first half of the ROM
@@ -872,7 +985,7 @@ u8 Memory::readZ80OpcodeArg(u32 address) {
     return readZ80Opcode(address);
 }
 
-void Memory::writeZ80(u32 address, u8 value) {
+void Memory::writeZ80Slow(u32 address, u8 value) {
     // Sound ROM is read-only
     if (address < 0x8000) {
         return;
@@ -916,6 +1029,7 @@ void Memory::writeZ80(u32 address, u8 value) {
                     u8 newBank = value & 0x0F;
                     if (m_z80Bank != newBank) {
                         m_z80Bank = newBank;
+                        mapZ80Pages();
                     }
                     return;
                 }
@@ -976,6 +1090,7 @@ void Memory::writeZ80(u32 address, u8 value) {
                         u8 newBank = value & 0x0F;
                         if (m_z80Bank != newBank) {
                             m_z80Bank = newBank;
+                            mapZ80Pages();
                         }
                         return;
                     }
@@ -1024,6 +1139,7 @@ void Memory::writeZ80(u32 address, u8 value) {
                 u8 newBank = value & 0x0F;
                 if (m_z80Bank != newBank) {
                     m_z80Bank = newBank;
+                    mapZ80Pages();
                 }
                 return;
             }
@@ -1078,6 +1194,7 @@ void Memory::saveState(Buffer* buf) {
 void Memory::loadState(Buffer* buf) {
     visitState(StateReader{buf});
     m_eeprom.loadState(buf);
+    mapZ80Pages();
 }
 
 

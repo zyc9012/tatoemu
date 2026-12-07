@@ -104,6 +104,20 @@ private:
     void writeSlow8(u32 address, u8 value);
     void writeSlow16(u32 address, u16 value);
 
+    // The same for the Z80, per 2 KB page. CPS1 QSound games keep decrypted
+    // opcodes in the second half of the sound ROM, and CPS2 fetches code from
+    // the QSound register range, so opcode and argument fetches have their
+    // own tables.
+    std::array<const u8*, 32> m_z80DataPages{};
+    std::array<const u8*, 32> m_z80OpcodePages{};
+    std::array<const u8*, 32> m_z80ArgPages{};
+    std::array<u8*, 32> m_z80WritePages{};
+    void mapZ80Pages();
+    u8 readZ80Slow(u32 address);
+    u8 readZ80OpcodeSlow(u32 address);
+    u8 readZ80OpcodeArgSlow(u32 address);
+    void writeZ80Slow(u32 address, u8 value);
+
     // Input port reading
     u8 readPort(u16 port);
     void writePort(u16 port, u8 value);

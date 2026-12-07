@@ -53,6 +53,7 @@ public:
     u8 readSoundROM8(u32 address) const;
     u8 readEncryptedSoundROM8(u32 address) const;
     u32 getSoundROMSize() const { return static_cast<u32>(m_soundProgramROM.size()); }
+    const u8* getSoundROMData() const { return m_soundProgramROM.data(); }
     
     // Sound sample data access
     const u8* getSoundSample() const { return m_soundSampleROM.data(); }
