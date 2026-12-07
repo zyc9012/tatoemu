@@ -176,6 +176,13 @@
 #define M68K_EMULATE_ADDRESS_ERROR  OPT_OFF
 
 
+/* If ON, m68k_pulse_bus_error() raises a bus error exception. That costs a
+ * setjmp() on every m68k_execute() call and a copy of the registers on every
+ * instruction, so it stays off while no system raises bus errors.
+ */
+#define M68K_EMULATE_BUS_ERROR      OPT_OFF
+
+
 /* Turn ON to enable logging of illegal instruction calls.
  * M68K_LOG_FILEHANDLE must be #defined to a stdio file stream.
  * Turn on M68K_LOG_1010_1111 to log all 1010 and 1111 calls.

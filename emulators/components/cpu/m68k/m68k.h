@@ -348,8 +348,10 @@ unsigned int m68k_get_virq(unsigned int level);
 void m68k_pulse_halt(void);
 
 
+#if M68K_EMULATE_BUS_ERROR
 /* Trigger a bus error exception */
 void m68k_pulse_bus_error(void);
+#endif
 
 
 /* Context switching to allow multiple CPUs */
