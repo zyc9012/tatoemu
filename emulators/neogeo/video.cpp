@@ -631,35 +631,24 @@ void Video::renderSpriteLine(const u32* palette, s32 xPos, s32 yPos, u32 tileNum
         /* 15 */ { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 },
     };
 
-    for (u32 offset = 0; offset < pixelsToRender; offset++) {
-        const u32 px = static_cast<u32>(pixelLookup[xZoom][offset]);
-        s32 screenX = xPos + offset;
-        
-        // Clip to screen bounds
-        if (screenX < 0 || screenX >= static_cast<s32>(m_screenWidth)) {
-            continue;
-        }
-        
-        // Get pixel index (with X flip)
+    // Pixels are packed from the least significant nibble: 0-7 in word0, 8-15
+    // in word1
+    u64 pixels = word0 | (static_cast<u64>(word1) << 32);
+    if (pixels == 0) {
+        return;
+    }
+
+    // Clip to the screen once for the whole line
+    s32 first = std::max(0, -xPos);
+    s32 last = std::min(static_cast<s32>(pixelsToRender), static_cast<s32>(m_screenWidth) - xPos);
+    for (s32 offset = first; offset < last; offset++) {
+        u32 px = pixelLookup[xZoom][offset];
         u32 pixelIdx = flipX ? (15 - px) : px;
-        
-        // Extract 4-bit color from the appropriate word
-        // Pixels are packed sequentially: bits 3-0, 7-4, 11-8, 15-12, 19-16, 23-20, 27-24, 31-28
-        u8 colorIdx;
-        if (pixelIdx < 8) {
-            // Pixels 0-7 are in word0, starting from LSB
-            colorIdx = (word0 >> (pixelIdx * 4)) & 0x0F;
-        } else {
-            // Pixels 8-15 are in word1, starting from LSB
-            colorIdx = (word1 >> ((pixelIdx - 8) * 4)) & 0x0F;
+        u32 colorIdx = (pixels >> (pixelIdx * 4)) & 0x0F;
+        // Color 0 is transparent
+        if (colorIdx != 0) {
+            lineBuffer[xPos + offset] = palette[colorIdx];
         }
-        
-        // Skip transparent pixels (color 0)
-        if (colorIdx == 0) {
-            continue;
-        }
-        
-        lineBuffer[screenX] = palette[colorIdx];
     }
 }
 
