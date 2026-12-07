@@ -97,10 +97,6 @@ PPU::PPU()
     , m_spriteCount(0)
     , m_sprite0OnScanline(false)
     , m_sprite0HitPossible(false)
-    , m_spriteEvalN(0)
-    , m_spriteEvalM(0)
-    , m_secondaryOAMAddr(0)
-    , m_spriteEvalComplete(false)
     , m_nmiOccurred(false)
     , m_nmiOutput(false)
     , m_openBus(0) {
@@ -137,10 +133,6 @@ void PPU::reset() {
     m_spriteCount = 0;
     m_sprite0OnScanline = false;
     m_sprite0HitPossible = false;
-    m_spriteEvalN = 0;
-    m_spriteEvalM = 0;
-    m_secondaryOAMAddr = 0;
-    m_spriteEvalComplete = false;
     
     m_nmiOccurred = false;
     m_nmiOutput = false;

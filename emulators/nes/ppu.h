@@ -133,7 +133,6 @@ private:
     void updateShifters();
     
     // Sprite helpers
-    bool isSpriteInRange(const OAMEntry& sprite, u16 scanline) const;
     void fetchSpritePattern(u8 spriteIndex);
     
     // Background pixel
@@ -209,12 +208,6 @@ private:
     bool m_spriteLineDirty = true;
     bool m_sprite0OnScanline;   // Is sprite 0 on current scanline?
     bool m_sprite0HitPossible;  // Can sprite 0 hit occur?
-    
-    // Sprite evaluation state
-    u8 m_spriteEvalN;       // OAM entry being evaluated
-    u8 m_spriteEvalM;       // OAM byte offset within entry
-    u8 m_secondaryOAMAddr;  // Write pointer to secondary OAM
-    bool m_spriteEvalComplete;
     
     // NMI state
     bool m_nmiOccurred;
