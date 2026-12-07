@@ -640,17 +640,21 @@ u16 Memory::readIO16(u32 offset) const {
             return lo | (static_cast<u16>(hi) << 8);
         }
         case IO::TM0CNT_L:
-        case IO::TM0CNT_H:
             return m_timer->readCounter(0);
+        case IO::TM0CNT_H:
+            return m_timer->readControl(0);
         case IO::TM1CNT_L:
-        case IO::TM1CNT_H:
             return m_timer->readCounter(1);
+        case IO::TM1CNT_H:
+            return m_timer->readControl(1);
         case IO::TM2CNT_L:
-        case IO::TM2CNT_H:
             return m_timer->readCounter(2);
+        case IO::TM2CNT_H:
+            return m_timer->readControl(2);
         case IO::TM3CNT_L:
-        case IO::TM3CNT_H:
             return m_timer->readCounter(3);
+        case IO::TM3CNT_H:
+            return m_timer->readControl(3);
         case IO::KEYINPUT:
             return m_joypad->read();
         default:

@@ -34,6 +34,8 @@ public:
     
     void writeRegister(u32 offset, u16 value);
     u16 readCounter(int channel) const;
+    // TMxCNT_H: prescaler, count-up, IRQ and enable; the other bits read 0
+    u16 readControl(int channel) const { return m_timers[channel & 3].control & 0x00C7; }
     
     // Save/Load state
     void saveState(Buffer* buf);
