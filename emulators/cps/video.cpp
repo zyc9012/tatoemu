@@ -503,8 +503,19 @@ void Video::renderFrame() {
     // Render all layers
     renderLayers();
     
-    // Copy frame buffer to video device
-    m_videoDevice->render(m_frameBuffer.data());
+    // Vertical games are drawn like the others and turned once, here, into
+    // the 224x384 picture the screen shows
+    if (m_isVertical) {
+        for (u32 y = 0; y < SCREEN_HEIGHT; y++) {
+            const u32* row = &m_frameBuffer[y * SCREEN_WIDTH];
+            for (u32 x = 0; x < SCREEN_WIDTH; x++) {
+                m_rotatedFrameBuffer[(SCREEN_WIDTH - x - 1) * SCREEN_HEIGHT + y] = row[x];
+            }
+        }
+        m_videoDevice->render(m_rotatedFrameBuffer.data());
+    } else {
+        m_videoDevice->render(m_frameBuffer.data());
+    }
 }
 
 void Video::clearScreen() {
@@ -1383,22 +1394,13 @@ void Video::renderSpritesCPS2(s32 levelFrom, s32 levelTo) {
 
 inline void Video::plotPixel(s32 x, s32 y, u32 color) {
     if (x >= 0 && x < SCREEN_WIDTH && y >= 0 && y < SCREEN_HEIGHT) {
-        if (m_isVertical) {
-            m_frameBuffer[(SCREEN_WIDTH - x - 1) * SCREEN_HEIGHT + y] = color;
-        } else {
-            m_frameBuffer[y * SCREEN_WIDTH + x] = color;
-        }
+        m_frameBuffer[y * SCREEN_WIDTH + x] = color;
     }
 }
 
 inline void Video::plotPixelWithZ(s32 x, s32 y, u32 color) {
     if (x >= 0 && x < SCREEN_WIDTH && y >= 0 && y < SCREEN_HEIGHT) {
-        u32 offset;
-        if (m_isVertical) {
-            offset = (SCREEN_WIDTH - x - 1) * SCREEN_HEIGHT + y;
-        } else {
-            offset = y * SCREEN_WIDTH + x;
-        }
+        u32 offset = y * SCREEN_WIDTH + x;
         // Only draw if Z-buffer allows (sprite hasn't been drawn here yet at this Z level)
         if (m_zBuffer[offset] < m_currentZValue) {
             m_frameBuffer[offset] = color;

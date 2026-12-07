@@ -81,6 +81,7 @@ private:
     
     // Frame buffer (ARGB8888 format)
     std::array<u32, SCREEN_WIDTH * SCREEN_HEIGHT> m_frameBuffer;
+    std::array<u32, SCREEN_WIDTH * SCREEN_HEIGHT> m_rotatedFrameBuffer;  // Vertical games
 
     // Whether the screen is vertical
     bool m_isVertical;
