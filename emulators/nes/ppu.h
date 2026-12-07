@@ -116,6 +116,7 @@ private:
     // PPU internal memory access
     u8 ppuRead(u16 address);
     void ppuWrite(u16 address, u8 value);
+    u8 readPalette(u16 address) const;
     
     // Nametable mirroring
     u16 mirrorNametableAddress(u16 address) const;
@@ -217,6 +218,8 @@ private:
     
     // NES system palette (RGB values)
     static const std::array<u32, 64> s_nesPalette;
+    // s_nesPalette under each combination of the PPUMASK emphasis bits
+    static const std::array<std::array<u32, 64>, 8> s_emphasisPalettes;
 };
 
 } // namespace nes

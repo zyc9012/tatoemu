@@ -6,6 +6,40 @@
 
 namespace nes {
 
+namespace {
+
+// Colour emphasis (simplified): each emphasis bit brightens its own channel
+// and dims the other two.
+u32 applyEmphasis(u32 color, u8 emphasis) {
+    if (emphasis == 0) {
+        return color;
+    }
+
+    u8 r = (color >> 16) & 0xFF;
+    u8 g = (color >> 8) & 0xFF;
+    u8 b = color & 0xFF;
+    
+    if (emphasis & (PPUMASK_EMPHASIZE_R >> 5)) {
+        r = std::min(255, static_cast<int>(r * 1.1));
+        g = static_cast<u8>(g * 0.9);
+        b = static_cast<u8>(b * 0.9);
+    }
+    if (emphasis & (PPUMASK_EMPHASIZE_G >> 5)) {
+        r = static_cast<u8>(r * 0.9);
+        g = std::min(255, static_cast<int>(g * 1.1));
+        b = static_cast<u8>(b * 0.9);
+    }
+    if (emphasis & (PPUMASK_EMPHASIZE_B >> 5)) {
+        r = static_cast<u8>(r * 0.9);
+        g = static_cast<u8>(g * 0.9);
+        b = std::min(255, static_cast<int>(b * 1.1));
+    }
+    
+    return 0xFF000000 | (r << 16) | (g << 8) | b;
+}
+
+} // namespace
+
 // Standard NES palette (NTSC) - 64 colors in ARGB8888 format
 const std::array<u32, 64> PPU::s_nesPalette = {{
     0xFF666666, 0xFF002A88, 0xFF1412A7, 0xFF3B00A4,  // 00-03
@@ -25,6 +59,16 @@ const std::array<u32, 64> PPU::s_nesPalette = {{
     0xFFE4E594, 0xFFCFEF96, 0xFFBDF4AB, 0xFFB3F3CC,  // 38-3B
     0xFFB5EBF2, 0xFFB8B8B8, 0xFF000000, 0xFF000000   // 3C-3F
 }};
+
+const std::array<std::array<u32, 64>, 8> PPU::s_emphasisPalettes = [] {
+    std::array<std::array<u32, 64>, 8> palettes{};
+    for (u8 emphasis = 0; emphasis < 8; emphasis++) {
+        for (u8 index = 0; index < 64; index++) {
+            palettes[emphasis][index] = applyEmphasis(s_nesPalette[index], emphasis);
+        }
+    }
+    return palettes;
+}();
 
 PPU::PPU()
     : m_cpu(nullptr)
@@ -296,23 +340,26 @@ u8 PPU::ppuRead(u16 address) {
         return m_vram[mirrorNametableAddress(address)];
     }
     else {
-        // Palette
-        u16 paletteAddr = address & 0x1F;
-        
-        // Addresses $3F10, $3F14, $3F18, $3F1C mirror $3F00, $3F04, $3F08, $3F0C
-        if ((paletteAddr & 0x13) == 0x10) {
-            paletteAddr &= 0x0F;
-        }
-        
-        u8 result = m_palette[paletteAddr];
-        
-        // Apply grayscale if enabled
-        if (m_ppuMask & PPUMASK_GRAYSCALE) {
-            result &= 0x30;
-        }
-        
-        return result;
+        return readPalette(address);
     }
+}
+
+u8 PPU::readPalette(u16 address) const {
+    u16 paletteAddr = address & 0x1F;
+    
+    // Addresses $3F10, $3F14, $3F18, $3F1C mirror $3F00, $3F04, $3F08, $3F0C
+    if ((paletteAddr & 0x13) == 0x10) {
+        paletteAddr &= 0x0F;
+    }
+    
+    u8 result = m_palette[paletteAddr];
+    
+    // Apply grayscale if enabled
+    if (m_ppuMask & PPUMASK_GRAYSCALE) {
+        result &= 0x30;
+    }
+    
+    return result;
 }
 
 void PPU::ppuWrite(u16 address, u8 value) {
@@ -820,34 +867,8 @@ void PPU::renderPixel() {
         }
     }
     
-    // Look up color in palette
-    u8 colorIndex = ppuRead(0x3F00 + finalPixel) & 0x3F;
-    u32 color = s_nesPalette[colorIndex];
-    
-    // Apply color emphasis (simplified)
-    if (m_ppuMask & (PPUMASK_EMPHASIZE_R | PPUMASK_EMPHASIZE_G | PPUMASK_EMPHASIZE_B)) {
-        u8 r = (color >> 16) & 0xFF;
-        u8 g = (color >> 8) & 0xFF;
-        u8 b = color & 0xFF;
-        
-        if (m_ppuMask & PPUMASK_EMPHASIZE_R) {
-            r = std::min(255, static_cast<int>(r * 1.1));
-            g = static_cast<u8>(g * 0.9);
-            b = static_cast<u8>(b * 0.9);
-        }
-        if (m_ppuMask & PPUMASK_EMPHASIZE_G) {
-            r = static_cast<u8>(r * 0.9);
-            g = std::min(255, static_cast<int>(g * 1.1));
-            b = static_cast<u8>(b * 0.9);
-        }
-        if (m_ppuMask & PPUMASK_EMPHASIZE_B) {
-            r = static_cast<u8>(r * 0.9);
-            g = static_cast<u8>(g * 0.9);
-            b = std::min(255, static_cast<int>(b * 1.1));
-        }
-        
-        color = 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
+    u8 colorIndex = readPalette(finalPixel) & 0x3F;
+    u32 color = s_emphasisPalettes[m_ppuMask >> 5][colorIndex];
     
     // Write to framebuffer
     u32 x = m_cycle - 1;
