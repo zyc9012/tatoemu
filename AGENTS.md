@@ -65,8 +65,8 @@ cmake --build build -j8 --target audiohash framehash
 # Write chosen frames as PNG to look at a difference
 ./build/framehash <rom> --frames 1830 --png /tmp/frames --png-frames 1825-1829
 
-# Hash of all audio output; --state adds the save-state hash and a
-# save/load/save round-trip check
+# Hash of all audio output; --state adds the save-state hash, a save/load/save
+# round-trip check and a check that the loaded state plays on identically
 ./build/audiohash <rom> --frames 600 --state /tmp/check.state
 ```
 

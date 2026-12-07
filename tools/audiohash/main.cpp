@@ -7,7 +7,10 @@
 //
 // With --state it also writes a save state after the last frame and hashes the
 // resulting file, which pins down the exact save-state byte layout. That is
-// the invariant a save-state refactor has to preserve.
+// the invariant a save-state refactor has to preserve. It then checks that
+// the state restores the machine: loading it and saving again must give the
+// same bytes, and the next few frames must sound the same whether they run on
+// from the live machine or from the loaded state.
 //
 //   cmake --build build --target audiohash
 //   ./build/audiohash roms/CPS1/sf2.zip --frames 600
@@ -38,6 +41,14 @@ public:
     u64 hash() const { return m_hash; }
     u64 bytes() const { return m_bytes; }
 
+    // Starts a new hash, for the frames after the save state. The PCM dump
+    // has been closed by then.
+    void restart() {
+        m_hash = tools::FNV_OFFSET_BASIS;
+        m_bytes = 0;
+        m_pcmOut = nullptr;
+    }
+
 private:
     FILE* m_pcmOut;
     u64 m_hash = tools::FNV_OFFSET_BASIS;
@@ -54,7 +65,8 @@ int main(int argc, char* argv[]) {
         log_info("  --sample-rate <hz>    Audio sample rate (default: %u)", Config::Audio::SampleRate);
         log_info("  --bios <path>         Bootrom/BIOS file (Game Boy and GBA)");
         log_info("  --pcm <path>          Also dump raw float32 stereo PCM here");
-        log_info("  --state <path>        Also save a state here and hash it");
+        log_info("  --state <path>        Also save a state here, hash it and check that it");
+        log_info("                        restores the machine");
         return 1;
     }
 
@@ -133,6 +145,14 @@ int main(int argc, char* argv[]) {
         }
         std::vector<u8> blob = tools::readFile(stateFile);
 
+        // The frames that follow, as the live machine plays them
+        constexpr u32 resumeFrames = 120;
+        audio.restart();
+        for (u32 frame = 0; frame < resumeFrames; frame++) {
+            core->update();
+        }
+        u64 liveHash = audio.hash();
+
         // Round trip: loading the state back and saving it again has to
         // reproduce the same bytes.  That is what catches a save walk and a
         // load walk drifting out of step.
@@ -141,11 +161,19 @@ int main(int argc, char* argv[]) {
         core->saveState(stateFile);
         std::vector<u8> again = tools::readFile(stateFile);
 
-        log_info("%s  statebytes=%llu  state=%016llx  roundtrip=%s",
+        // Resume: the loaded state has to play the same frames. That catches
+        // state that is saved but not restored, or not saved at all.
+        audio.restart();
+        for (u32 frame = 0; frame < resumeFrames; frame++) {
+            core->update();
+        }
+
+        log_info("%s  statebytes=%llu  state=%016llx  roundtrip=%s  resume=%s",
                  romFile.filename().string().c_str(),
                  static_cast<unsigned long long>(blob.size()),
                  static_cast<unsigned long long>(tools::fnv1a(blob.data(), blob.size())),
-                 blob == again ? "ok" : "MISMATCH");
+                 blob == again ? "ok" : "MISMATCH",
+                 audio.hash() == liveHash ? "ok" : "MISMATCH");
     }
 
     return 0;
