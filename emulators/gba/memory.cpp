@@ -771,9 +771,8 @@ void Memory::writeIO16(u32 offset, u16 value) {
             *reinterpret_cast<u16*>(&m_io[offset]) = value & 1;
             return;
         case IO::POSTFLG:
-            if (m_io[IO::POSTFLG]) {
-                m_halted = true;
-            }
+            // The high byte of a halfword write here lands in HALTCNT
+            m_halted = true;
             break;
         case IO::HALTCNT:
             m_halted = true;
