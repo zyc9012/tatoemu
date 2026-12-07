@@ -1,4 +1,5 @@
 #include "apu.h"
+#include <cmath>
 #include "memory.h"
 #include "timer.h"
 #include "dma.h"
@@ -94,16 +95,26 @@ void APU::updateSamplePeriod() {
     m_cyclesPerSample = static_cast<double>(CPU_FREQUENCY) / m_sampleRate * m_gameSpeed;
 }
 
+u32 APU::cyclesToNextEvent() const {
+    // Each output sample reads the channels as they are on its cycle
+    u32 next = static_cast<u32>(std::max(1.0, std::ceil(m_cyclesPerSample - m_sampleTimer)));
+
+    // A frame sequencer step can change a channel's period (sweep), which the
+    // channel timers only apply to the cycles that follow it, so that cycle
+    // has to be stepped on its own
+    if (m_masterEnable) {
+        u32 toStep = FRAME_SEQ_PERIOD - m_frameSequencerTimer;
+        next = std::min(next, toStep > 1 ? toStep - 1 : 1u);
+    }
+    return next;
+}
+
 void APU::step(u32 cycles) {
     if (!m_masterEnable) {
         // Still generate silence to keep the audio buffer filled
         generateSamples(cycles);
         return;
     }
-
-    // Frame sequencer at 512 Hz (every 32768 CPU cycles at 16.78 MHz)
-    // GBA frame sequencer period = CPU_FREQUENCY / 512 = 32768
-    static constexpr u32 FRAME_SEQ_PERIOD = 32768;
 
     // --- Frame sequencer (batched) ---
     m_frameSequencerTimer += cycles;

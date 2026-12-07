@@ -1,4 +1,6 @@
 #include "timer.h"
+#include <algorithm>
+#include <cstdint>
 #include "memory.h"
 #include "apu.h"
 
@@ -129,6 +131,18 @@ void Timer::writeRegister(u32 offset, u16 value) {
     } else {
         m_timers[channel].reload = value;
     }
+}
+
+u32 Timer::cyclesToNextOverflow() const {
+    u32 next = UINT32_MAX;
+    for (const TimerChannel& t : m_timers) {
+        // Count-up timers overflow only when the timer before them does
+        if (!t.enabled || t.countUp) continue;
+        u32 ticks = 0x10000u - t.counter;
+        u32 cycles = (ticks << t.prescalerShift) - static_cast<u32>(t.prescalerCount);
+        next = std::min(next, cycles);
+    }
+    return next;
 }
 
 u16 Timer::readCounter(int channel) const {

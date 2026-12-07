@@ -41,6 +41,11 @@ public:
     
     void writeRegister(u32 offset, u16 value);
     u16 getVCount() const { return m_vcount; }
+    // CPU cycles until the next H-blank or scanline boundary
+    u32 cyclesToNextEvent() const {
+        return (!m_inHBlank && m_cycles < HDRAW_CYCLES) ? HDRAW_CYCLES - m_cycles
+                                                         : CYCLES_PER_SCANLINE - m_cycles;
+    }
     
     // Save/Load state
     void saveState(Buffer* buf);

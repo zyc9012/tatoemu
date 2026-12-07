@@ -1,4 +1,5 @@
 #include "core.h"
+#include <algorithm>
 #include <SDL3/SDL.h>
 #include "../components/buffer.h"
 #include <cstdio>
@@ -133,8 +134,16 @@ bool Core::loadROM(const fs::path& filename) {
 void Core::update() {
     // Run until we've executed enough cycles for one frame
     while (m_cyclesThisFrame < CYCLES_PER_FRAME) {
-        // Step CPU
-        u32 cycles = m_cpu->step(1);
+        // Step the CPU one instruction. While it is halted, skip straight to
+        // the next cycle on which anything can happen.
+        u32 haltCycles = 1;
+        if (m_memory->isHalted()) {
+            haltCycles = std::min({ CYCLES_PER_FRAME - m_cyclesThisFrame,
+                                    m_ppu->cyclesToNextEvent(),
+                                    m_timer->cyclesToNextOverflow(),
+                                    m_apu->cyclesToNextEvent() });
+        }
+        u32 cycles = m_cpu->step(haltCycles);
         
         // Step other components
         m_ppu->step(cycles);

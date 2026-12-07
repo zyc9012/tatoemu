@@ -23,6 +23,8 @@ public:
 
     void reset();
     void step(u32 cycles);
+    // CPU cycles that step() can run in one go without changing the output
+    u32 cyclesToNextEvent() const;
 
     // IO register access
     u8 readRegister(u32 offset) const;
@@ -205,7 +207,8 @@ private:
     // SOUNDBIAS (0x088)
     u16 m_soundBias;
 
-    // Frame sequencer
+    // Frame sequencer, clocked at 512 Hz
+    static constexpr u32 FRAME_SEQ_PERIOD = CPU_FREQUENCY / 512;
     u32 m_frameSequencerTimer;
     u8 m_frameSequencerStep;
 

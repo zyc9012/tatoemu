@@ -16,7 +16,9 @@ public:
     void setMemory(Memory* memory);
 
     void reset();
-    int step(int cycles);
+    // Runs one instruction, or haltCycles idle cycles while the CPU is halted.
+    // Returns the cycles taken.
+    int step(int haltCycles);
 
     void checkIRQ();
 

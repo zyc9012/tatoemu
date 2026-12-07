@@ -45,14 +45,16 @@ void CPU::reset() {
     m_arm7.setReg(R13, SP_USR);
 }
 
-int CPU::step(int cycles) {
+int CPU::step(int haltCycles) {
     // Check for pending IRQs BEFORE executing
     checkIRQ();
 
+    // A halted CPU sits out the cycles it was given; Core only gives it many
+    // when nothing else can happen before they are over
     if (m_memory->isHalted())
-        return 1; // Halted — return minimal cycles
+        return haltCycles;
 
-    return m_arm7.execute(cycles);
+    return m_arm7.execute(1);
 }
 
 void CPU::checkIRQ() {

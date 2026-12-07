@@ -31,6 +31,8 @@ public:
     
     void reset();
     void step(int cycles);
+    // CPU cycles until the next prescaled timer overflows
+    u32 cyclesToNextOverflow() const;
     
     void writeRegister(u32 offset, u16 value);
     u16 readCounter(int channel) const;
