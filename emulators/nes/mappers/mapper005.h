@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../cartridge.h"
+#include "mapper.h"
 #include "../apu.h"
 #include <array>
 

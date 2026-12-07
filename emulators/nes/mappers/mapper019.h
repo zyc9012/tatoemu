@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../cartridge.h"
+#include "mapper.h"
 
 namespace nes {
 
