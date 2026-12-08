@@ -476,24 +476,18 @@ u8 Cartridge::readMBC3(u16 address) const {
                     return m_ram[ramAddress];
                 }
             } else if (m_currentRAMBank >= 0x08 && m_currentRAMBank <= 0x0C) {
-                // RTC registers
-                if (m_rtcLatched) {
-                    switch (m_currentRAMBank) {
-                        case 0x08: return m_rtc.seconds;
-                        case 0x09: return m_rtc.minutes;
-                        case 0x0A: return m_rtc.hours;
-                        case 0x0B: return m_rtc.days_low;
-                        case 0x0C: return m_rtc.days_high;
-                    }
-                } else {
+                // RTC registers, held while latched
+                if (!m_rtcLatched) {
                     updateRTC();
-                    switch (m_currentRAMBank) {
-                        case 0x08: return m_rtc.seconds;
-                        case 0x09: return m_rtc.minutes;
-                        case 0x0A: return m_rtc.hours;
-                        case 0x0B: return m_rtc.days_low;
-                        case 0x0C: return m_rtc.days_high;
-                    }
+                }
+                switch (m_currentRAMBank) {
+                    case 0x08: return m_rtc.seconds;
+                    case 0x09: return m_rtc.minutes;
+                    case 0x0A: return m_rtc.hours;
+                    case 0x0B: return m_rtc.days_low;
+                    case 0x0C: return static_cast<u8>((m_rtc.days_high & 0x01) |
+                                                      (m_rtc.halt ? 0x40 : 0) |
+                                                      (m_rtc.carry ? 0x80 : 0));
                 }
             }
         }
@@ -545,7 +539,12 @@ void Cartridge::writeMBC3(u16 address, u8 value) {
                     case 0x09: m_rtc.minutes = value; break;
                     case 0x0A: m_rtc.hours = value; break;
                     case 0x0B: m_rtc.days_low = value; break;
-                    case 0x0C: m_rtc.days_high = value; break;
+                    case 0x0C:
+                        // Day bit 8, halt and day counter carry
+                        m_rtc.days_high = value & 0x01;
+                        m_rtc.halt = (value >> 6) & 1;
+                        m_rtc.carry = (value >> 7) & 1;
+                        break;
                 }
             }
         }
@@ -711,42 +710,33 @@ void Cartridge::writeMBC7(u16 address, u8 value) {
 
 // RTC Helper Functions
 void Cartridge::updateRTC() const {
-    if (m_rtc.halt) return; // RTC is halted
-    
     std::time_t now = Config::currentTime();
-    std::time_t elapsed = now - m_rtc.lastUpdate;
-    
-    if (elapsed > 0) {
-        m_rtc.seconds += elapsed;
+    if (m_rtc.halt) {
+        // A halted clock doesn't count the time
         m_rtc.lastUpdate = now;
-        
-        // Handle overflow
-        if (m_rtc.seconds >= 60) {
-            m_rtc.minutes += m_rtc.seconds / 60;
-            m_rtc.seconds %= 60;
-        }
-        
-        if (m_rtc.minutes >= 60) {
-            m_rtc.hours += m_rtc.minutes / 60;
-            m_rtc.minutes %= 60;
-        }
-        
-        if (m_rtc.hours >= 24) {
-            u32 days = m_rtc.hours / 24;
-            m_rtc.hours %= 24;
-            
-            u32 totalDays = (m_rtc.days_high << 8) | m_rtc.days_low;
-            totalDays += days;
-            
-            if (totalDays >= 512) {
-                m_rtc.carry = 1;
-                totalDays %= 512;
-            }
-            
-            m_rtc.days_low = totalDays & 0xFF;
-            m_rtc.days_high = (totalDays >> 8) & 0x01;
-        }
+        return;
     }
+
+    std::time_t elapsed = now - m_rtc.lastUpdate;
+    if (elapsed <= 0) {
+        return;
+    }
+    m_rtc.lastUpdate = now;
+
+    const u64 seconds = m_rtc.seconds + static_cast<u64>(elapsed);
+    const u64 minutes = m_rtc.minutes + seconds / 60;
+    const u64 hours = m_rtc.hours + minutes / 60;
+    u64 days = ((static_cast<u64>(m_rtc.days_high & 0x01) << 8) | m_rtc.days_low) + hours / 24;
+    if (days >= 512) {
+        m_rtc.carry = 1;
+        days %= 512;
+    }
+
+    m_rtc.seconds = static_cast<u8>(seconds % 60);
+    m_rtc.minutes = static_cast<u8>(minutes % 60);
+    m_rtc.hours = static_cast<u8>(hours % 24);
+    m_rtc.days_low = static_cast<u8>(days & 0xFF);
+    m_rtc.days_high = static_cast<u8>(days >> 8);
 }
 
 void Cartridge::latchRTC() const {

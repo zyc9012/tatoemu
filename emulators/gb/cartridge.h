@@ -48,9 +48,9 @@ struct RTC {
     u8 minutes;
     u8 hours;
     u8 days_low;
-    u8 days_high;
+    u8 days_high;   // Bit 0: day counter bit 8
     u8 halt;
-    u8 carry;
+    u8 carry;       // Day counter overflow
     
     // Timestamp when RTC was last updated
     std::time_t lastUpdate;
