@@ -224,8 +224,8 @@ u8 MMU::readIO(u16 address) const {
         case 0xFF06: // TMA
         case 0xFF07: // TAC
             return m_timer->read(address);
-        case 0xFF0F: // IF (Interrupt Flag)
-            return m_if;
+        case 0xFF0F: // IF (Interrupt Flag); the unused bits read as 1
+            return m_if | 0xE0;
         // APU registers (0xFF10-0xFF26, 0xFF30-0xFF3F)
         case 0xFF10: case 0xFF11: case 0xFF12: case 0xFF13: case 0xFF14:
         case 0xFF16: case 0xFF17: case 0xFF18: case 0xFF19:
@@ -288,7 +288,7 @@ void MMU::writeIO(u16 address, u8 value) {
             m_timer->write(address, value);
             break;
         case 0xFF0F: // IF (Interrupt Flag)
-            m_if = value;
+            m_if = value & 0x1F;
             break;
         // APU registers (0xFF10-0xFF26, 0xFF30-0xFF3F)
         case 0xFF10: case 0xFF11: case 0xFF12: case 0xFF13: case 0xFF14:
