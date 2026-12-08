@@ -20,9 +20,7 @@ int SM83::execute(int cycles) {
     do {
         // Handle HALT state
         if (m_s.halt) {
-            u8 ie = rd(0xFFFF);
-            u8 ifReg = rd(0xFF0F);
-            if (ie & ifReg & 0x1F) {
+            if (pendingInterrupts()) {
                 m_s.halt = 0;
             } else {
                 // Interrupts are only raised between calls, so idle through
@@ -61,9 +59,7 @@ int SM83::execute(int cycles) {
 int SM83::handleInterrupts() {
     if (!m_s.ime) return 0;
 
-    u8 ie = rd(0xFFFF);
-    u8 ifReg = rd(0xFF0F);
-    u8 triggered = ie & ifReg & 0x1F;
+    u8 triggered = pendingInterrupts();
     if (!triggered) return 0;
 
     m_s.ime = 0;
@@ -72,7 +68,7 @@ int SM83::handleInterrupts() {
     static const u16 vectors[5] = {0x40, 0x48, 0x50, 0x58, 0x60};
     for (int i = 0; i < 5; i++) {
         if (triggered & (1 << i)) {
-            wr(0xFF0F, ifReg & ~(1 << i));
+            *m_mem.interruptFlag &= static_cast<u8>(~(1 << i));
             push(PC());
             PC() = vectors[i];
             return 20;
@@ -309,9 +305,7 @@ int SM83::execOp(u8 op) {
     // HALT
     case 0x76:
         if (!m_s.ime) {
-            u8 ie = rd(0xFFFF);
-            u8 ifReg = rd(0xFF0F);
-            if (ifReg & ie & 0x1F) { m_s.haltBug = 1; return 4; }
+            if (pendingInterrupts()) { m_s.haltBug = 1; return 4; }
         }
         m_s.halt = 1;
         return 4;

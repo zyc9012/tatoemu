@@ -31,6 +31,10 @@ CPU::~CPU() = default;
 
 void CPU::setMMU(MMU* mmu) {
     m_mmu = mmu;
+    SM83::MemoryInterface mem = m_sm83.getMemory();
+    mem.interruptEnable = mmu->getInterruptEnable();
+    mem.interruptFlag = mmu->getInterruptFlag();
+    m_sm83.setMemory(mem);
 }
 
 void CPU::reset(bool useBootrom) {
@@ -68,9 +72,7 @@ u32 CPU::step(u32 cycles) {
 }
 
 void CPU::requestInterrupt(u8 interrupt) {
-    // Set the corresponding bit in the IF register (0xFF0F) via the bus.
-    u8 ifReg = m_mmu->read8(0xFF0F);
-    m_mmu->write8(0xFF0F, ifReg | interrupt);
+    m_mmu->requestInterrupt(interrupt);
 }
 
 template <typename Visit>

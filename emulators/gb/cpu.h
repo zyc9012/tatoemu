@@ -19,7 +19,8 @@ enum Interrupts {
 
 // GB CPU — thin wrapper around the portable SM83 core.
 // The SM83 accesses memory through function-pointer callbacks; this class
-// sets them up so they route through the GB MMU, and manages the IF register.
+// sets them up so they route through the GB MMU, and points the CPU at the
+// IE and IF registers the MMU holds.
 class CPU {
 public:
     CPU();

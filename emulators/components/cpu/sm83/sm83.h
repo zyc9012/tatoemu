@@ -58,11 +58,16 @@ public:
 
     // Memory/IO interface — the host system provides these callbacks.
     // Each callback receives the userData pointer for context routing.
+    // The IE (0xFFFF) and IF (0xFF0F) registers live in host memory and are
+    // checked before every instruction, so the CPU reads and clears them
+    // directly instead of through the callbacks.
     struct MemoryInterface {
         u8   (*read)(u16 addr, void* ctx)          = nullptr;
         void (*write)(u16 addr, u8 val, void* ctx) = nullptr;
         void (*stop)(void* ctx)                    = nullptr;
         void* userData                             = nullptr;
+        const u8* interruptEnable                  = nullptr;
+        u8* interruptFlag                          = nullptr;
     };
 
     SM83();
@@ -72,6 +77,7 @@ public:
     int execute(int cycles);
 
     void setMemory(const MemoryInterface& mem) { m_mem = mem; }
+    const MemoryInterface& getMemory() const { return m_mem; }
 
     // Save/restore entire CPU state
     void getContext(void* dst) const { if (dst) std::memcpy(dst, &m_s, sizeof(m_s)); }
@@ -131,7 +137,8 @@ private:
     void setFlag(u8 flag, bool val);
     bool getFlag(u8 flag) const;
 
-    // Interrupt handling - reads IF/IE from memory via callbacks
+    // Interrupt handling
+    u8 pendingInterrupts() const { return *m_mem.interruptEnable & *m_mem.interruptFlag & 0x1F; }
     int handleInterrupts();
 
     // Opcode dispatch

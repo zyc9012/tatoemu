@@ -31,6 +31,11 @@ public:
     
     void setGBCMode(bool enabled);
 
+    // IE (0xFFFF) and IF (0xFF0F), which the CPU accesses directly.
+    const u8* getInterruptEnable() const { return &m_ie; }
+    u8* getInterruptFlag() { return &m_if; }
+    void requestInterrupt(u8 interrupt) { m_if |= interrupt; }
+
     u8 readIO(u16 address) const;
     void writeIO(u16 address, u8 value);
     
