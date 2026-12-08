@@ -88,8 +88,11 @@ void Core::runTo(u32 target68kCycles) {
 
 void Core::update() {
     const u32 totalLines = m_vdp->getTotalScanlines();
+    const u32 frameCycles68k = (totalLines * MASTER_CYCLES_PER_SCANLINE) / CPU_CLOCK_DIVIDER;
+    const u32 frameCyclesZ80 = (totalLines * MASTER_CYCLES_PER_SCANLINE) / SOUND_CPU_CLOCK_DIVIDER;
 
     m_vdp->beginFrame();
+    m_audio->beginFrame(frameCycles68k);
 
     for (u32 line = 0; line < totalLines; line++) {
         // Exact fractional division of the line's master cycles avoids drift
@@ -123,9 +126,6 @@ void Core::update() {
         runTo(lineEnd);
         m_controller->endLine();
     }
-
-    const u32 frameCycles68k = (totalLines * MASTER_CYCLES_PER_SCANLINE) / CPU_CLOCK_DIVIDER;
-    const u32 frameCyclesZ80 = (totalLines * MASTER_CYCLES_PER_SCANLINE) / SOUND_CPU_CLOCK_DIVIDER;
 
     // Bring the Z80 exactly up to the frame boundary before rebasing both
     // cycle counters.

@@ -52,6 +52,7 @@ void Audio::reset() {
     m_timerB = -1;
     m_fmPosition = 0;
     m_psgPosition = 0;
+    m_sampleCarry = 0;
 
     initialize(m_sampleRate);
 }
@@ -91,11 +92,23 @@ void Audio::writePSG(u8 value) {
     m_psg.write(value);
 }
 
+u32 Audio::samplesAt(u32 cycles) const {
+    return static_cast<u32>(
+        (static_cast<u64>(cycles) * m_sampleRate + m_sampleCarry) / CPU_FREQUENCY);
+}
+
 u32 Audio::computeSamplesNeeded() const {
+    // Writes made after the frame's last sample, while the CPUs finish their
+    // final instructions, land on that sample instead of the next frame's.
     const u32 cycles = m_cpu ? m_cpu->getFrameCycles() : 0;
-    u32 samples = static_cast<u32>(
-        (static_cast<u64>(cycles) * m_sampleRate) / CPU_FREQUENCY) + 1;
-    return std::min(samples, AUDIO_BUFFER_SIZE);
+    return std::min(samplesAt(cycles), m_frameSamples);
+}
+
+void Audio::beginFrame(u32 frameCycles) {
+    m_frameSamples = std::min(samplesAt(frameCycles), AUDIO_BUFFER_SIZE);
+    // The fraction of a sample left over is carried into the next frame.
+    m_nextSampleCarry = static_cast<u64>(frameCycles) * m_sampleRate + m_sampleCarry -
+                        static_cast<u64>(m_frameSamples) * CPU_FREQUENCY;
 }
 
 void Audio::renderSamples(u32 samplesNeeded) {
@@ -121,8 +134,9 @@ void Audio::renderUpTo() {
 }
 
 void Audio::endFrame(double gameSpeed) {
-    const u32 totalSamples = computeSamplesNeeded();
+    const u32 totalSamples = m_frameSamples;
     renderSamples(totalSamples);
+    m_sampleCarry = m_nextSampleCarry;
 
     if (!m_audioDevice || totalSamples == 0) {
         m_fmPosition = 0;
@@ -169,6 +183,7 @@ template <typename Visit>
 void Audio::visitState(Visit visit) {
     visit(m_timerA);
     visit(m_timerB);
+    visit(m_sampleCarry);
 }
 
 void Audio::saveState(Buffer* buf) {

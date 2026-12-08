@@ -41,8 +41,11 @@ public:
     void updateTimers(u32 m68kCycles);
     void setTimer(int timer, s32 cycles);
 
-    // Renders everything generated so far, then flushes the frame to the device.
+    // Sets how many samples the frame of frameCycles 68000 cycles produces.
+    void beginFrame(u32 frameCycles);
+    // Renders everything generated so far.
     void renderUpTo();
+    // Renders the rest of the frame, then flushes it to the device.
     void endFrame(double gameSpeed);
 
     void saveState(Buffer* buf);
@@ -51,6 +54,7 @@ public:
 private:
     template <typename Visit> void visitState(Visit visit);
 
+    u32  samplesAt(u32 cycles) const;
     u32  computeSamplesNeeded() const;
     void renderSamples(u32 samplesNeeded);
 
@@ -73,6 +77,12 @@ private:
 
     u32 m_fmPosition = 0;
     u32 m_psgPosition = 0;
+
+    // Fraction of a sample, in units of 1/CPU_FREQUENCY, carried between
+    // frames so the sample count per frame averages out exactly.
+    u64 m_sampleCarry = 0;
+    u64 m_nextSampleCarry = 0;
+    u32 m_frameSamples = 0;
 
     std::array<float, AUDIO_BUFFER_SIZE * 2> m_mixBuffer{};
 };
