@@ -751,8 +751,10 @@ void PPU::writeRegister(u16 address, u8 value) {
             // for the transfer in a loop in HRAM, so it doesn't stall here.
             m_dma = value;
             u16 source = value << 8;
+            // The DMA writes OAM whatever the PPU mode; only the CPU is
+            // locked out of it.
             for (u16 i = 0; i < 0xA0; i++) {
-                writeOAM(0xFE00 + i, m_mmu->read8(source + i));
+                m_oam[i] = m_mmu->read8(source + i);
             }
             break;
         }
