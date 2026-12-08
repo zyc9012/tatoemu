@@ -85,25 +85,17 @@ void APU::step(u32 cycles, double playbackSpeed = 1.0) {
     // speed so the pitch stays the same.
     const u32 samplePeriod = std::max(1u, static_cast<u32>(CPU_FREQUENCY * playbackSpeed + 0.5));
 
-    if (!m_enabled) {
-        // When APU is disabled, still advance sample timer to stay in sync
-        m_samplePhase += apuCycles * m_sampleRate;
-        while (m_samplePhase >= samplePeriod) {
-            m_samplePhase -= samplePeriod;
-        }
-        return;
-    }
-
     u32 remaining = apuCycles;
 
     // Channel periods and enables only change at frame sequencer steps, so the
-    // channels run in one go up to each step or sample.
+    // channels run in one go up to each step or sample. While the APU is
+    // powered off nothing runs, but it still outputs (silent) samples.
     while (remaining > 0) {
         u32 delta = remaining;
 
         // Frame sequencer: fires every 8192 APU cycles
         u32 fsRemain = 8192 - m_frameSequencerTimer;
-        if (fsRemain < delta) delta = fsRemain;
+        if (m_enabled && fsRemain < delta) delta = fsRemain;
 
         // Sample generation
         u32 sampleRemain = (m_samplePhase < samplePeriod)
@@ -111,19 +103,21 @@ void APU::step(u32 cycles, double playbackSpeed = 1.0) {
         if (sampleRemain < delta) delta = sampleRemain;
 
         remaining -= delta;
-        m_frameSequencerTimer += delta;
         m_samplePhase += delta * m_sampleRate;
 
-        if (m_frameSequencerTimer >= 8192) {
-            // A timer that expires on the step itself reloads with what the
-            // step leaves behind: a swept frequency, or a channel disabled
-            // by its length counter.
-            runChannels(delta - 1);
-            m_frameSequencerTimer -= 8192;
-            clockFrameSequencer();
-            runChannels(1);
-        } else {
-            runChannels(delta);
+        if (m_enabled) {
+            m_frameSequencerTimer += delta;
+            if (m_frameSequencerTimer >= 8192) {
+                // A timer that expires on the step itself reloads with what
+                // the step leaves behind: a swept frequency, or a channel
+                // disabled by its length counter.
+                runChannels(delta - 1);
+                m_frameSequencerTimer -= 8192;
+                clockFrameSequencer();
+                runChannels(1);
+            } else {
+                runChannels(delta);
+            }
         }
 
         // Generate sample if ready
