@@ -25,7 +25,9 @@ int SM83::execute(int cycles) {
             if (ie & ifReg & 0x1F) {
                 m_s.halt = 0;
             } else {
-                m_s.cyclesRemaining -= 4;
+                // Interrupts are only raised between calls, so idle through
+                // the rest of the budget in whole M-cycles.
+                m_s.cyclesRemaining -= ((m_s.cyclesRemaining + 3) / 4) * 4;
                 continue;
             }
         }
