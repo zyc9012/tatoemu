@@ -441,22 +441,11 @@ void PPU::renderSprites() {
         }
     }
     
-    // Sort sprites by X coordinate (lower X has priority in DMG, first in OAM has priority in GBC)
-    // For simplicity, we render back-to-front
-    for (u8 i = 0; i < spriteCount; i++) {
-        for (u8 j = i + 1; j < spriteCount; j++) {
-            if (m_gbcMode) {
-                // In GBC mode, lower OAM index has priority
-                if (visibleSprites[j].oamIndex < visibleSprites[i].oamIndex) {
-                    std::swap(visibleSprites[i], visibleSprites[j]);
-                }
-            } else {
-                // In DMG mode, lower X has priority
-                if (visibleSprites[j].x < visibleSprites[i].x) {
-                    std::swap(visibleSprites[i], visibleSprites[j]);
-                }
-            }
-        }
+    // The list is in OAM order, which is the priority order on GBC. On DMG
+    // lower X has priority, and OAM order breaks ties.
+    if (!m_gbcMode) {
+        std::stable_sort(visibleSprites.begin(), visibleSprites.begin() + spriteCount,
+                         [](const VisibleSprite& a, const VisibleSprite& b) { return a.x < b.x; });
     }
     
     // Render sprites back-to-front
