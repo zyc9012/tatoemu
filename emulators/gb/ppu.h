@@ -109,6 +109,7 @@ private:
     // GBC specific
     void performHDMA();
     void performGDMA();
+    u32 hdmaBlockCycles() const;
     void updatePaletteColor(u32 index);
     void updatePaletteColors();
     u32 convertGBCColorToRGB(u16 color) const;

@@ -573,6 +573,12 @@ u32 PPU::convertGBCColorToRGB(u16 color) const {
     return 0xFF000000 | (r << 16) | (g << 8) | b;
 }
 
+u32 PPU::hdmaBlockCycles() const {
+    // The CPU is halted for 8 us per 16-byte block: 8 M-cycles at normal
+    // speed, and twice as many CPU cycles at double speed.
+    return (m_mmu && m_mmu->isDoubleSpeed()) ? 64 : 32;
+}
+
 void PPU::performHDMA() {
     // Transfer 0x10 bytes per HBlank
     if (m_hdmaRemaining > 0) {
@@ -584,10 +590,7 @@ void PPU::performHDMA() {
             m_hdmaDest++;
         }
         
-        // HBlank DMA: ~8 cycles per byte in double speed, 16 in normal
-        // 16 bytes * 8 = 128 cycles base (double speed)
-        u32 speedMultiplier = (m_mmu && m_mmu->isDoubleSpeed()) ? 1 : 2;
-        m_dmaCycles += 128 * speedMultiplier;
+        m_dmaCycles += hdmaBlockCycles();
         
         m_hdmaRemaining--;
         
@@ -612,9 +615,7 @@ void PPU::performGDMA() {
         m_hdmaDest++;
     }
     
-    // General DMA: ~8 cycles per byte in double speed, 16 in normal
-    u32 speedMultiplier = (m_mmu && m_mmu->isDoubleSpeed()) ? 1 : 2;
-    m_dmaCycles += (length * 8) * speedMultiplier;
+    m_dmaCycles += m_hdmaRemaining * hdmaBlockCycles();
     
     m_hdmaRemaining = 0;
     m_hdmaActive = false;
