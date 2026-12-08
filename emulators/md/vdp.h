@@ -92,6 +92,9 @@ private:
     void renderLine(u32 line);
     void renderPlane(bool planeB, u32 line, u8* dest, u32 xStart, u32 xEnd);
     void renderWindow(u32 line, u8* dest, u32 xStart, u32 xEnd);
+    // Draws pixels [x, xEnd) of one row of a pattern-name-table tile, starting
+    // at column col of the tile.
+    void drawTileSpan(u8* dest, u32 x, u32 xEnd, u32 col, u16 entry, u32 row) const;
     void renderSprites(u32 line);
     void composite(u32 line);
     void compositeShadowHighlight(u32* dest, u32 width, u8 backdrop);

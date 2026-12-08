@@ -509,45 +509,25 @@ void VDP::renderPlane(bool planeB, u32 line, u8* dest, u32 xStart, u32 xEnd) {
     const u32 vsBase = planeB ? 1u : 0u;
     const u32 fullVScroll = m_vsram[vsBase];
 
-    u32 cachedTile = 0xFFFFFFFF;
-    u16 entry = 0;
-    u32 tileIndex = 0;
-    bool hflip = false;
-    bool vflip = false;
-    u8 attrBits = 0;
-
-    for (u32 x = xStart; x < xEnd; x++) {
-        u32 vScroll;
+    u32 x = xStart;
+    while (x < xEnd) {
+        u32 vScroll = fullVScroll;
+        u32 spanEnd = xEnd;
         if (twoCellVScroll) {
-            u32 index = ((x >> 4) << 1) + vsBase;
+            // Each 16-pixel column has its own vertical scroll value.
+            const u32 index = ((x >> 4) << 1) + vsBase;
             vScroll = (index < VSRAM_ENTRIES) ? m_vsram[index] : 0;
-        } else {
-            vScroll = fullVScroll;
+            spanEnd = std::min(spanEnd, (x | 15) + 1);
         }
 
         const u32 yy = (line + vScroll) & vMask;
         const u32 xx = (x - hScroll) & hMask;
-        const u32 tileX = xx >> 3;
-        const u32 tileY = yy >> 3;
-        const u32 tileKey = (tileY << 8) | tileX;
+        const u32 col = xx & 7;
+        spanEnd = std::min(spanEnd, x + 8 - col);
 
-        if (tileKey != cachedTile) {
-            cachedTile = tileKey;
-            entry = readVRAM16(nameBase + ((tileY * hCells + tileX) << 1));
-            tileIndex = entry & 0x07FF;
-            hflip = (entry & 0x0800) != 0;
-            vflip = (entry & 0x1000) != 0;
-            attrBits = static_cast<u8>((((entry >> 13) & 3) << 4) |
-                                       ((entry & 0x8000) ? PIXEL_PRIORITY : 0));
-        }
-
-        const u32 fy = vflip ? (7 - (yy & 7)) : (yy & 7);
-        const u32 fx = hflip ? (7 - (xx & 7)) : (xx & 7);
-        const u32 addr = ((tileIndex << 5) + (fy << 2) + (fx >> 1)) & 0xFFFF;
-        const u8 byte = m_vram[addr];
-        const u8 idx = (fx & 1) ? (byte & 0x0F) : static_cast<u8>(byte >> 4);
-
-        dest[x] = idx ? static_cast<u8>(attrBits | idx) : 0;
+        const u16 entry = readVRAM16(nameBase + (((yy >> 3) * hCells + (xx >> 3)) << 1));
+        drawTileSpan(dest, x, spanEnd, col, entry, yy & 7);
+        x = spanEnd;
     }
 }
 
@@ -558,34 +538,38 @@ void VDP::renderWindow(u32 line, u8* dest, u32 xStart, u32 xEnd) {
     // In H40 mode the low bit of the window base address is ignored.
     const u32 nameBase = (static_cast<u32>(m_regs[3]) & (h40 ? 0x3Cu : 0x3Eu)) << 10;
     const u32 windowCells = h40 ? 64u : 32u;
+    const u32 rowBase = nameBase + (((line >> 3) * windowCells) << 1);
 
-    const u32 tileY = line >> 3;
-    const u32 fyBase = line & 7;
+    u32 x = xStart;
+    while (x < xEnd) {
+        const u32 spanEnd = std::min(xEnd, (x | 7) + 1);
+        const u16 entry = readVRAM16(rowBase + ((x >> 3) << 1));
+        drawTileSpan(dest, x, spanEnd, x & 7, entry, line & 7);
+        x = spanEnd;
+    }
+}
 
-    u32 cachedTileX = 0xFFFFFFFF;
-    u32 tileIndex = 0;
-    bool hflip = false;
-    bool vflip = false;
-    u8 attrBits = 0;
+void VDP::drawTileSpan(u8* dest, u32 x, u32 xEnd, u32 col, u16 entry, u32 row) const {
+    const u32 tileIndex = entry & 0x07FF;
+    if (entry & 0x1000) row = 7 - row;
+    const u32 rowAddr = ((tileIndex << 5) + (row << 2)) & 0xFFFF;
+    // The 8 pixels of the row, leftmost in the top nibble.
+    u32 pixels = (static_cast<u32>(m_vram[rowAddr]) << 24) |
+                 (static_cast<u32>(m_vram[rowAddr + 1]) << 16) |
+                 (static_cast<u32>(m_vram[rowAddr + 2]) << 8) |
+                 m_vram[rowAddr + 3];
+    if (entry & 0x0800) {
+        // Horizontal flip: reverse the nibble order.
+        pixels = ((pixels >> 4) & 0x0F0F0F0F) | ((pixels & 0x0F0F0F0F) << 4);
+        pixels = ((pixels >> 8) & 0x00FF00FF) | ((pixels & 0x00FF00FF) << 8);
+        pixels = (pixels >> 16) | (pixels << 16);
+    }
+    const u8 attrBits = static_cast<u8>((((entry >> 13) & 3) << 4) |
+                                        ((entry & 0x8000) ? PIXEL_PRIORITY : 0));
 
-    for (u32 x = xStart; x < xEnd; x++) {
-        const u32 tileX = x >> 3;
-        if (tileX != cachedTileX) {
-            cachedTileX = tileX;
-            u16 entry = readVRAM16(nameBase + ((tileY * windowCells + tileX) << 1));
-            tileIndex = entry & 0x07FF;
-            hflip = (entry & 0x0800) != 0;
-            vflip = (entry & 0x1000) != 0;
-            attrBits = static_cast<u8>((((entry >> 13) & 3) << 4) |
-                                       ((entry & 0x8000) ? PIXEL_PRIORITY : 0));
-        }
-
-        const u32 fy = vflip ? (7 - fyBase) : fyBase;
-        const u32 fx = hflip ? (7 - (x & 7)) : (x & 7);
-        const u32 addr = ((tileIndex << 5) + (fy << 2) + (fx >> 1)) & 0xFFFF;
-        const u8 byte = m_vram[addr];
-        const u8 idx = (fx & 1) ? (byte & 0x0F) : static_cast<u8>(byte >> 4);
-
+    pixels <<= col * 4;
+    for (; x < xEnd; x++, pixels <<= 4) {
+        const u8 idx = static_cast<u8>(pixels >> 28);
         dest[x] = idx ? static_cast<u8>(attrBits | idx) : 0;
     }
 }
