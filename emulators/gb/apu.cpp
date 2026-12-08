@@ -498,14 +498,24 @@ void APU::writeRegister(u16 address, u8 value) {
         case 0xFF26: // NR52 - Sound on/off
             {
                 bool wasEnabled = m_enabled;
-                m_enabled = (value & 0x80) != 0;
                 
                 // If APU is being disabled, clear all registers
-                if (wasEnabled && !m_enabled) {
-                    // Clear all channel registers
+                if (wasEnabled && !(value & 0x80)) {
+                    // Clear all channel registers, before writes stop being
+                    // accepted. The DMG keeps its length counters; the CGB
+                    // resets them.
+                    const bool keepLengths = !m_cpu->isGBCMode();
+                    const u8 square1Length = m_square1.lengthCounter;
+                    const u8 square2Length = m_square2.lengthCounter;
+                    const u16 waveLength = m_wave.lengthCounter;
+                    const u8 noiseLength = m_noise.lengthCounter;
                     for (u16 addr = 0xFF10; addr <= 0xFF25; addr++) {
                         writeRegister(addr, 0);
                     }
+                    m_square1.lengthCounter = keepLengths ? square1Length : 0;
+                    m_square2.lengthCounter = keepLengths ? square2Length : 0;
+                    m_wave.lengthCounter = keepLengths ? waveLength : 0;
+                    m_noise.lengthCounter = keepLengths ? noiseLength : 0;
                     
                     m_square1.enabled = false;
                     m_square2.enabled = false;
@@ -515,9 +525,10 @@ void APU::writeRegister(u16 address, u8 value) {
                     m_frameSequencerStep = 0;
                 }
                 // If APU is being enabled, reset frame sequencer
-                else if (!wasEnabled && m_enabled) {
+                else if (!wasEnabled && (value & 0x80)) {
                     m_frameSequencerStep = 0;
                 }
+                m_enabled = (value & 0x80) != 0;
             }
             break;
         
