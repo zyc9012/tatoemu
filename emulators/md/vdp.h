@@ -105,6 +105,14 @@ private:
         return static_cast<u16>((m_vram[address] << 8) | m_vram[address + 1]);
     }
 
+    // The 8 pixels of one row of a pattern, leftmost in the top nibble.
+    u32 readPatternRow(u32 tile, u32 row) const {
+        const u32 address = ((tile << 5) + (row << 2)) & 0xFFFF;
+        return (static_cast<u32>(m_vram[address]) << 24) |
+               (static_cast<u32>(m_vram[address + 1]) << 16) |
+               (static_cast<u32>(m_vram[address + 2]) << 8) | m_vram[address + 3];
+    }
+
     CPU* m_cpu = nullptr;
     Memory* m_memory = nullptr;
     ::VideoDevice* m_videoDevice = nullptr;

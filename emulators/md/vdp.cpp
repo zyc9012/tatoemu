@@ -550,14 +550,7 @@ void VDP::renderWindow(u32 line, u8* dest, u32 xStart, u32 xEnd) {
 }
 
 void VDP::drawTileSpan(u8* dest, u32 x, u32 xEnd, u32 col, u16 entry, u32 row) const {
-    const u32 tileIndex = entry & 0x07FF;
-    if (entry & 0x1000) row = 7 - row;
-    const u32 rowAddr = ((tileIndex << 5) + (row << 2)) & 0xFFFF;
-    // The 8 pixels of the row, leftmost in the top nibble.
-    u32 pixels = (static_cast<u32>(m_vram[rowAddr]) << 24) |
-                 (static_cast<u32>(m_vram[rowAddr + 1]) << 16) |
-                 (static_cast<u32>(m_vram[rowAddr + 2]) << 8) |
-                 m_vram[rowAddr + 3];
+    u32 pixels = readPatternRow(entry & 0x07FF, (entry & 0x1000) ? 7 - row : row);
     if (entry & 0x0800) {
         // Horizontal flip: reverse the nibble order.
         pixels = ((pixels >> 4) & 0x0F0F0F0F) | ((pixels & 0x0F0F0F0F) << 4);
@@ -629,22 +622,25 @@ void VDP::renderSprites(u32 line) {
                     const u32 cellX = hflip ? (hCells - 1 - cell) : cell;
                     // Sprite tiles are laid out column by column.
                     const u32 tile = tileBase + cellX * vCells + (row >> 3);
-                    const u32 rowAddr = ((tile << 5) + ((row & 7) << 2)) & 0xFFFF;
+                    const s32 left = spriteX + static_cast<s32>(cell * 8);
+                    if (left <= -8 || left >= static_cast<s32>(width)) continue;
+                    const u32 pxStart = left < 0 ? static_cast<u32>(-left) : 0;
+                    const u32 pxEnd = std::min(8u, static_cast<u32>(static_cast<s32>(width) - left));
 
-                    for (u32 px = 0; px < 8; px++) {
-                        const s32 sx = spriteX + static_cast<s32>(cell * 8 + px);
-                        if (sx < 0 || sx >= static_cast<s32>(width)) continue;
+                    const u32 pixels = readPatternRow(tile, row & 7);
+                    if (!pixels) continue;
 
+                    u8* dest = &m_sprites[static_cast<u32>(left + static_cast<s32>(pxStart))];
+                    for (u32 px = pxStart; px < pxEnd; px++, dest++) {
                         const u32 fx = hflip ? (7 - px) : px;
-                        const u8 byte = m_vram[(rowAddr + (fx >> 1)) & 0xFFFF];
-                        const u8 idx = (fx & 1) ? (byte & 0x0F) : static_cast<u8>(byte >> 4);
+                        const u8 idx = static_cast<u8>((pixels >> (28 - fx * 4)) & 0x0F);
                         if (!idx) continue;
 
-                        if (m_sprites[static_cast<u32>(sx)]) {
+                        if (*dest) {
                             m_status |= 0x0020;  // sprite collision
                             continue;
                         }
-                        m_sprites[static_cast<u32>(sx)] = static_cast<u8>(attrBits | idx);
+                        *dest = static_cast<u8>(attrBits | idx);
                     }
                 }
 
