@@ -94,6 +94,7 @@ private:
     void renderWindow(u32 line, u8* dest, u32 xStart, u32 xEnd);
     void renderSprites(u32 line);
     void composite(u32 line);
+    void compositeShadowHighlight(u32* dest, u32 width, u8 backdrop);
     void updatePaletteEntry(u32 index);
 
     u16 readVRAM16(u32 address) const {
@@ -142,6 +143,8 @@ private:
     std::array<u8, H40_WIDTH> m_planeA{};
     std::array<u8, H40_WIDTH> m_planeB{};
     std::array<u8, H40_WIDTH> m_sprites{};
+    // Composed H32 line before it is stretched into the framebuffer.
+    std::array<u32, H32_WIDTH> m_lineBuffer{};
 
     std::array<u32, SCREEN_WIDTH * SCREEN_HEIGHT> m_framebuffer{};
 };

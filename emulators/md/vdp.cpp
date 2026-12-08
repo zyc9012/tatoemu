@@ -679,71 +679,78 @@ void VDP::renderSprites(u32 line) {
     }
 }
 
+namespace {
+
+// Picks the visible one of two layer pixels: the upper layer wins unless it is
+// transparent or the lower layer has priority and it does not.
+inline u8 mergeLayers(u8 upper, u8 lower) {
+    return (upper && ((upper | ~lower) & PIXEL_PRIORITY)) ? upper : lower;
+}
+
+} // namespace
+
 void VDP::composite(u32 line) {
     const u32 width = isH40() ? H40_WIDTH : H32_WIDTH;
-    const bool ste = (m_regs[12] & 0x08) != 0;
-    const bool blankLeft = (m_regs[0] & 0x20) != 0;
     const u8 backdrop = static_cast<u8>(m_regs[7] & 0x3F);
 
+    if (m_regs[0] & 0x20) {
+        // Left column blanking: the first 8 pixels show only the backdrop.
+        std::fill_n(m_planeA.begin(), 8, 0);
+        std::fill_n(m_planeB.begin(), 8, 0);
+        std::fill_n(m_sprites.begin(), 8, 0);
+    }
+
     u32* out = &m_framebuffer[line * SCREEN_WIDTH];
+    u32* dest = (width == SCREEN_WIDTH) ? out : m_lineBuffer.data();
 
-    for (u32 sx = 0; sx < SCREEN_WIDTH; sx++) {
-        // H32 lines are stretched to the H40 framebuffer width, matching how
-        // both modes filled the same area of a CRT.
-        const u32 x = (width == SCREEN_WIDTH) ? sx : (sx * width) / SCREEN_WIDTH;
-
-        u8 a = m_planeA[x];
-        u8 b = m_planeB[x];
-        u8 s = m_sprites[x];
-
-        if (blankLeft && x < 8) {
-            a = b = s = 0;
-        }
-
-        u8 aCol = a & PIXEL_COLOR;
-        u8 bCol = b & PIXEL_COLOR;
-        u8 sCol = s & PIXEL_COLOR;
-        const bool aPrio = (a & PIXEL_PRIORITY) != 0;
-        const bool bPrio = (b & PIXEL_PRIORITY) != 0;
-        const bool sPrio = (s & PIXEL_PRIORITY) != 0;
-
-        bool opShadow = false;
-        bool opHighlight = false;
-        bool areaShadow = false;
-
-        if (ste) {
-            areaShadow = !aPrio && !bPrio;
-            if (sCol == OP_HIGHLIGHT) {
-                opHighlight = true;
-                sCol = 0;
-            } else if (sCol == OP_SHADOW) {
-                opShadow = true;
-                sCol = 0;
-            }
-        }
-
-        u8 color = backdrop;
-        bool fromSprite = false;
-
-        if (bCol && !bPrio) { color = bCol; fromSprite = false; }
-        if (aCol && !aPrio) { color = aCol; fromSprite = false; }
-        if (sCol && !sPrio) { color = sCol; fromSprite = true; }
-        if (bCol && bPrio)  { color = bCol; fromSprite = false; }
-        if (aCol && aPrio)  { color = aCol; fromSprite = false; }
-        if (sCol && sPrio)  { color = sCol; fromSprite = true; }
-
+    if (m_regs[12] & 0x08) {
+        compositeShadowHighlight(dest, width, backdrop);
+    } else {
         const u32* palette = m_paletteNormal.data();
-        if (ste) {
-            if (opShadow) {
-                palette = m_paletteShadow.data();
-            } else if (opHighlight) {
-                palette = areaShadow ? m_paletteNormal.data() : m_paletteHighlight.data();
-            } else if (areaShadow && !fromSprite) {
-                palette = m_paletteShadow.data();
-            }
+        for (u32 x = 0; x < width; x++) {
+            const u8 pixel = mergeLayers(m_sprites[x], mergeLayers(m_planeA[x], m_planeB[x]));
+            dest[x] = palette[pixel ? (pixel & PIXEL_COLOR) : backdrop];
+        }
+    }
+
+    if (dest != out) {
+        // H32 lines are stretched to the H40 framebuffer width, matching how
+        // both modes filled the same area of a CRT: every 4 pixels become 5.
+        for (u32 x = 0; x < H32_WIDTH; x += 4, out += 5) {
+            out[0] = dest[x];
+            out[1] = dest[x];
+            out[2] = dest[x + 1];
+            out[3] = dest[x + 2];
+            out[4] = dest[x + 3];
+        }
+    }
+}
+
+void VDP::compositeShadowHighlight(u32* dest, u32 width, u8 backdrop) {
+    for (u32 x = 0; x < width; x++) {
+        const u8 a = m_planeA[x];
+        const u8 b = m_planeB[x];
+        const u8 s = m_sprites[x];
+        const u8 planes = mergeLayers(a, b);
+        // Pixels where neither plane has priority are shadowed.
+        const bool areaShadow = !((a | b) & PIXEL_PRIORITY);
+        const u8 sCol = s & PIXEL_COLOR;
+
+        u8 pixel;
+        const u32* palette;
+        if (sCol == OP_SHADOW || sCol == OP_HIGHLIGHT) {
+            // Operator sprites are invisible and only change the intensity.
+            pixel = planes;
+            if (sCol == OP_SHADOW) palette = m_paletteShadow.data();
+            else palette = areaShadow ? m_paletteNormal.data() : m_paletteHighlight.data();
+        } else {
+            const bool fromSprite = s && ((s | ~planes) & PIXEL_PRIORITY);
+            pixel = fromSprite ? s : planes;
+            palette = (areaShadow && !fromSprite) ? m_paletteShadow.data()
+                                                  : m_paletteNormal.data();
         }
 
-        out[sx] = palette[color];
+        dest[x] = palette[pixel ? (pixel & PIXEL_COLOR) : backdrop];
     }
 }
 
