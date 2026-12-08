@@ -101,11 +101,16 @@ private:
     // How many samples have been rendered into the buffers so far
     u32 m_ym2610Position;
     u32 m_ay8910Position;
+    // Fraction of a sample, in units of 1/SOUND_CPU_FREQUENCY, carried between
+    // frames so the sample count per frame averages out exactly.
+    u64 m_sampleCarry = 0;
 
     // Stereo interleaved mix buffer (L,R,L,R,...)
     std::array<float, AUDIO_BUFFER_SIZE * 2> m_mixBuffer;
 
     u32 computeSamplesNeeded() const;
+    u32 samplesAt(u32 z80Cycles) const;
+    u32 frameSamples() const;
     void renderSamples(u32 samplesNeeded);
 
     // Run Z80 to catch up to the given Z80 cycle position
