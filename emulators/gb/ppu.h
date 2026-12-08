@@ -179,7 +179,7 @@ private:
     PPUMode m_mode;
     u32 m_modeCycles;
     u8 m_windowLineCounter;
-    bool m_windowRenderedThisFrame;
+    bool m_windowRenderedThisLine;
 
     // Framebuffer (160x144 pixels, ARGB8888)
     std::array<u32, SCREEN_WIDTH * SCREEN_HEIGHT> m_framebuffer;

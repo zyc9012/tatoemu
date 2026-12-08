@@ -218,7 +218,6 @@ void APU::clockFrameSequencer() {
     }
     
     m_frameSequencerStep = (m_frameSequencerStep + 1) & 7;
-    updateNR52();
 }
 
 void APU::outputSample() {
@@ -279,12 +278,6 @@ void APU::endFrame() {
                                     static_cast<u32>(m_samples.size() * sizeof(float)));
     }
     m_samples.clear();
-}
-
-void APU::updateNR52() {
-    // Update channel enable bits in NR52
-    // Bit 0-3: Channel 1-4 on flags (read-only)
-    // Bit 7: Master enable (read/write)
 }
 
 u8 APU::readRegister(u16 address) const {
@@ -403,7 +396,6 @@ void APU::writeRegister(u16 address, u8 value) {
             m_square1.lengthEnable = (value & 0x40) != 0;
             if (value & 0x80) {
                 m_square1.trigger(true);
-                updateNR52();
             }
             break;
         
@@ -429,7 +421,6 @@ void APU::writeRegister(u16 address, u8 value) {
             m_square2.lengthEnable = (value & 0x40) != 0;
             if (value & 0x80) {
                 m_square2.trigger(false);
-                updateNR52();
             }
             break;
         
@@ -454,7 +445,6 @@ void APU::writeRegister(u16 address, u8 value) {
             m_wave.lengthEnable = (value & 0x40) != 0;
             if (value & 0x80) {
                 m_wave.trigger();
-                updateNR52();
             }
             break;
         
@@ -480,7 +470,6 @@ void APU::writeRegister(u16 address, u8 value) {
             m_noise.lengthEnable = (value & 0x40) != 0;
             if (value & 0x80) {
                 m_noise.trigger();
-                updateNR52();
             }
             break;
         

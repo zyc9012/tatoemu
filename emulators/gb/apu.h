@@ -151,7 +151,6 @@ private:
     
     // Helper functions
     bool isChannelEnabled(u8 channel) const;
-    void updateNR52();
     
     CPU* m_cpu;
     MMU* m_mmu;

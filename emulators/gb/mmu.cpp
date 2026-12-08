@@ -107,7 +107,6 @@ u8 MMU::read8(u16 address) const {
         }
         
         return m_cartridge->read(address);
-        return 0xFF;
     }
     // VRAM (0x8000 - 0x9FFF)
     else if (address < 0xA000) {

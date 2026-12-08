@@ -43,7 +43,7 @@ PPU::PPU()
     , m_mode(PPUMode::OAM_SCAN)
     , m_modeCycles(0)
     , m_windowLineCounter(0)
-    , m_windowRenderedThisFrame(false)
+    , m_windowRenderedThisLine(false)
     , m_gbcMode(false)
     , m_statInterruptLine(false)
     , m_modeChangeDelay(0)
@@ -128,7 +128,7 @@ void PPU::reset(bool useBootrom) {
     m_mode = PPUMode::OAM_SCAN;
     m_modeCycles = 0;
     m_windowLineCounter = 0;
-    m_windowRenderedThisFrame = false;
+    m_windowRenderedThisLine = false;
     m_statInterruptLine = false;
     m_modeChangeDelay = 0;
     
@@ -169,7 +169,7 @@ void PPU::step(u32 cycles) {
             if (m_modeCycles >= SCANLINE_OAM_CYCLES * speedMultiplier) {
                 m_modeCycles -= SCANLINE_OAM_CYCLES * speedMultiplier;
                 // Reset window rendered flag for this scanline
-                m_windowRenderedThisFrame = false;
+                m_windowRenderedThisLine = false;
                 setMode(PPUMode::DRAWING);
             }
             break;
@@ -195,7 +195,7 @@ void PPU::step(u32 cycles) {
                 m_modeCycles -= SCANLINE_HBLANK_CYCLES * speedMultiplier;
                 
                 // Increment window line counter if window was rendered this scanline
-                if (m_windowRenderedThisFrame && (m_lcdc & LCDC_WINDOW_ENABLE) && 
+                if (m_windowRenderedThisLine && (m_lcdc & LCDC_WINDOW_ENABLE) && 
                     m_wy <= m_ly && m_wx < 167) {
                     m_windowLineCounter++;
                 }
@@ -223,7 +223,6 @@ void PPU::step(u32 cycles) {
                     // Enter VBlank
                     setMode(PPUMode::VBLANK);
                     m_windowLineCounter = 0;
-                    // Don't reset m_windowRenderedThisFrame here - it's per scanline, reset in OAM_SCAN
 
                     // Request VBlank interrupt
                     m_cpu->requestInterrupt(INT_VBLANK);
@@ -364,8 +363,7 @@ void PPU::renderBackground() {
 void PPU::renderWindow() {
     const s16 windowX = m_wx - 7;
 
-    // Mark that the window was rendered on this line
-    m_windowRenderedThisFrame = true;
+    m_windowRenderedThisLine = true;
 
     // With WX below 7 the window starts partway into its first tile
     const u32 xStart = windowX > 0 ? static_cast<u32>(windowX) : 0;
@@ -725,7 +723,7 @@ void PPU::writeRegister(u16 address, u8 value) {
                 setMode(PPUMode::HBLANK);
                 m_stat &= ~STAT_LYC_EQUAL;
                 m_windowLineCounter = 0;
-                m_windowRenderedThisFrame = false;
+                m_windowRenderedThisLine = false;
             }
             break;
         }
@@ -877,7 +875,7 @@ void PPU::visitState(Visit visit) {
 
     visit(m_modeCycles);
     visit(m_windowLineCounter);
-    visit(m_windowRenderedThisFrame);
+    visit(m_windowRenderedThisLine);
     visit(m_gbcMode);
     visit(m_statInterruptLine);
     visit(m_modeChangeDelay);
