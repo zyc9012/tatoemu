@@ -293,6 +293,12 @@ u16 VDP::readHVCounter() const {
     const u32 h = (index <= lastBeforeJump) ? index
                                             : (firstAfterJump + (index - lastBeforeJump - 1));
 
+    if (m_regs[12] & 0x02) {
+        // Interlaced: bit 0 reports bit 8, after the doubling of mode 2.
+        if (isInterlaceMode2()) v <<= 1;
+        v = (v & ~1u) | ((v >> 8) & 1);
+    }
+
     return static_cast<u16>(((v & 0xFF) << 8) | (h & 0xFF));
 }
 
@@ -489,10 +495,13 @@ void VDP::renderPlane(bool planeB, u32 line, u8* dest, u32 xStart, u32 xEnd) {
     const u32 nameBase = planeB ? ((static_cast<u32>(m_regs[4]) & 0x07) << 13)
                                 : ((static_cast<u32>(m_regs[2]) & 0x38) << 10);
 
+    const bool im2 = isInterlaceMode2();
+    const u32 cellShift = im2 ? 4 : 3;
     const u32 hCells = PLANE_CELLS[m_regs[16] & 0x03];
     const u32 vCells = PLANE_CELLS[(m_regs[16] >> 4) & 0x03];
     const u32 hMask = hCells * 8 - 1;
-    const u32 vMask = vCells * 8 - 1;
+    const u32 vMask = (vCells << cellShift) - 1;
+    const u32 y = fieldLine(line);
 
     // Horizontal scroll table lookup depends on the scroll mode in register 11.
     const u32 hsBase = (static_cast<u32>(m_regs[13]) & 0x3F) << 10;
@@ -520,13 +529,13 @@ void VDP::renderPlane(bool planeB, u32 line, u8* dest, u32 xStart, u32 xEnd) {
             spanEnd = std::min(spanEnd, (x | 15) + 1);
         }
 
-        const u32 yy = (line + vScroll) & vMask;
+        const u32 yy = (y + vScroll) & vMask;
         const u32 xx = (x - hScroll) & hMask;
         const u32 col = xx & 7;
         spanEnd = std::min(spanEnd, x + 8 - col);
 
-        const u16 entry = readVRAM16(nameBase + (((yy >> 3) * hCells + (xx >> 3)) << 1));
-        drawTileSpan(dest, x, spanEnd, col, entry, yy & 7);
+        const u16 entry = readVRAM16(nameBase + (((yy >> cellShift) * hCells + (xx >> 3)) << 1));
+        drawTileSpan(dest, x, spanEnd, col, entry, yy, im2);
         x = spanEnd;
     }
 }
@@ -538,19 +547,25 @@ void VDP::renderWindow(u32 line, u8* dest, u32 xStart, u32 xEnd) {
     // In H40 mode the low bit of the window base address is ignored.
     const u32 nameBase = (static_cast<u32>(m_regs[3]) & (h40 ? 0x3Cu : 0x3Eu)) << 10;
     const u32 windowCells = h40 ? 64u : 32u;
-    const u32 rowBase = nameBase + (((line >> 3) * windowCells) << 1);
+    const bool im2 = isInterlaceMode2();
+    const u32 y = fieldLine(line);
+    const u32 rowBase = nameBase + (((y >> (im2 ? 4 : 3)) * windowCells) << 1);
 
     u32 x = xStart;
     while (x < xEnd) {
         const u32 spanEnd = std::min(xEnd, (x | 7) + 1);
         const u16 entry = readVRAM16(rowBase + ((x >> 3) << 1));
-        drawTileSpan(dest, x, spanEnd, x & 7, entry, line & 7);
+        drawTileSpan(dest, x, spanEnd, x & 7, entry, y, im2);
         x = spanEnd;
     }
 }
 
-void VDP::drawTileSpan(u8* dest, u32 x, u32 xEnd, u32 col, u16 entry, u32 row) const {
-    u32 pixels = readPatternRow(entry & 0x07FF, (entry & 0x1000) ? 7 - row : row);
+void VDP::drawTileSpan(u8* dest, u32 x, u32 xEnd, u32 col, u16 entry, u32 y, bool im2) const {
+    // Interlace mode 2 patterns are 8x16: two consecutive 8x8 patterns.
+    const u32 rowMask = im2 ? 15 : 7;
+    const u32 row = (entry & 0x1000) ? rowMask - (y & rowMask) : (y & rowMask);
+    const u32 tile = im2 ? (entry & 0x03FF) << 1 : (entry & 0x07FF);
+    u32 pixels = readPatternRow(tile, row);
     if (entry & 0x0800) {
         // Horizontal flip: reverse the nibble order.
         pixels = ((pixels >> 4) & 0x0F0F0F0F) | ((pixels & 0x0F0F0F0F) << 4);
@@ -579,6 +594,14 @@ void VDP::renderSprites(u32 line) {
 
     const u32 satBase = (static_cast<u32>(m_regs[5]) & (h40 ? 0x7Eu : 0x7Fu)) << 9;
 
+    // Interlace mode 2 doubles the vertical resolution: sprite Y positions
+    // gain a bit, and cells are 16 lines tall.
+    const bool im2 = isInterlaceMode2();
+    const u32 cellShift = im2 ? 4 : 3;
+    const u32 yMask = im2 ? 0x03FF : 0x01FF;
+    const s32 yOffset = im2 ? 256 : 128;
+    const s32 currentLine = static_cast<s32>(fieldLine(line));
+
     u32 index = 0;
     u32 onLine = 0;
     u32 pixels = 0;
@@ -587,7 +610,7 @@ void VDP::renderSprites(u32 line) {
     for (u32 i = 0; i < maxSprites; i++) {
         const u32 addr = (satBase + index * 8) & 0xFFFF;
 
-        const s32 spriteY = static_cast<s32>(readVRAM16(addr) & 0x01FF) - 128;
+        const s32 spriteY = static_cast<s32>(readVRAM16(addr) & yMask) - yOffset;
         const u8 sizeByte = m_vram[(addr + 2) & 0xFFFF];
         const u32 vCells = static_cast<u32>(sizeByte & 0x03) + 1;
         const u32 hCells = static_cast<u32>((sizeByte >> 2) & 0x03) + 1;
@@ -595,8 +618,7 @@ void VDP::renderSprites(u32 line) {
         const u16 attr = readVRAM16(addr + 4);
         const s32 spriteX = static_cast<s32>(readVRAM16(addr + 6) & 0x01FF) - 128;
 
-        const s32 height = static_cast<s32>(vCells * 8);
-        const s32 currentLine = static_cast<s32>(line);
+        const s32 height = static_cast<s32>(vCells << cellShift);
 
         if (currentLine >= spriteY && currentLine < spriteY + height) {
             if (++onLine > maxPerLine) {
@@ -609,25 +631,26 @@ void VDP::renderSprites(u32 line) {
             if (spriteX == -128) {
                 if (anyDrawn) break;
             } else {
-                const u32 tileBase = attr & 0x07FF;
+                const u32 tileBase = attr & (im2 ? 0x03FF : 0x07FF);
                 const bool hflip = (attr & 0x0800) != 0;
                 const bool vflip = (attr & 0x1000) != 0;
                 const u8 attrBits = static_cast<u8>((((attr >> 13) & 3) << 4) |
                                                     ((attr & 0x8000) ? PIXEL_PRIORITY : 0));
 
                 u32 row = static_cast<u32>(currentLine - spriteY);
-                if (vflip) row = vCells * 8 - 1 - row;
+                if (vflip) row = static_cast<u32>(height) - 1 - row;
 
                 for (u32 cell = 0; cell < hCells; cell++) {
                     const u32 cellX = hflip ? (hCells - 1 - cell) : cell;
                     // Sprite tiles are laid out column by column.
-                    const u32 tile = tileBase + cellX * vCells + (row >> 3);
+                    u32 tile = tileBase + cellX * vCells + (row >> cellShift);
+                    if (im2) tile = (tile & 0x03FF) << 1;
                     const s32 left = spriteX + static_cast<s32>(cell * 8);
                     if (left <= -8 || left >= static_cast<s32>(width)) continue;
                     const u32 pxStart = left < 0 ? static_cast<u32>(-left) : 0;
                     const u32 pxEnd = std::min(8u, static_cast<u32>(static_cast<s32>(width) - left));
 
-                    const u32 pixels = readPatternRow(tile, row & 7);
+                    const u32 pixels = readPatternRow(tile, row & ((1u << cellShift) - 1));
                     if (!pixels) continue;
 
                     u8* dest = &m_sprites[static_cast<u32>(left + static_cast<s32>(pxStart))];

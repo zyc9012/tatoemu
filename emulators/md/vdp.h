@@ -55,6 +55,9 @@ public:
 
     bool isPAL() const { return m_pal; }
     bool isH40() const { return (m_regs[12] & 0x81) == 0x81; }
+    // Double-resolution interlace: each field shows every other line of a
+    // 448-line picture, drawn with 8x16 patterns.
+    bool isInterlaceMode2() const { return (m_regs[12] & 0x06) == 0x06; }
     u32  getTotalScanlines() const { return m_pal ? PAL_TOTAL_SCANLINES : NTSC_TOTAL_SCANLINES; }
     u32  getActiveScanlines() const { return (m_regs[1] & 0x08) ? 240u : 224u; }
     double getTargetFPS() const { return m_pal ? TARGET_FPS_PAL : TARGET_FPS_NTSC; }
@@ -92,9 +95,14 @@ private:
     void renderLine(u32 line);
     void renderPlane(bool planeB, u32 line, u8* dest, u32 xStart, u32 xEnd);
     void renderWindow(u32 line, u8* dest, u32 xStart, u32 xEnd);
-    // Draws pixels [x, xEnd) of one row of a pattern-name-table tile, starting
-    // at column col of the tile.
-    void drawTileSpan(u8* dest, u32 x, u32 xEnd, u32 col, u16 entry, u32 row) const;
+    // Draws pixels [x, xEnd) of the tile row at picture line y of a
+    // pattern-name-table tile, starting at column col of the tile.
+    void drawTileSpan(u8* dest, u32 x, u32 xEnd, u32 col, u16 entry, u32 y, bool im2) const;
+    // The line of the picture that a scanline shows: in interlace mode 2,
+    // every other line of the 448-line picture, offset by the current field.
+    u32 fieldLine(u32 line) const {
+        return isInterlaceMode2() ? (line << 1) + (m_oddFrame ? 1 : 0) : line;
+    }
     void renderSprites(u32 line);
     void composite(u32 line);
     void compositeShadowHighlight(u32* dest, u32 width, u8 backdrop);
