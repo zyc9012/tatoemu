@@ -59,7 +59,6 @@ bool Core::loadROM(const fs::path& filename) {
 void Core::reset() {
     m_cartridge->reset();
     m_memory->reset();
-    m_vdp->setPAL(m_cartridge->isPAL());
     m_vdp->reset();
     m_vdp->setPAL(m_cartridge->isPAL());
     m_audio->reset();
