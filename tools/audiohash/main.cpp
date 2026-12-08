@@ -1,9 +1,9 @@
 // Headless audio regression harness.
 //
-// Runs a ROM for a fixed number of frames with no input and hashes every byte
-// the core pushes to the AudioDevice. A refactor that is meant to preserve
-// behaviour, in a sound core or anywhere upstream of it, must leave the hash
-// unchanged.
+// Runs a ROM for a fixed number of frames, with no input beyond the key
+// presses given by --press, and hashes every byte the core pushes to the
+// AudioDevice. A refactor that is meant to preserve behaviour, in a sound core
+// or anywhere upstream of it, must leave the hash unchanged.
 //
 // With --state it also writes a save state after the last frame and hashes the
 // resulting file, which pins down the exact save-state byte layout. That is
@@ -64,6 +64,9 @@ int main(int argc, char* argv[]) {
         log_info("  --frames <n>          Frames to run (default: 600)");
         log_info("  --sample-rate <hz>    Audio sample rate (default: %u)", Config::Audio::SampleRate);
         log_info("  --bios <path>         Bootrom/BIOS file (Game Boy and GBA)");
+        log_info("  --press <key>@<frame> Press an SDL key, e.g. Return@300, for %u frames;",
+                 tools::InputScript::PRESS_FRAMES);
+        log_info("                        repeatable");
         log_info("  --pcm <path>          Also dump raw float32 stereo PCM here");
         log_info("  --state <path>        Also save a state here, hash it and check that it");
         log_info("                        restores the machine");
@@ -76,6 +79,8 @@ int main(int argc, char* argv[]) {
     fs::path stateFile;
     u32 frames = 600;
 
+    tools::InputScript input;
+
     for (int i = 1; i < argc; i++) {
         std::string arg = argv[i];
         if (arg == "--frames" && i + 1 < argc) {
@@ -84,6 +89,10 @@ int main(int argc, char* argv[]) {
             }
         } else if (arg == "--sample-rate" && i + 1 < argc) {
             if (!tools::parseNumber(argv[++i], Config::Audio::SampleRate)) {
+                return 1;
+            }
+        } else if (arg == "--press" && i + 1 < argc) {
+            if (!input.add(argv[++i])) {
                 return 1;
             }
         } else if ((arg == "--bios" || arg == "--bootrom") && i + 1 < argc) {
@@ -124,6 +133,7 @@ int main(int argc, char* argv[]) {
     tools::attachDevices(*core, &video, &audio);
 
     for (u32 frame = 0; frame < frames; frame++) {
+        input.apply(*core, frame);
         core->update();
     }
 

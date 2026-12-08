@@ -1,10 +1,11 @@
 // Headless video regression harness.
 //
-// Runs a ROM for a fixed number of frames with no input and hashes every frame
-// the core renders. A refactor that is meant to preserve behaviour must leave
-// every frame hash unchanged; --list writes them one per line, so two builds
-// can be compared with diff and the first differing line names the frame to
-// look at. --png writes chosen frames as images for that.
+// Runs a ROM for a fixed number of frames, with no input beyond the key
+// presses given by --press, and hashes every frame the core renders. A
+// refactor that is meant to preserve behaviour must leave every frame hash
+// unchanged; --list writes them one per line, so two builds can be compared
+// with diff and the first differing line names the frame to look at. --png
+// writes chosen frames as images for that.
 //
 //   cmake --build build --target framehash
 //   ./build/framehash roms/NES/game.nes --frames 3600 --list new.txt
@@ -157,6 +158,9 @@ int main(int argc, char* argv[]) {
         log_info("Options:");
         log_info("  --frames <n>          Frames to run (default: 600)");
         log_info("  --bios <path>         Bootrom/BIOS file (Game Boy and GBA)");
+        log_info("  --press <key>@<frame> Press an SDL key, e.g. Return@300, for %u frames;",
+                 tools::InputScript::PRESS_FRAMES);
+        log_info("                        repeatable");
         log_info("  --list <path>         Write \"<frame> <hash>\" for every rendered frame");
         log_info("  --png <dir>           Write the frames given by --png-frames as PNG");
         log_info("  --png-frames <list>   Frames to write, e.g. 100,200,300-310");
@@ -170,10 +174,16 @@ int main(int argc, char* argv[]) {
     std::set<u32> pngFrames;
     u32 frames = 600;
 
+    tools::InputScript input;
+
     for (int i = 1; i < argc; i++) {
         std::string arg = argv[i];
         if (arg == "--frames" && i + 1 < argc) {
             if (!tools::parseNumber(argv[++i], frames)) {
+                return 1;
+            }
+        } else if (arg == "--press" && i + 1 < argc) {
+            if (!input.add(argv[++i])) {
                 return 1;
             }
         } else if ((arg == "--bios" || arg == "--bootrom") && i + 1 < argc) {
@@ -226,6 +236,7 @@ int main(int argc, char* argv[]) {
     tools::attachDevices(*core, &video, &audio);
 
     for (u32 frame = 0; frame < frames; frame++) {
+        input.apply(*core, frame);
         core->update();
     }
 

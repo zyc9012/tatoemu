@@ -4,6 +4,7 @@
 #include <charconv>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 namespace tools {
 
@@ -75,6 +76,40 @@ std::unique_ptr<Core> loadCore(const fs::path& romFile, const fs::path& biosFile
         return nullptr;
     }
     return core;
+}
+
+bool InputScript::add(const char* spec) {
+    const char* at = strrchr(spec, '@');
+    if (!at || at == spec) {
+        log_error("Expected <key>@<frame>: %s", spec);
+        return false;
+    }
+    const std::string name(spec, at);
+    const SDL_Keycode key = SDL_GetKeyFromName(name.c_str());
+    if (key == SDLK_UNKNOWN) {
+        log_error("Unknown key: %s", name.c_str());
+        return false;
+    }
+    u32 frame;
+    if (!parseNumber(at + 1, frame)) {
+        return false;
+    }
+    m_presses.push_back({key, frame});
+    return true;
+}
+
+void InputScript::apply(Core& core, u32 frame) const {
+    for (const Press& press : m_presses) {
+        const bool down = frame == press.frame;
+        if (!down && frame != press.frame + PRESS_FRAMES) {
+            continue;
+        }
+        SDL_Event event{};
+        event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        event.key.key = press.key;
+        event.key.down = down;
+        core.handleInput(event);
+    }
 }
 
 void attachDevices(Core& core, VideoDevice* video, AudioDevice* audio) {

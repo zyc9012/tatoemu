@@ -34,6 +34,25 @@ std::unique_ptr<Core> loadCore(const fs::path& romFile, const fs::path& biosFile
 // rate in Config::Audio::SampleRate.
 void attachDevices(Core& core, VideoDevice* video, AudioDevice* audio);
 
+// Key presses fed to the core at chosen frames, given as "<key>@<frame>" with
+// an SDL key name, e.g. "Return@300". Each key is held for PRESS_FRAMES frames.
+class InputScript {
+public:
+    static constexpr u32 PRESS_FRAMES = 8;
+
+    // Logs and returns false if spec is malformed or names an unknown key.
+    bool add(const char* spec);
+    // Sends the key events due before the given frame runs.
+    void apply(Core& core, u32 frame) const;
+
+private:
+    struct Press {
+        SDL_Keycode key;
+        u32 frame;
+    };
+    std::vector<Press> m_presses;
+};
+
 class NullVideoDevice : public VideoDevice {
 public:
     void render(u32*) override {}

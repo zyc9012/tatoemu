@@ -53,8 +53,8 @@ timing or interrupt change — these are easy to break silently.
 
 #### Headless regression tools
 
-Two tools under `tools/` run a ROM with no window and no input and hash the
-output. A change meant to preserve behaviour, such as a refactor, should leave
+Two tools under `tools/` run a ROM with no window and hash the output. There
+is no input unless `--press` scripts some. A change meant to preserve behaviour, such as a refactor, should leave
 every hash unchanged. They are not part of the default build:
 
 ```sh
@@ -64,6 +64,9 @@ cmake --build build -j8 --target audiohash framehash
 ./build/framehash <rom> --frames 3600 --list new.txt
 # Write chosen frames as PNG to look at a difference
 ./build/framehash <rom> --frames 1830 --png /tmp/frames --png-frames 1825-1829
+# Press keys (SDL key names, default bindings) at given frames to reach
+# a mode no attract sequence shows, e.g. Sonic 2's two-player game
+./build/framehash <rom> --frames 1700 --press Down@920 --press Return@950 --press Return@1100
 
 # Hash of all audio output; --state adds the save-state hash, a save/load/save
 # round-trip check and a check that the loaded state plays on identically
