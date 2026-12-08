@@ -101,16 +101,31 @@ private:
     void renderScanline();
     void renderBackground();
     void renderWindow();
+    // Draws the background or window from screen pixel x to the end of the
+    // line, starting at pixel (sourceX, y) of the tile map at VRAM offset tileMap.
+    void renderTileLine(u16 tileMap, u8 y, u32 x, u8 sourceX);
     void renderSprites();
     
     // GBC specific
     void performHDMA();
     void performGDMA();
-    u16 readColorPalette(u8 paletteIndex, u8 colorIndex) const;
+    void updatePaletteColor(u32 index);
+    void updatePaletteColors();
     u32 convertGBCColorToRGB(u16 color) const;
     
     // Tile and pixel helpers
-    u8 getTilePixel(u16 tileAddress, u8 x, u8 y, bool useBank1) const;
+    // One row of the tile at VRAM offset tileAddr: the high bit plane in the
+    // high byte, leftmost pixel in bit 7 of each.
+    u16 getTileRow(u16 tileAddr, u8 row, bool xFlip) const;
+    static u8 getRowPixel(u16 pixels, u32 x) {
+        const u32 bit = 7 - x;
+        return static_cast<u8>((((pixels >> 8) >> bit) & 1) << 1 | ((pixels >> bit) & 1));
+    }
+    static u8 reverseBits(u8 value) {
+        value = static_cast<u8>((value & 0xF0) >> 4 | (value & 0x0F) << 4);
+        value = static_cast<u8>((value & 0xCC) >> 2 | (value & 0x33) << 2);
+        return static_cast<u8>((value & 0xAA) >> 1 | (value & 0x55) << 1);
+    }
     u32 getDMGColor(u8 paletteValue, u8 colorIndex) const;
 
     CPU* m_cpu;
@@ -145,6 +160,9 @@ private:
     u8 m_obpi;      // Object Palette Index (0xFF6A)
     std::array<u8, 64> m_bgPaletteData;   // Background palette memory (8 palettes x 4 colors x 2 bytes)
     std::array<u8, 64> m_objPaletteData;  // Object palette memory (8 palettes x 4 colors x 2 bytes)
+    // Both palette memories converted to ARGB: 8 background then 8 object
+    // palettes of 4 colours each.
+    std::array<u32, 64> m_paletteColors{};
 
     // HDMA Registers (GBC)
     u8 m_hdma1;     // HDMA Source High (0xFF51)

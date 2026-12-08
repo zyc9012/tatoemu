@@ -52,6 +52,7 @@ PPU::PPU()
     std::fill(m_oam.begin(), m_oam.end(), 0);
     std::fill(m_bgPaletteData.begin(), m_bgPaletteData.end(), 0);
     std::fill(m_objPaletteData.begin(), m_objPaletteData.end(), 0);
+    updatePaletteColors();
     std::fill(m_framebuffer.begin(), m_framebuffer.end(), 0xFFFFFFFF);
     std::fill(m_bgPriority.begin(), m_bgPriority.end(), 0);
     std::fill(m_bgPriorityFlag.begin(), m_bgPriorityFlag.end(), false);
@@ -112,6 +113,7 @@ void PPU::reset(bool useBootrom) {
     m_obpi = 0;
     std::fill(m_bgPaletteData.begin(), m_bgPaletteData.end(), 0);
     std::fill(m_objPaletteData.begin(), m_objPaletteData.end(), 0);
+    updatePaletteColors();
     
     m_hdma1 = 0;
     m_hdma2 = 0;
@@ -355,162 +357,57 @@ void PPU::renderScanline() {
 }
 
 void PPU::renderBackground() {
-    u16 tileMapBase = (m_lcdc & LCDC_BG_TILEMAP) ? 0x9C00 : 0x9800;
-    bool unsignedTileIndex = (m_lcdc & LCDC_BG_WINDOW_TILES) != 0;
-    
-    u8 scrollY = m_scy;
-    u8 scrollX = m_scx;
-    
-    u8 y = (m_ly + scrollY) & 0xFF;
-    u8 tileY = y / 8;
-    u8 tilePixelY = y % 8;
-    
-    for (u16 x = 0; x < SCREEN_WIDTH; x++) {
-        u8 scrolledX = (x + scrollX) & 0xFF;
-        u8 tileX = scrolledX / 8;
-        u8 tilePixelX = scrolledX % 8;
-        
-        // Get tile index from tilemap
-        u16 tileMapAddr = tileMapBase + (tileY * 32) + tileX;
-        u8 tileIndex = m_vram[tileMapAddr - 0x8000];
-        
-        // Get tile attributes (GBC only)
-        u8 tileAttrs = 0;
-        if (m_gbcMode) {
-            tileAttrs = m_vram[0x2000 + (tileMapAddr - 0x8000)]; // Bank 1
-        }
-        
-        // Calculate tile data address
-        u16 tileDataBase;
-        if (unsignedTileIndex) {
-            tileDataBase = 0x8000 + (tileIndex * 16);
-        } else {
-            s8 signedIndex = static_cast<s8>(tileIndex);
-            tileDataBase = 0x9000 + (signedIndex * 16);
-        }
-        
-        // Check for Y flip
-        u8 actualPixelY = (tileAttrs & SPRITE_Y_FLIP) ? (7 - tilePixelY) : tilePixelY;
-        
-        // Check for X flip
-        u8 actualPixelX = (tileAttrs & SPRITE_X_FLIP) ? (7 - tilePixelX) : tilePixelX;
-        
-        // Use VRAM bank from attributes (GBC only)
-        bool useBank1 = m_gbcMode && (tileAttrs & SPRITE_BANK_GBC);
-        
-        // Get pixel color index
-        u8 colorIndex = getTilePixel(tileDataBase, actualPixelX, actualPixelY, useBank1);
-        
-        // Store for sprite priority
-        m_bgPriority[x] = colorIndex;
-        
-        // Store GBC BG priority flag (bit 7 of tile attributes)
-        if (m_gbcMode) {
-            m_bgPriorityFlag[x] = (tileAttrs & SPRITE_PRIORITY) != 0;
-        }
-        
-        // Convert to RGB
-        u32 color;
-        if (m_gbcMode) {
-            u8 paletteIndex = tileAttrs & 0x07;
-            u16 gbcColor = readColorPalette(paletteIndex, colorIndex);
-            color = convertGBCColorToRGB(gbcColor);
-        } else {
-            color = getDMGColor(m_bgp, colorIndex);
-        }
-        
-        m_framebuffer[m_ly * SCREEN_WIDTH + x] = color;
-    }
+    const u16 tileMap = (m_lcdc & LCDC_BG_TILEMAP) ? 0x1C00 : 0x1800;
+    renderTileLine(tileMap, static_cast<u8>(m_ly + m_scy), 0, m_scx);
 }
 
 void PPU::renderWindow() {
-    if (m_wx > 166 || m_wy > 143) {
-        return;
-    }
-    
-    s16 windowX = m_wx - 7;
-    if (windowX >= SCREEN_WIDTH) {
-        return;
-    }
-    
-    // Check if window will actually render any pixels
-    if (windowX >= SCREEN_WIDTH) {
-        return;
-    }
-    
-    u16 tileMapBase = (m_lcdc & LCDC_WINDOW_TILEMAP) ? 0x9C00 : 0x9800;
-    bool unsignedTileIndex = (m_lcdc & LCDC_BG_WINDOW_TILES) != 0;
-    
-    u8 y = m_windowLineCounter;
-    u8 tileY = y / 8;
-    u8 tilePixelY = y % 8;
-    
-    // Mark that window was rendered this frame
+    const s16 windowX = m_wx - 7;
+
+    // Mark that the window was rendered on this line
     m_windowRenderedThisFrame = true;
-    
-    for (u16 x = 0; x < SCREEN_WIDTH; x++) {
-        s16 screenX = x;
-        if (screenX < windowX) {
-            continue;
-        }
-        
-        u8 windowPixelX = screenX - windowX;
-        u8 tileX = windowPixelX / 8;
-        u8 tilePixelX = windowPixelX % 8;
-        
-        // Get tile index from tilemap
-        u16 tileMapAddr = tileMapBase + (tileY * 32) + tileX;
-        u8 tileIndex = m_vram[tileMapAddr - 0x8000];
-        
-        // Get tile attributes (GBC only)
-        u8 tileAttrs = 0;
-        if (m_gbcMode) {
-            tileAttrs = m_vram[0x2000 + (tileMapAddr - 0x8000)]; // Bank 1
-        }
-        
-        // Calculate tile data address
-        u16 tileDataBase;
-        if (unsignedTileIndex) {
-            tileDataBase = 0x8000 + (tileIndex * 16);
-        } else {
-            s8 signedIndex = static_cast<s8>(tileIndex);
-            tileDataBase = 0x9000 + (signedIndex * 16);
-        }
-        
-        // Check for Y flip
-        u8 actualPixelY = (tileAttrs & SPRITE_Y_FLIP) ? (7 - tilePixelY) : tilePixelY;
-        
-        // Check for X flip
-        u8 actualPixelX = (tileAttrs & SPRITE_X_FLIP) ? (7 - tilePixelX) : tilePixelX;
-        
-        // Use VRAM bank from attributes (GBC only)
-        bool useBank1 = m_gbcMode && (tileAttrs & SPRITE_BANK_GBC);
-        
-        // Get pixel color index
-        u8 colorIndex = getTilePixel(tileDataBase, actualPixelX, actualPixelY, useBank1);
-        
-        // Store for sprite priority
-        m_bgPriority[x] = colorIndex;
-        
-        // Store GBC BG priority flag (bit 7 of tile attributes)
-        if (m_gbcMode) {
-            m_bgPriorityFlag[x] = (tileAttrs & SPRITE_PRIORITY) != 0;
-        }
-        
-        // Convert to RGB
-        u32 color;
-        if (m_gbcMode) {
-            u8 paletteIndex = tileAttrs & 0x07;
-            u16 gbcColor = readColorPalette(paletteIndex, colorIndex);
-            color = convertGBCColorToRGB(gbcColor);
-        } else {
-            color = getDMGColor(m_bgp, colorIndex);
-        }
-        
-        m_framebuffer[m_ly * SCREEN_WIDTH + x] = color;
+
+    // With WX below 7 the window starts partway into its first tile
+    const u32 xStart = windowX > 0 ? static_cast<u32>(windowX) : 0;
+    const u16 tileMap = (m_lcdc & LCDC_WINDOW_TILEMAP) ? 0x1C00 : 0x1800;
+    renderTileLine(tileMap, m_windowLineCounter, xStart, static_cast<u8>(xStart - windowX));
+
+    // The window line counter advances at the end of the line, in step()
+}
+
+void PPU::renderTileLine(u16 tileMap, u8 y, u32 x, u8 sourceX) {
+    const bool unsignedTileIndex = (m_lcdc & LCDC_BG_WINDOW_TILES) != 0;
+    const u16 mapRow = static_cast<u16>(tileMap + (y / 8) * 32);
+    u32* out = &m_framebuffer[m_ly * SCREEN_WIDTH];
+
+    u32 dmgColors[4];
+    for (u32 i = 0; i < 4; i++) {
+        dmgColors[i] = getDMGColor(m_bgp, static_cast<u8>(i));
     }
-    
-    // Increment window line counter (happens at end of scanline in step())
+
+    while (x < SCREEN_WIDTH) {
+        const u16 mapAddr = static_cast<u16>(mapRow + ((sourceX / 8) & 31));
+        const u8 tileIndex = m_vram[mapAddr];
+        // Tile attributes come from VRAM bank 1 (GBC only)
+        const u8 attrs = m_gbcMode ? m_vram[0x2000 + mapAddr] : 0;
+
+        u16 tileAddr = unsignedTileIndex
+            ? static_cast<u16>(tileIndex * 16)
+            : static_cast<u16>(0x1000 + static_cast<s8>(tileIndex) * 16);
+        if (attrs & SPRITE_BANK_GBC) tileAddr += 0x2000;
+        const u8 row = (attrs & SPRITE_Y_FLIP) ? (7 - (y & 7)) : (y & 7);
+        const u16 pixels = getTileRow(tileAddr, row, (attrs & SPRITE_X_FLIP) != 0);
+
+        const u32* colors = m_gbcMode ? &m_paletteColors[(attrs & 0x07) * 4] : dmgColors;
+        const bool priority = (attrs & SPRITE_PRIORITY) != 0;
+
+        for (u32 px = sourceX & 7; px < 8 && x < SCREEN_WIDTH; px++, x++, sourceX++) {
+            const u8 colorIndex = getRowPixel(pixels, px);
+            m_bgPriority[x] = colorIndex;
+            m_bgPriorityFlag[x] = priority;
+            out[x] = colors[colorIndex];
+        }
+    }
 }
 
 void PPU::renderSprites() {
@@ -592,9 +489,10 @@ void PPU::renderSprites() {
             }
         }
         
-        u16 tileDataBase = 0x8000 + (tileIndex * 16);
-        bool useBank1 = m_gbcMode && (sprite.flags & SPRITE_BANK_GBC);
-        
+        u16 tileAddr = static_cast<u16>(tileIndex * 16);
+        if (m_gbcMode && (sprite.flags & SPRITE_BANK_GBC)) tileAddr += 0x2000;
+        const u16 pixels = getTileRow(tileAddr, line, (sprite.flags & SPRITE_X_FLIP) != 0);
+
         // Render sprite pixels
         for (u8 x = 0; x < 8; x++) {
             s16 pixelX = spriteX + x;
@@ -603,11 +501,8 @@ void PPU::renderSprites() {
                 continue;
             }
             
-            // Handle X flip
-            u8 actualX = (sprite.flags & SPRITE_X_FLIP) ? (7 - x) : x;
-            
             // Get pixel color index
-            u8 colorIndex = getTilePixel(tileDataBase, actualX, line, useBank1);
+            u8 colorIndex = getRowPixel(pixels, x);
             
             // Color 0 is transparent for sprites
             if (colorIndex == 0) {
@@ -637,9 +532,8 @@ void PPU::renderSprites() {
             // Convert to RGB
             u32 color;
             if (m_gbcMode) {
-                u8 paletteIndex = (sprite.flags & SPRITE_PALETTE_GBC);
-                u16 gbcColor = readColorPalette(paletteIndex + 8, colorIndex); // Object palettes are 8-15
-                color = convertGBCColorToRGB(gbcColor);
+                // Object palettes follow the 8 background palettes
+                color = m_paletteColors[(8 + (sprite.flags & SPRITE_PALETTE_GBC)) * 4 + colorIndex];
             } else {
                 u8 palette = (sprite.flags & SPRITE_PALETTE_DMG) ? m_obp1 : m_obp0;
                 color = getDMGColor(palette, colorIndex);
@@ -650,22 +544,14 @@ void PPU::renderSprites() {
     }
 }
 
-u8 PPU::getTilePixel(u16 tileAddress, u8 x, u8 y, bool useBank1) const {
-    u16 tileDataAddr = tileAddress + (y * 2);
-    u16 vramOffset = tileDataAddr - 0x8000;
-    
-    if (useBank1) {
-        vramOffset += 0x2000;
+u16 PPU::getTileRow(u16 tileAddr, u8 row, bool xFlip) const {
+    u8 low = m_vram[tileAddr + row * 2];
+    u8 high = m_vram[tileAddr + row * 2 + 1];
+    if (xFlip) {
+        low = reverseBits(low);
+        high = reverseBits(high);
     }
-    
-    u8 byte1 = m_vram[vramOffset];
-    u8 byte2 = m_vram[vramOffset + 1];
-    
-    u8 bitIndex = 7 - x;
-    u8 colorBit0 = (byte1 >> bitIndex) & 0x01;
-    u8 colorBit1 = (byte2 >> bitIndex) & 0x01;
-    
-    return (colorBit1 << 1) | colorBit0;
+    return static_cast<u16>((high << 8) | low);
 }
 
 u32 PPU::getDMGColor(u8 paletteValue, u8 colorIndex) const {
@@ -682,13 +568,18 @@ u32 PPU::getDMGColor(u8 paletteValue, u8 colorIndex) const {
     return dmgColors[shade];
 }
 
-u16 PPU::readColorPalette(u8 paletteIndex, u8 colorIndex) const {
-    const std::array<u8, 64>& paletteData = (paletteIndex < 8) ? m_bgPaletteData : m_objPaletteData;
-    u8 actualPaletteIndex = paletteIndex & 0x07;
-    u16 offset = (actualPaletteIndex * 8) + (colorIndex * 2);
-    
-    u16 color = paletteData[offset] | (paletteData[offset + 1] << 8);
-    return color;
+void PPU::updatePaletteColor(u32 index) {
+    // Entries 0-31 are the background palettes, 32-63 the object palettes
+    const std::array<u8, 64>& paletteData = (index < 32) ? m_bgPaletteData : m_objPaletteData;
+    const u32 offset = (index & 31) * 2;
+    const u16 color = static_cast<u16>(paletteData[offset] | (paletteData[offset + 1] << 8));
+    m_paletteColors[index] = convertGBCColorToRGB(color);
+}
+
+void PPU::updatePaletteColors() {
+    for (u32 i = 0; i < m_paletteColors.size(); i++) {
+        updatePaletteColor(i);
+    }
 }
 
 u32 PPU::convertGBCColorToRGB(u16 color) const {
@@ -941,6 +832,7 @@ void PPU::writeRegister(u16 address, u8 value) {
         case 0xFF69: {
             u8 index = m_bgpi & 0x3F;
             m_bgPaletteData[index] = value;
+            updatePaletteColor(index / 2);
             
             // Auto-increment if bit 7 is set
             if (m_bgpi & 0x80) {
@@ -954,6 +846,7 @@ void PPU::writeRegister(u16 address, u8 value) {
         case 0xFF6B: {
             u8 index = m_obpi & 0x3F;
             m_objPaletteData[index] = value;
+            updatePaletteColor(32 + index / 2);
             
             // Auto-increment if bit 7 is set
             if (m_obpi & 0x80) {
@@ -1018,6 +911,7 @@ void PPU::saveState(Buffer* buf) {
 
 void PPU::loadState(Buffer* buf) {
     visitState(StateReader{buf});
+    updatePaletteColors();
 }
 
 } // namespace gb
