@@ -746,21 +746,13 @@ void PPU::writeRegister(u16 address, u8 value) {
             updateStatInterrupt();
             break;
         case 0xFF46: {
-            // OAM DMA transfer
+            // OAM DMA transfer. The CPU keeps running meanwhile: games wait
+            // for the transfer in a loop in HRAM, so it doesn't stall here.
             m_dma = value;
             u16 source = value << 8;
             for (u16 i = 0; i < 0xA0; i++) {
                 writeOAM(0xFE00 + i, m_mmu->read8(source + i));
             }
-            
-            // Calculate DMA cycle cost adjusted for double speed
-            // Normal speed: 8 initial + 160 bytes * 4 cycles = 648 cycles
-            // Then multiply by (2 - doubleSpeed) to get actual cycles:
-            // Normal: 648 * 2 = 1296 cycles
-            // Double: 648 * 1 = 648 cycles
-            u32 speedMultiplier = (m_mmu->isDoubleSpeed()) ? 1 : 2;
-            u32 baseCycles = 8 + (160 * 4);  // 648 cycles (double speed base)
-            m_dmaCycles += baseCycles * speedMultiplier;
             break;
         }
         case 0xFF47: m_bgp = value; break;
