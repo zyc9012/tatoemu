@@ -81,6 +81,7 @@ public:
     void saveBattery() const;
     void loadBattery();
     bool hasBattery() const;
+    bool hasRTC() const;
 
 private:
     template <typename Visit> void visitState(Visit visit);

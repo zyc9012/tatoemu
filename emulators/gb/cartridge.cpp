@@ -758,12 +758,40 @@ bool Cartridge::hasBattery() const {
            m_mbcType == MBCType::MBC7_SENSOR_RUMBLE_RAM_BATTERY;
 }
 
+bool Cartridge::hasRTC() const {
+    return m_mbcType == MBCType::MBC3_TIMER_BATTERY ||
+           m_mbcType == MBCType::MBC3_TIMER_RAM_BATTERY;
+}
+
+namespace {
+
+// The clock follows the RAM in the .sav file, laid out the way VBA-M and BGB
+// write it: the five clock registers, their latched copies, each as a
+// little-endian u32, then the Unix time they were taken at as a u64.
+constexpr size_t RTC_FOOTER_SIZE = 48;
+
+void putLE(u8* out, u64 value, u32 bytes) {
+    for (u32 i = 0; i < bytes; i++) {
+        out[i] = static_cast<u8>(value >> (i * 8));
+    }
+}
+
+u64 getLE(const u8* in, u32 bytes) {
+    u64 value = 0;
+    for (u32 i = 0; i < bytes; i++) {
+        value |= static_cast<u64>(in[i]) << (i * 8);
+    }
+    return value;
+}
+
+} // namespace
+
 void Cartridge::saveBattery() const {
     if (!::Config::SaveFiles) {
         return;
     }
 
-    if (m_ram.empty() || m_romFilename.empty()) {
+    if ((m_ram.empty() && !hasRTC()) || m_romFilename.empty()) {
         return; // Nothing to save or ROM filename unavailable
     }
     
@@ -778,6 +806,22 @@ void Cartridge::saveBattery() const {
     
     // Write RAM data
     fwrite(m_ram.data(), 1, m_ram.size(), file);
+
+    if (hasRTC()) {
+        updateRTC();
+        const u8 registers[5] = {
+            m_rtc.seconds, m_rtc.minutes, m_rtc.hours, m_rtc.days_low,
+            static_cast<u8>((m_rtc.days_high & 0x01) | (m_rtc.halt ? 0x40 : 0) |
+                            (m_rtc.carry ? 0x80 : 0)),
+        };
+        u8 footer[RTC_FOOTER_SIZE];
+        for (u32 i = 0; i < 5; i++) {
+            putLE(&footer[i * 4], registers[i], 4);
+            putLE(&footer[20 + i * 4], registers[i], 4);
+        }
+        putLE(&footer[40], static_cast<u64>(m_rtc.lastUpdate), 8);
+        fwrite(footer, 1, sizeof(footer), file);
+    }
     
     fclose(file);
     log_info("Battery data saved to: %s", savPath.string().c_str());
@@ -788,7 +832,7 @@ void Cartridge::loadBattery() {
         return;
     }
 
-    if (m_ram.empty() || m_romFilename.empty()) {
+    if ((m_ram.empty() && !hasRTC()) || m_romFilename.empty()) {
         return; // No RAM to load into or ROM filename unavailable
     }
     
@@ -812,6 +856,23 @@ void Cartridge::loadBattery() {
         log_info("Battery data loaded from: %s", savPath.string().c_str());
     } else {
         log_error("Save file size mismatch (expected %zu bytes, got %ld bytes)", ramSize, fileSize);
+    }
+
+    // Some tools write a 44-byte footer with a 32-bit time
+    u8 footer[RTC_FOOTER_SIZE];
+    const long footerSize = fileSize - static_cast<long>(ramSize);
+    if (hasRTC() && (footerSize == 44 || footerSize == 48) &&
+        fread(footer, 1, static_cast<size_t>(footerSize), file) == static_cast<size_t>(footerSize)) {
+        m_rtc.seconds = static_cast<u8>(getLE(&footer[0], 4));
+        m_rtc.minutes = static_cast<u8>(getLE(&footer[4], 4));
+        m_rtc.hours = static_cast<u8>(getLE(&footer[8], 4));
+        m_rtc.days_low = static_cast<u8>(getLE(&footer[12], 4));
+        const u8 daysHigh = static_cast<u8>(getLE(&footer[16], 4));
+        m_rtc.days_high = daysHigh & 0x01;
+        m_rtc.halt = (daysHigh >> 6) & 1;
+        m_rtc.carry = (daysHigh >> 7) & 1;
+        // The clock catches up on the time since the save when next read
+        m_rtc.lastUpdate = static_cast<std::time_t>(getLE(&footer[40], footerSize == 48 ? 8 : 4));
     }
     
     fclose(file);
