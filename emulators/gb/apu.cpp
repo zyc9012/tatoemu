@@ -92,92 +92,94 @@ void APU::step(u32 cycles, double playbackSpeed = 1.0) {
     
     u32 cyclesPerSample = std::max(1u, (u32)(CPU_FREQUENCY * playbackSpeed / m_sampleRate));
     u32 remaining = apuCycles;
-    
+
+    // Channel periods and enables only change at frame sequencer steps, so the
+    // channels run in one go up to each step or sample.
     while (remaining > 0) {
-        // Find minimum cycles until next event
         u32 delta = remaining;
-        
+
         // Frame sequencer: fires every 8192 APU cycles
         u32 fsRemain = 8192 - m_frameSequencerTimer;
         if (fsRemain < delta) delta = fsRemain;
-        
+
         // Sample generation
         u32 sampleRemain = (m_sampleTimer < cyclesPerSample)
             ? (cyclesPerSample - m_sampleTimer) : 1;
         if (sampleRemain < delta) delta = sampleRemain;
-        
-        // Channel frequency timers
-        if (m_square1.enabled && m_square1.frequencyTimer > 0
-            && (u32)m_square1.frequencyTimer < delta)
-            delta = m_square1.frequencyTimer;
-        if (m_square2.enabled && m_square2.frequencyTimer > 0
-            && (u32)m_square2.frequencyTimer < delta)
-            delta = m_square2.frequencyTimer;
-        if (m_wave.enabled && m_wave.frequencyTimer > 0
-            && (u32)m_wave.frequencyTimer < delta)
-            delta = m_wave.frequencyTimer;
-        if (m_noise.enabled && m_noise.frequencyTimer > 0
-            && (u32)m_noise.frequencyTimer < delta)
-            delta = m_noise.frequencyTimer;
-        
-        if (delta == 0) delta = 1;
-        
-        // Advance all timers
+
         remaining -= delta;
         m_frameSequencerTimer += delta;
         m_sampleTimer += delta;
-        
-        // Process frame sequencer
+
         if (m_frameSequencerTimer >= 8192) {
+            // A timer that expires on the step itself reloads with what the
+            // step leaves behind: a swept frequency, or a channel disabled
+            // by its length counter.
+            runChannels(delta - 1);
             m_frameSequencerTimer -= 8192;
             clockFrameSequencer();
+            runChannels(1);
+        } else {
+            runChannels(delta);
         }
-        
-        // Process channel frequency timers
-        if (m_square1.enabled && m_square1.frequencyTimer > 0) {
-            m_square1.frequencyTimer -= delta;
-            if (m_square1.frequencyTimer == 0) {
-                m_square1.frequencyTimer = m_square1.getFrequencyTimerPeriod();
-                m_square1.dutyPosition = (m_square1.dutyPosition + 1) & 7;
-            }
-        }
-        
-        if (m_square2.enabled && m_square2.frequencyTimer > 0) {
-            m_square2.frequencyTimer -= delta;
-            if (m_square2.frequencyTimer == 0) {
-                m_square2.frequencyTimer = m_square2.getFrequencyTimerPeriod();
-                m_square2.dutyPosition = (m_square2.dutyPosition + 1) & 7;
-            }
-        }
-        
-        if (m_wave.enabled && m_wave.frequencyTimer > 0) {
-            m_wave.frequencyTimer -= delta;
-            if (m_wave.frequencyTimer == 0) {
-                m_wave.frequencyTimer = (2048 - m_wave.frequency) * 2;
-                m_wave.wavePosition = (m_wave.wavePosition + 1) & 31;
-            }
-        }
-        
-        if (m_noise.enabled && m_noise.frequencyTimer > 0) {
-            m_noise.frequencyTimer -= delta;
-            if (m_noise.frequencyTimer == 0) {
-                m_noise.frequencyTimer = m_noise.getFrequencyPeriod();
-                
-                u16 bit = ~(m_noise.lfsr ^ (m_noise.lfsr >> 1)) & 1;
-                m_noise.lfsr &= ~0x8000;
-                m_noise.lfsr |= (bit << 15);
-                if (m_noise.widthMode) {
-                    m_noise.lfsr &= ~0x0080;
-                    m_noise.lfsr |= (bit << 7);
-                }
-                m_noise.lfsr >>= 1;
-            }
-        }
-        
+
         // Generate sample if ready
         if (m_sampleTimer >= cyclesPerSample) {
             m_sampleTimer -= cyclesPerSample;
             outputSample();
+        }
+    }
+}
+
+namespace {
+
+// Runs a channel frequency timer for the given cycles and returns how many
+// times it expired. Each expiry reloads it with period, truncated to the
+// 16-bit timer; a timer at zero is stopped.
+u32 runFrequencyTimer(u16& timer, u32 period, u32 cycles) {
+    if (timer == 0 || cycles < timer) {
+        if (timer) timer = static_cast<u16>(timer - cycles);
+        return 0;
+    }
+    cycles -= timer;
+    const u16 reload = static_cast<u16>(period);
+    if (reload == 0) {
+        timer = 0;
+        return 1;
+    }
+    timer = static_cast<u16>(reload - cycles % reload);
+    return 1 + cycles / reload;
+}
+
+} // namespace
+
+void APU::runChannels(u32 cycles) {
+    if (m_square1.enabled) {
+        const u32 steps = runFrequencyTimer(m_square1.frequencyTimer,
+                                            m_square1.getFrequencyTimerPeriod(), cycles);
+        m_square1.dutyPosition = (m_square1.dutyPosition + steps) & 7;
+    }
+    if (m_square2.enabled) {
+        const u32 steps = runFrequencyTimer(m_square2.frequencyTimer,
+                                            m_square2.getFrequencyTimerPeriod(), cycles);
+        m_square2.dutyPosition = (m_square2.dutyPosition + steps) & 7;
+    }
+    if (m_wave.enabled) {
+        const u32 steps = runFrequencyTimer(m_wave.frequencyTimer,
+                                            (2048 - m_wave.frequency) * 2, cycles);
+        m_wave.wavePosition = (m_wave.wavePosition + steps) & 31;
+    }
+    if (m_noise.enabled) {
+        u32 steps = runFrequencyTimer(m_noise.frequencyTimer, m_noise.getFrequencyPeriod(), cycles);
+        for (; steps > 0; steps--) {
+            u16 bit = ~(m_noise.lfsr ^ (m_noise.lfsr >> 1)) & 1;
+            m_noise.lfsr &= ~0x8000;
+            m_noise.lfsr |= (bit << 15);
+            if (m_noise.widthMode) {
+                m_noise.lfsr &= ~0x0080;
+                m_noise.lfsr |= (bit << 7);
+            }
+            m_noise.lfsr >>= 1;
         }
     }
 }

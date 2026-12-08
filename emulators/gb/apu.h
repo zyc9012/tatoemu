@@ -140,6 +140,8 @@ private:
     
     // Frame sequencer steps (512 Hz)
     void clockFrameSequencer();
+    // Advances the channel frequency timers
+    void runChannels(u32 cycles);
     
     // Channel mixing and output
     void outputSample();
