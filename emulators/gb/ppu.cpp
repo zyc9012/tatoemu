@@ -335,18 +335,18 @@ void PPU::renderScanline() {
     std::fill(m_bgPriority.begin(), m_bgPriority.end(), 0);
     std::fill(m_bgPriorityFlag.begin(), m_bgPriorityFlag.end(), false);
     
-    // Render background (always in GBC mode, conditional in DMG mode)
-    if (m_gbcMode || (m_lcdc & LCDC_BG_WINDOW_ENABLE)) {
+    // On DMG, LCDC bit 0 blanks the background and the window. On GBC they
+    // are always drawn, and the bit takes away their priority over sprites.
+    const bool drawBackground = m_gbcMode || (m_lcdc & LCDC_BG_WINDOW_ENABLE);
+    if (drawBackground) {
         renderBackground();
     } else {
-        // Fill scanline with white in DMG mode when BG is disabled
-        for (u16 x = 0; x < SCREEN_WIDTH; x++) {
-            m_framebuffer[m_ly * SCREEN_WIDTH + x] = 0xFFFFFFFF;
-        }
+        // Blank lines show the lightest shade, whatever the palette says
+        std::fill_n(&m_framebuffer[m_ly * SCREEN_WIDTH], SCREEN_WIDTH, getDMGColor(0, 0));
     }
     
     // Check if window should be rendered on this scanline
-    if ((m_lcdc & LCDC_WINDOW_ENABLE) && m_wy <= m_ly && m_wx < 167) {
+    if (drawBackground && (m_lcdc & LCDC_WINDOW_ENABLE) && m_wy <= m_ly && m_wx < 167) {
         renderWindow();
     }
     
@@ -498,24 +498,14 @@ void PPU::renderSprites() {
                 continue;
             }
             
-            // Check sprite priority
-            bool spritePriority = (sprite.flags & SPRITE_PRIORITY) != 0;
-            
-            if (m_gbcMode) {
-                // In GBC mode, check BG-to-OBJ priority flag first
-                // If BG priority flag is set and BG color is not 0, BG wins
-                if (m_bgPriorityFlag[pixelX] && m_bgPriority[pixelX] != 0) {
-                    continue;
-                }
-                // Then check sprite priority bit (sprite behind BG colors 1-3)
-                if (spritePriority && m_bgPriority[pixelX] != 0) {
-                    continue;
-                }
-            } else {
-                // In DMG mode, priority bit means sprite is behind non-zero BG colors
-                if (spritePriority && m_bgPriority[pixelX] != 0) {
-                    continue;
-                }
+            // The pixel goes behind background colours 1-3 when its own
+            // priority bit or, on GBC, the background tile's is set. On GBC
+            // a clear LCDC bit 0 puts sprites in front regardless.
+            const bool behind = (sprite.flags & SPRITE_PRIORITY) ||
+                                (m_gbcMode && m_bgPriorityFlag[pixelX]);
+            const bool backgroundCanWin = !m_gbcMode || (m_lcdc & LCDC_BG_WINDOW_ENABLE);
+            if (behind && backgroundCanWin && m_bgPriority[pixelX] != 0) {
+                continue;
             }
             
             // Convert to RGB
