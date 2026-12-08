@@ -24,7 +24,7 @@ APU::APU()
     , m_enabled(false)
     , m_frameSequencerTimer(0)
     , m_frameSequencerStep(0)
-    , m_sampleTimer(0)
+    , m_samplePhase(0)
     , m_cycleAccumulator(0)
     , m_capacitorLeft(0.0f)
     , m_capacitorRight(0.0f) {
@@ -61,7 +61,7 @@ void APU::reset() {
     
     m_frameSequencerTimer = 0;
     m_frameSequencerStep = 0;
-    m_sampleTimer = 0;
+    m_samplePhase = 0;
     m_cycleAccumulator = 0;
     
     m_capacitorLeft = 0.0f;
@@ -80,17 +80,20 @@ void APU::step(u32 cycles, double playbackSpeed = 1.0) {
         m_cycleAccumulator %= 2;
     }
     
+    // The sample phase advances by the sample rate every cycle, and a sample
+    // is due each time it reaches the CPU frequency, scaled by the playback
+    // speed so the pitch stays the same.
+    const u32 samplePeriod = std::max(1u, static_cast<u32>(CPU_FREQUENCY * playbackSpeed + 0.5));
+
     if (!m_enabled) {
         // When APU is disabled, still advance sample timer to stay in sync
-        m_sampleTimer += apuCycles;
-        u32 cyclesPerSample = CPU_FREQUENCY / m_sampleRate;
-        while (m_sampleTimer >= cyclesPerSample) {
-            m_sampleTimer -= cyclesPerSample;
+        m_samplePhase += apuCycles * m_sampleRate;
+        while (m_samplePhase >= samplePeriod) {
+            m_samplePhase -= samplePeriod;
         }
         return;
     }
-    
-    u32 cyclesPerSample = std::max(1u, (u32)(CPU_FREQUENCY * playbackSpeed / m_sampleRate));
+
     u32 remaining = apuCycles;
 
     // Channel periods and enables only change at frame sequencer steps, so the
@@ -103,13 +106,13 @@ void APU::step(u32 cycles, double playbackSpeed = 1.0) {
         if (fsRemain < delta) delta = fsRemain;
 
         // Sample generation
-        u32 sampleRemain = (m_sampleTimer < cyclesPerSample)
-            ? (cyclesPerSample - m_sampleTimer) : 1;
+        u32 sampleRemain = (m_samplePhase < samplePeriod)
+            ? (samplePeriod - m_samplePhase + m_sampleRate - 1) / m_sampleRate : 1;
         if (sampleRemain < delta) delta = sampleRemain;
 
         remaining -= delta;
         m_frameSequencerTimer += delta;
-        m_sampleTimer += delta;
+        m_samplePhase += delta * m_sampleRate;
 
         if (m_frameSequencerTimer >= 8192) {
             // A timer that expires on the step itself reloads with what the
@@ -124,8 +127,8 @@ void APU::step(u32 cycles, double playbackSpeed = 1.0) {
         }
 
         // Generate sample if ready
-        if (m_sampleTimer >= cyclesPerSample) {
-            m_sampleTimer -= cyclesPerSample;
+        if (m_samplePhase >= samplePeriod) {
+            m_samplePhase -= samplePeriod;
             outputSample();
         }
     }
@@ -558,7 +561,7 @@ void APU::visitState(Visit visit) {
     visit(m_frameSequencerStep);
 
     // Sample generation
-    visit(m_sampleTimer);
+    visit(m_samplePhase);
     visit(m_cycleAccumulator);
     visit(m_capacitorLeft);
     visit(m_capacitorRight);

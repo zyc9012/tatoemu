@@ -178,8 +178,9 @@ private:
     u32 m_frameSequencerTimer;
     u8 m_frameSequencerStep;  // 0-7
     
-    // Sample generation
-    u32 m_sampleTimer;
+    // Sample generation: progress towards the next sample, in units of
+    // 1/sampleRate cycles
+    u32 m_samplePhase;
     
     // Cycle accumulator for double speed mode (to handle odd cycle counts)
     u32 m_cycleAccumulator;
