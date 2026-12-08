@@ -114,6 +114,7 @@ void Core::update() {
     }
     
     m_cyclesThisFrame -= targetCycles;
+    m_apu->endFrame();
 }
 
 bool Core::saveState(const fs::path& filename) {

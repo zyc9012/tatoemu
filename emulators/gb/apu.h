@@ -4,6 +4,7 @@
 #include "config.h"
 #include "../components/buffer.h"
 #include <array>
+#include <vector>
 
 namespace gb {
 
@@ -22,6 +23,8 @@ public:
     void setAudioDevice(AudioDevice* device);
     void reset();
     void step(u32 cycles, double playbackSpeed);
+    // Sends the frame's samples to the audio device
+    void endFrame();
     
     u8 readRegister(u16 address) const;
     void writeRegister(u16 address, u8 value);
@@ -181,6 +184,9 @@ private:
     // Cycle accumulator for double speed mode (to handle odd cycle counts)
     u32 m_cycleAccumulator;
     
+    // Interleaved stereo samples produced since the last endFrame()
+    std::vector<float> m_samples;
+
     // Capacitor simulation for high-pass filter
     float m_capacitorLeft;
     float m_capacitorRight;

@@ -272,10 +272,16 @@ void APU::outputSample() {
     if (rightFiltered > 1.0f) rightFiltered = 1.0f;
     if (rightFiltered < -1.0f) rightFiltered = -1.0f;
     
-    float sampleBuffer[2] = { leftFiltered, rightFiltered };
-    if (m_audioDevice) {
-        m_audioDevice->writeSamples(sampleBuffer, 2 * sizeof(float));
+    m_samples.push_back(leftFiltered);
+    m_samples.push_back(rightFiltered);
+}
+
+void APU::endFrame() {
+    if (m_audioDevice && !m_samples.empty()) {
+        m_audioDevice->writeSamples(m_samples.data(),
+                                    static_cast<u32>(m_samples.size() * sizeof(float)));
     }
+    m_samples.clear();
 }
 
 void APU::updateNR52() {
